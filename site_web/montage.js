@@ -71,7 +71,7 @@ const MODULES = [
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
-const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|carte_|bitmaker_|(stopbit|lampbit|accessbit)_cablage$)/;
+const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
@@ -209,6 +209,42 @@ function branchementMotorbit(pins, servo) {
     return { fils, etiquette: noms.join(' + '), occupe: noms, alerte };
 }
 
+// IoT:bit (ELECFREAKS EF03426, nov. 2026) relevee sur la photo de dessus du fabricant (carte de 71 x 63 mm, de x 192 a
+// 606 et de y 120 a 475 sur la photo) : fente bleue de la micro:bit (0, 1, 2, 3V, G), au-dessus prise USB, interrupteur
+// ON, porte-pile CR1220, horloge DS1307, buzzer (P0) et module WiFi Ai-WB2-12F (RX = P8, TX = P12) ; en bas, rangees
+// G/V/S : P1, P2, P3, P4, P6, P7, P9 a gauche, P10, P13, P14, P15, P16, P19 (SCL), P20 (SDA) a droite, connecteur I2C
+// (G, V, 19, 20) au milieu. La micro:bit couvre le haut de la carte, comme sur les autres cartes du montage.
+const IOT = { k: 0.9236, ox: 405, oy: 320 };
+const ix = px => 500 + (px - IOT.ox) * IOT.k, iy = py => 228 + (py - IOT.oy) * IOT.k;
+const IOT_BAS = iy(475);
+const FENTE_IOTBIT = { x: ix(232), y: iy(320), l: (578 - 232) * IOT.k, h: (388 - 320) * IOT.k };
+const GAUCHE_IOTBIT = [1, 2, 3, 4, 6, 7, 9], DROITE_IOTBIT = [10, 13, 14, 15, 16, 19, 20];
+const xBrocheIotbit = n => GAUCHE_IOTBIT.includes(n) ? 220 + GAUCHE_IOTBIT.indexOf(n) * 15.2 : 494 + DROITE_IOTBIT.indexOf(n) * 15.2;
+const RANGS_IOTBIT = { S: 428, V: 443, G: 458 };
+const RESERVEES_IOTBIT = { 0: 'buzzer de la carte', 8: 'WiFi', 12: 'WiFi' };
+const I2C_IOTBIT = { G: 380, V: 395, 19: 410, 20: 425 };   // colonnes du connecteur I2C (rangee du haut, y 428)
+
+/** Fils d'une broche des rangees G/V/S de l'IoT:bit : ils descendent vers les modules du bas. */
+function filsBrocheIotbit(n, couleurs) {
+    const x = xBrocheIotbit(n);
+    return ['S', 'V', 'G'].map((r, i) => ({ x: ix(x) + (i - 1) * 3, y: iy(RANGS_IOTBIT[r]), d: [0, 1], c: couleurs[i] }));
+}
+function filsI2cIotbit() {
+    return [[19, F.jaune], [20, F.blanc], ['V', F.rouge], ['G', F.noir]].map(([col, c]) => ({ x: ix(I2C_IOTBIT[col]), y: iy(428), d: [0, 1], c }));
+}
+function branchementIotbit(pins, servo) {
+    const fils = [], noms = pins.map(p => 'P' + p.slice(3));
+    let alerte = '';
+    pins.forEach(p => {
+        const n = Number(p.slice(3));
+        if (RESERVEES_IOTBIT[n] !== undefined) { alerte = 'P' + n + ' : ' + RESERVEES_IOTBIT[n]; return; }
+        if (!GAUCHE_IOTBIT.includes(n) && !DROITE_IOTBIT.includes(n)) { alerte = 'P' + n + ' absente des rangées G V S'; return; }
+        const rang = filsBrocheIotbit(n, [servo ? F.orange : (fils.length ? F.blanc : F.jaune), F.rouge, servo ? F.marron : F.noir]);
+        fils.push(...(fils.length ? rang.slice(0, 1) : rang));
+    });
+    return { fils, etiquette: noms.join(' + '), occupe: noms, alerte };
+}
+
 // ---------- Lecture du programme ----------
 function broches(bloc, champs) {
     const res = [];
@@ -229,10 +265,11 @@ window.montageRegles = () => {
     const dfr = types.some(t => /^dfr_/.test(t));
     const parBloc = types.some(t => t === 'carte_bitmaker' || /^bitmaker_/.test(t)) ? 'bitmaker'
                   : types.includes('carte_grove_shield') ? 'grove' : '';
-    const motorbit = !dfr && (types.some(t => /^motorbit_/.test(t)) || (!parBloc && choixCarte() === 'motorbit'));
-    const bitmaker = !dfr && !motorbit && (parBloc ? parBloc === 'bitmaker' : choixCarte() === 'bitmaker');
-    const carte = dfr ? 'dfr' : motorbit ? 'motorbit' : bitmaker ? 'bitmaker' : 'grove';
-    const brancher = pins => dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
+    const iotbit = !dfr && types.some(t => /^iotbit_/.test(t));
+    const motorbit = !dfr && !iotbit && (types.some(t => /^motorbit_/.test(t)) || (!parBloc && choixCarte() === 'motorbit'));
+    const bitmaker = !dfr && !iotbit && !motorbit && (parBloc ? parBloc === 'bitmaker' : choixCarte() === 'bitmaker');
+    const carte = dfr ? 'dfr' : iotbit ? 'iotbit' : motorbit ? 'motorbit' : bitmaker ? 'bitmaker' : 'grove';
+    const brancher = pins => iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
                              bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
     // DFR0548 : seules ses rangees de broches existent (une autre broche n'aurait pas de fil).
     const valide = pins => !dfr || pins.every(p => GPIO_DFR['P' + p.slice(3)] !== undefined);
@@ -250,9 +287,11 @@ function lireMontage() {
     // de la DFR0548 et de la Motor:bit (qui l'emportent) ; sans eux, le choix du menu du montage.
     const parBloc = types.some(t => t === 'carte_bitmaker' || /^bitmaker_/.test(t)) ? 'bitmaker'
                   : types.includes('carte_grove_shield') ? 'grove' : '';
-    const motorbit = !dfr && (types.some(t => /^motorbit_/.test(t)) || (!parBloc && choixCarte() === 'motorbit'));
-    const imposee = dfr ? 'dfr' : types.some(t => /^motorbit_/.test(t)) ? 'motorbit' : parBloc;
-    const bitmaker = !dfr && !motorbit && (parBloc ? parBloc === 'bitmaker' : choixCarte() === 'bitmaker');
+    // Blocs IoT:bit (nov. 2026) : ils imposent la carte IoT:bit (la micro:bit ne peut etre que dans une carte).
+    const iotbit = !dfr && types.some(t => /^iotbit_/.test(t));
+    const motorbit = !dfr && !iotbit && (types.some(t => /^motorbit_/.test(t)) || (!parBloc && choixCarte() === 'motorbit'));
+    const imposee = dfr ? 'dfr' : iotbit ? 'iotbit' : types.some(t => /^motorbit_/.test(t)) ? 'motorbit' : parBloc;
+    const bitmaker = !dfr && !iotbit && !motorbit && (parBloc ? parBloc === 'bitmaker' : choixCarte() === 'bitmaker');
     const cables = window.kitronikCables ? window.kitronikCables() : [];
     const utile = types.some(t => BLOC_EXTENSION.test(t)) || cables.length > 0;
     const modules = new Map();
@@ -300,7 +339,7 @@ function lireMontage() {
         if (!def) continue;
         if (def.i2c) {
             ajouter(def.nom, { nom: def.nom, picto: def.picto, large: def.large, etiquette: 'I2C', i2c: true,
-                fils: dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C) });
+                fils: iotbit ? filsI2cIotbit() : dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C) });
             // Pilote 16 servos : servomoteur dessine sur chaque voie ecrite en nombre (voie 0 = P1 ... 15 = P16)
             if (def.picto === 'servo16' && /^grove_pca_(angle|continu)$/.test(b.type)) {
                 const cible = b.getInputTargetBlock('VOIE'), voie = cible && cible.type === 'math_number' ? Number(cible.getFieldValue('NUM')) : NaN;
@@ -329,14 +368,14 @@ function lireMontage() {
         ajouter(cle, Object.assign({ nom: def.nom, picto: def.picto, large: def.large, pins, cle: 'P' + pins[0].slice(3), continu,
             nb: def.picto === 'ruban' ? Number(b.getFieldValue('NB')) || 16 : undefined,
             blocs: [b], champs: def.champs, servo: !!def.servo },
-            dfr ? branchementDfr(pins, def.servo) : motorbit ? branchementMotorbit(pins, def.servo) :
+            iotbit ? branchementIotbit(pins, def.servo) : dfr ? branchementDfr(pins, def.servo) : motorbit ? branchementMotorbit(pins, def.servo) :
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins)));
     }
 
     for (const k of cables) {
         const def = KITRONIK_MONTAGE[k.ext], pins = [...new Set(k.pins)];
         const m = Object.assign({ nom: def.nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3) },
-            dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
+            iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins));
         if (k.mode === 'auto') m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique';
         // Cablage par un bloc « cabler » : module mobile pour le cablage automatique general.
@@ -355,9 +394,9 @@ function lireMontage() {
     if (visseeAvecCarte && choixVissee() === 'mention') mentionVissee = visseeAvecCarte;
     else if (visseeAvecCarte) {
         const def = KITRONIK_MONTAGE[visseeAvecCarte], pins = [...new Set(window.cablageKitronik(visseeAvecCarte))];
-        const grove = !dfr && !motorbit && !bitmaker;
+        const grove = !dfr && !motorbit && !bitmaker && !iotbit;
         const m = Object.assign({ nom: def.nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3) },
-            dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
+            iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
             bitmaker ? branchementBitmaker(pins) : branchementPincesGrove(pins));
         if (grove) m.note = 'pinces crocodile';
         ajouter(def.nom, m);
@@ -379,15 +418,15 @@ function lireMontage() {
     }
     const i2c = [...modules.values()].filter(m => m.i2c);
     let liste = [...modules.values()];
-    if (i2c.length > 1 && !dfr && !motorbit) liste = avecHubs(liste, i2c);
+    if (i2c.length > 1 && !dfr && !motorbit && !iotbit) liste = avecHubs(liste, i2c);
     else if (i2c.length > 1) i2c.forEach(m => { m.note = 'bus I2C partagé'; });
 
     // Sans bloc d'extension : la micro:bit seule dans la scene (carte « aucune »), comme la simulation du modele.
-    const carte = !utile ? 'aucune' : dfr ? 'dfr' : motorbit ? 'motorbit' : bitmaker ? 'bitmaker' : 'grove';
+    const carte = !utile ? 'aucune' : dfr ? 'dfr' : iotbit ? 'iotbit' : motorbit ? 'motorbit' : bitmaker ? 'bitmaker' : 'grove';
     // Une carte Kitronik vissee sur la micro:bit (sans carte d'extension ni fils) : dessinee fixee a la carte.
     const vissees = !utile && window.kitronikVissees ? window.kitronikVissees() : [];
     const vissee = vissees.length === 1 ? vissees[0] : '';
-    const brancher = (pins, servo) => dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
+    const brancher = (pins, servo) => iotbit ? branchementIotbit(pins, servo) : dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
                                       bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
     return { utile, imposee, carte, modules: liste, conflits: [...conflits.values()], brancher, vissee, visseeAvecCarte, mentionVissee };
 }
@@ -720,6 +759,46 @@ function dessinCarteBitmaker() {
         s += rp(x1, 805, x2, 878, 'rx="4" fill="#c8a27c"');
         s += rp(x1 + 10, 813, x2 - 10, 848, `rx="${17.5 * BM.k}" style="fill: var(--fond-chrome)"`);
         s += tp((x1 + x2) / 2, 870, nom, 'class="montage-pastille" text-anchor="middle"');
+    });
+    return s;
+}
+
+function dessinCarteIotbit() {
+    // Rectangle et texte en pixels de la photo du fabricant ; carte blanche, serigraphie noire.
+    const rp = (x1, y1, x2, y2, att) => r(ix(x1), iy(y1), (x2 - x1) * IOT.k, (y2 - y1) * IOT.k, att);
+    const tp = (x, y, t, att) => texte(ix(x), iy(y), t, att);
+    const ser = (x, y, t, ancre) => tp(x, y, t, `class="montage-serigraphie-noire" text-anchor="${ancre || 'middle'}"`);
+    // Carte avec son encoche en haut (a gauche du milieu) et ses quatre trous de fixation.
+    let s = `<path d="M${ix(206)} ${iy(120)} H${ix(322)} V${iy(150)} A${12 * IOT.k} ${12 * IOT.k} 0 0 0 ${ix(334)} ${iy(162)} H${ix(360)} ` +
+            `A${12 * IOT.k} ${12 * IOT.k} 0 0 0 ${ix(372)} ${iy(150)} V${iy(120)} H${ix(592)} Q${ix(606)} ${iy(120)} ${ix(606)} ${iy(134)} ` +
+            `V${iy(461)} Q${ix(606)} ${iy(475)} ${ix(592)} ${iy(475)} H${ix(206)} Q${ix(192)} ${iy(475)} ${ix(192)} ${iy(461)} V${iy(134)} ` +
+            `Q${ix(192)} ${iy(120)} ${ix(206)} ${iy(120)} Z" fill="#f4f6f8" stroke="#9aa3ab" stroke-width="2"/>`;
+    for (const [x, y] of [[212, 140], [588, 140], [212, 365], [588, 365]]) s += cercle(ix(x), iy(y), 11 * IOT.k, 'style="fill: var(--fond-chrome)"');
+    // Prise USB, interrupteur ON, porte-pile CR1220, horloge DS1307 (a gauche, en partie sous la micro:bit).
+    s += rp(192, 178, 222, 206, 'rx="2" fill="#a7adb4" stroke="#6b7075"') + ser(250, 166, 'USB', 'start');
+    s += rp(196, 236, 222, 250, 'rx="2" fill="#111"') + tp(209, 247, 'ON', 'class="montage-cartouche" text-anchor="middle"');
+    s += rp(194, 254, 222, 322, 'rx="2" fill="#2b2b2b"') + rp(200, 262, 216, 288, 'rx="1" fill="#8a8f98"');
+    s += cercle(ix(290), iy(262), 40 * IOT.k, 'fill="#a5583a" stroke="#7a3d26"') + cercle(ix(290), iy(262), 16 * IOT.k, 'fill="#c9a54a"') +
+         ser(340, 222, 'CR1220', 'start');
+    s += rp(382, 280, 412, 302, 'fill="#1b1b1b"') + ser(398, 250, 'DS1307 RTC');
+    // Buzzer (P0) en haut a droite, module WiFi Ai-WB2-12F et son antenne a droite.
+    s += cercle(ix(518), iy(148), 26 * IOT.k, 'class="mv-buzzer-carte" fill="#1b1b1b"') + cercle(ix(518), iy(148), 4 * IOT.k, 'fill="#555"');
+    s += rp(462, 220, 606, 320, 'rx="3" fill="#1f2433"') + rp(474, 230, 566, 306, 'rx="2" fill="#c9ccd1"') +
+         tp(520, 262, 'Ai-WB2-12F', 'class="montage-cartouche" text-anchor="middle" style="fill:#1f2433"') +
+         rp(570, 226, 602, 314, 'rx="2" fill="#141821"');
+    s += ser(548, 182, 'WiFi : RX P8 · TX P12');
+    // Rangees G/V/S : signal jaune, V rouge, G noir ; numeros dans des cartouches noirs, comme sur la carte.
+    const rangee = n => [['S', '#f2c230'], ['V', '#d63a2f'], ['G', '#1b1b1b']].map(([rg, c]) =>
+        rp(xBrocheIotbit(n) - 6.5, RANGS_IOTBIT[rg] - 6.5, xBrocheIotbit(n) + 6.5, RANGS_IOTBIT[rg] + 6.5, `fill="${c}" stroke="#111"`) +
+        rp(xBrocheIotbit(n) - 2, RANGS_IOTBIT[rg] - 2, xBrocheIotbit(n) + 2, RANGS_IOTBIT[rg] + 2, 'fill="#c9a54a"')).join('');
+    const numero = (x, t) => rp(x - 7, 405, x + 7, 418, 'rx="2" fill="#111"') + tp(x, 415, t, 'class="montage-cartouche" text-anchor="middle"');
+    GAUCHE_IOTBIT.concat(DROITE_IOTBIT).forEach(n => { s += rangee(n) + numero(xBrocheIotbit(n), String(n)); });
+    s += ser(xBrocheIotbit(19), 398, 'CL') + ser(xBrocheIotbit(20), 398, 'DA');
+    [['S', 428], ['V', 443], ['G', 458]].forEach(([t, y]) => { s += ser(338, y + 3, t) + ser(478, y + 3, t); });
+    // Connecteur I2C femelle au milieu (G, V, 19, 20).
+    s += rp(372, 420, 434, 464, 'rx="2" fill="#1b1b1b"');
+    Object.entries(I2C_IOTBIT).forEach(([nom, x]) => {
+        s += numero(x, nom === '19' || nom === '20' ? nom : nom) + rp(x - 3, 425, x + 3, 431, 'fill="#555"') + rp(x - 3, 448, x + 3, 454, 'fill="#555"');
     });
     return s;
 }
@@ -1104,7 +1183,7 @@ function dessinFiche(pts, d) {
 function dessinerScene(etat) {
     if (etat.carte === 'aucune' && etat.vissee) return dessinVissee(etat.vissee);   // carte Kitronik vissee
     if (etat.carte === 'aucune') return { bas: '', hauteur: CARTE.y + CARTE.h + 20 };   // micro:bit seule
-    const basCarte = etat.carte === 'dfr' ? DFR_BAS + 18 : etat.carte === 'motorbit' ? MB_BAS : etat.carte === 'bitmaker' ? BM_BAS : GROVE_PCB.y + GROVE_PCB.l;
+    const basCarte = etat.carte === 'dfr' ? DFR_BAS + 18 : etat.carte === 'motorbit' ? MB_BAS : etat.carte === 'iotbit' ? IOT_BAS : etat.carte === 'bitmaker' ? BM_BAS : GROVE_PCB.y + GROVE_PCB.l;
     let hauteur = disposer(etat.modules, basCarte);
     for (const m of etat.modules) m.couleur = COULEURS_MODULES[m.id] || 'rouge';
     // Modules deplaces par l'eleve (PLACES) : a leur place ; le cable arrive par le cote tourne vers la carte.
@@ -1117,7 +1196,7 @@ function dessinerScene(etat) {
     }
     relierHubs(etat.modules);
     // Effets communs des modules dessines (halo des LED), en tete de la scene
-    let bas = defsModules() + { dfr: dessinCarteDfr, motorbit: dessinCarteMotorbit, bitmaker: dessinCarteBitmaker, grove: dessinCarteGrove }[etat.carte]();
+    let bas = defsModules() + { dfr: dessinCarteDfr, iotbit: dessinCarteIotbit, motorbit: dessinCarteMotorbit, bitmaker: dessinCarteBitmaker, grove: dessinCarteGrove }[etat.carte]();
     // Ruban sur les LED de la BitMaker : legende sous la carte, a la place du module et de son cable.
     const surCarte = etat.modules.find(m => m.surCarte);
     if (surCarte) hauteur = Math.max(hauteur, basCarte + 50);
@@ -1332,7 +1411,7 @@ const titre = $('montage-sous-titre'), resume = $('montage-resume'), fermer = $(
 const choix = $('sim-carte'), choixAuto = $('montage-choix-auto'), nomCarteMenu = $('sim-carte-nom');
 const colonne = $('montage-colonne'), zoneColonne = $('montage-colonne-zone');
 const boutonAgrandir = $('sim-agrandir');
-const NOMS_CARTES = { grove: 'Grove Shield v2.0', bitmaker: 'BitMaker V2', motorbit: 'Motor:bit V1.6', dfr: 'DFR0548' };
+const NOMS_CARTES = { grove: 'Grove Shield v2.0', bitmaker: 'BitMaker V2', motorbit: 'Motor:bit V1.6', dfr: 'DFR0548', iotbit: 'IoT:bit' };
 const ICONE_AGRANDIR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
     + 'stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>'
     + '<line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
@@ -1478,6 +1557,7 @@ function redessiner() {
     if (mode === 'carte') return;
     dessinerSvg(etat);
     titre.textContent = { dfr: 'Carte moteurs DFRobot DFR0548', motorbit: 'Carte moteurs ELECFREAKS Motor:bit V1.6',
+                          iotbit: 'Carte WiFi ELECFREAKS IoT:bit',
                           bitmaker: 'Carte BitMaker V2 (Seeed)', grove: 'Carte Grove Shield for micro:bit v2.0 (Seeed)',
                           aucune: 'Carte micro:bit V2' }[etat.carte] +
                          (etat.vissee ? ' vissée sur la carte ' + { stopbit: 'STOP:bit', lampbit: 'LAMP:bit', accessbit: 'ACCESS:bit' }[etat.vissee] : '');
@@ -1506,7 +1586,7 @@ function dessinerSvg(etat) {
     scene.style.height = hauteur + 'px';
     for (const svg of [svgBas, svgHaut]) svg.setAttribute('viewBox', `0 0 ${LARGEUR} ${hauteur}`);
     svgBas.innerHTML = bas;
-    const fente = { dfr: FENTE, motorbit: FENTE_MOTORBIT, bitmaker: FENTE_BITMAKER, grove: FENTE_GROVE }[etat.carte];
+    const fente = { dfr: FENTE, iotbit: FENTE_IOTBIT, motorbit: FENTE_MOTORBIT, bitmaker: FENTE_BITMAKER, grove: FENTE_GROVE }[etat.carte];
     // Carte Kitronik vissee : micro:bit tournee d'un quart de tour (STOP:bit, LAMP:bit), vis sur les anneaux.
     const tournee = etat.vissee === 'stopbit' || etat.vissee === 'lampbit';
     place.classList.toggle('montage-carte-tournee', tournee);
@@ -1518,7 +1598,9 @@ function dessinerSvg(etat) {
         svgHaut.innerHTML = '';   // micro:bit seule : pas de connecteur
     } else {
         // Connecteur en plastique gris fonce sur la BitMaker et la Motor:bit, noir sur les deux autres cartes.
-        const plastique = etat.carte === 'bitmaker' || etat.carte === 'motorbit' ? 'fill="#3a3c42" stroke="#55585f"' : 'fill="#0b0b0b" stroke="#2b2b2b"';
+        // Fente bleue sur l'IoT:bit (photo du fabricant).
+        const plastique = etat.carte === 'iotbit' ? 'fill="#2f63c9" stroke="#1d4590"'
+                        : etat.carte === 'bitmaker' || etat.carte === 'motorbit' ? 'fill="#3a3c42" stroke="#55585f"' : 'fill="#0b0b0b" stroke="#2b2b2b"';
         svgHaut.innerHTML = r(fente.x, fente.y, fente.l, fente.h, `rx="4" ${plastique} stroke-width="2"`) +
                             r(fente.x + 6, fente.y + 4, fente.l - 12, 3, 'fill="#2a2a2a"') +
                             // Pattes cuivrees du connecteur, visibles sous le boitier sur la Grove v2.0.
@@ -1798,7 +1880,7 @@ function finirRedessin(etat) {
     }
     if (choixAuto) {
         choixAuto.hidden = !etat.imposee;
-        choixAuto.textContent = ({ motorbit: 'Carte Motor:bit', bitmaker: 'Carte BitMaker V2', grove: 'Carte Grove Shield V2.0' }[etat.imposee] ||
+        choixAuto.textContent = ({ iotbit: 'Carte IoT:bit', motorbit: 'Carte Motor:bit', bitmaker: 'Carte BitMaker V2', grove: 'Carte Grove Shield V2.0' }[etat.imposee] ||
                                  'Carte DFR0548') + ' : choisie car le programme utilise ses blocs.';
     }
     resume.innerHTML = etat.modules.length
@@ -2388,7 +2470,7 @@ const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-se
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).
-const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit'];
+const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-iotbit'];
 const CLE_REGLAGES = 'montageReglagesReplies';
 let basculeReglages = null;
 function reglagesReplies() { try { return localStorage.getItem(CLE_REGLAGES) === '1'; } catch (erreur) { return false; } }

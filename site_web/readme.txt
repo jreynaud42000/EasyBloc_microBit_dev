@@ -1962,3 +1962,31 @@ la partie droite.
   blocs), code ouvert ou non ; sa largeur maximale retire celle du code ouvert (les blocs gardent 260 px).
 Verifie (1024 et 1600 px) : code ouvert -> a droite de la simulation ; simulation fermee -> code a droite des
 blocs ; poignee utilisable code ouvert (384 -> 484 px), largeur maximale sans debordement.
+
+67. EXTENSION ELECFREAKS IOT:BIT (nov. 2026, maquette validee par l'utilisateur)
+Carte d'extension WiFi ELECFREAKS IoT:bit (EF03426 ; fiche produit et wiki ELECFREAKS) : module WiFi Ai-WB2-12F
+(ESP-12F jusqu'a la V1.4) relie a la micro:bit par P8 (envoi vers le module) et P12 (reception), 115 200 bauds,
+commandes AT ; buzzer passif sur P0 (+ prise casque) ; horloge DS1307 (I2C, pile CR1220) ; rangees G/V/S : P1, P2, P3,
+P4, P6, P7, P9 a gauche, P10, P13, P14, P15, P16, P19 (SCL), P20 (SDA) a droite ; connecteur I2C (G, V, 19, 20).
+Extension a ajouter par Fichier > Extensions (absente au depart), categorie "IoT:bit" (couleur #0E7C86) :
+- "se connecter au WiFi nom ... mot de passe ..." (AT+RESTORE, AT+RST, AT+CWMODE=1, AT+CWJAP ; jusqu'a 8 s) et
+  "WiFi connecte ?" ;
+- "envoyer a ThingSpeak cle ... champ 1 / 2 / 3" (AT+CIPSTART vers api.thingspeak.com:80, AT+CIPSEND, GET /update ;
+  champ vide non envoye) ;
+- MQTT : "se connecter au serveur MQTT hote ... port ..." (AT+MQTTUSERCFG, AT+MQTTCONN), "publier ... sur le sujet ..."
+  (AT+MQTTPUB), "s'abonner au sujet ..." (AT+MQTTSUB), "dernier message MQTT recu" (+MQTTSUBRECV).
+Buzzer et horloge : blocs existants (Musique sur P0, Grove > Horloge (RTC), meme puce DS1307).
+Commandes AT reprises de la bibliotheque MicroPython officielle (EF_Produce_MicroPython, IoTbit.py), ecrite pour
+l'ancien module ESP8266 : NON VERIFIE sur une vraie carte, notamment avec l'Ai-WB2-12F. L'uart est pretee au module le
+temps de chaque echange puis rendue a l'USB (comme le lecteur MP3) : la console ne recoit rien pendant un echange, et un
+message MQTT n'est lu que pendant un bloc IoT:bit (utiliser "dernier message" dans une boucle).
+Simulation (aucune vraie connexion) : le WiFi reussit si le nom n'est pas vide, MQTT si le WiFi est connecte ; un
+message publie sur un sujet auquel la carte est abonnee lui revient ; section "IoT:bit" de "Peripheriques" : etat du
+WiFi, dernier envoi ThingSpeak, connexion MQTT et journal (publications, abonnements, receptions), champ "message a
+recevoir" + "Simuler la reception" (index.html : _iot_* ; un.js : simu_iot, dessinerIot).
+Montage : la carte IoT:bit, dessinee d'apres la photo du fabricant (fente bleue, USB, interrupteur ON, pile, DS1307,
+buzzer, module WiFi, rangees G/V/S numerotees, connecteur I2C), est imposee par les blocs IoT:bit (apres la DFR0548) ;
+modules branches sur les rangees, modules I2C sur le connecteur I2C. P0 (buzzer), P8 et P12 (WiFi) et les broches sans
+rangee donnent une alerte ; "Cabler automatiquement" les deplace (verifie : buzzer sur P8 -> P2).
+Aide integree aux blocs (pas encore de fiche dans aide/), deux exemples (temperature sur ThingSpeak, messages MQTT),
+textes anglais, reconstruction depuis un .py.

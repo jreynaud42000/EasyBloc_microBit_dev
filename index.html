@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1277,6 +1277,15 @@
         display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px;
         background: #3b1212; color: #ffd0d0; border: 2px solid #e24b4a; font: 600 14px/1.4 sans-serif; }
     #montage-alerte[hidden] { display: none; }
+    /* Extension IoT:bit (nov. 2026) : etat du WiFi, de ThingSpeak et de MQTT dans « Peripheriques ». */
+    .iotbit-etat { font-size: 12px; line-height: 1.6; }
+    .iotbit-etat .iotbit-ligne { display: flex; align-items: center; gap: 6px; }
+    .iotbit-etat .iotbit-voyant { width: 9px; height: 9px; border-radius: 50%; background: #6b7078; flex: 0 0 auto; }
+    .iotbit-etat .iotbit-voyant.ok { background: #2fd16a; }
+    .iotbit-etat .iotbit-voyant.ko { background: #e2261f; }
+    .iotbit-etat .iotbit-journal { margin: 2px 0 0 15px; color: #7fd3e6; }
+    :root[data-theme="light"] .iotbit-etat .iotbit-journal { color: #0b5f70; }
+    .iotbit-note { margin: 4px 0 0; font-size: 11px; opacity: 0.8; }
     /* Bouton « Cabler automatiquement » (cartes Kitronik en conflit, montage.js) : cliquable malgre le bandeau. */
     #montage-alerte .montage-cabler-auto { pointer-events: auto; margin-top: 8px; min-height: 36px; padding: 6px 14px; font: inherit;
         font-weight: 600; color: #fff; background: #a32d2d; border: 0; border-radius: 6px; cursor: pointer; }
@@ -2695,6 +2704,16 @@
           <div id="grove-moteurs">canal 1 : arrêt · canal 2 : arrêt</div>
         </div>
 
+        <!-- Extension ELECFREAKS IoT:bit (nov. 2026) : un.js, dessinerIot / simu_iot ; aucune vraie connexion -->
+        <div class="grove-bloc" id="grove-sec-iotbit">
+          <span class="grove-titre">IoT:bit</span>
+          <div id="grove-iotbit-etat" class="iotbit-etat" aria-live="polite"></div>
+          <label class="grove-case"><input type="text" id="grove-iotbit-msg" placeholder="message à recevoir" aria-label="Message MQTT à recevoir"
+                 style="width:100%; padding:4px; font:inherit; font-size:12px;"></label>
+          <button id="grove-iotbit-envoi" style="width:100%; margin:5px 0 0 0; font-size:13px; padding:6px; background:#0e7c86;">Simuler la réception</button>
+          <p class="iotbit-note">Aucune vraie connexion Internet en simulation.</p>
+        </div>
+
         <div class="grove-bloc" id="grove-sec-radio">
           <span class="grove-titre">Radio : message à recevoir</span>
           <label class="grove-case"><input type="text" id="grove-radio-msg" value="42"
@@ -3490,6 +3509,36 @@
         for _ in range(max(1, min(10, int(nombre)))):
             window.simu_jouerNote(1025, int(duree))
             sleep(int(duree))
+    # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
+    # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
+    # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
+    _iot_etat = {"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []}
+    def _iot_wifi(ssid, mdp):
+        sleep(1500)
+        _iot_etat["wifi"] = str(ssid) != ""
+        window.simu_iot("wifi", str(ssid), 1 if _iot_etat["wifi"] else 0)
+    def _iot_thingspeak(cle, valeurs):
+        sleep(500)
+        texte = " | ".join("champ " + str(i + 1) + " = " + str(v) for i, v in enumerate(valeurs) if v is not None)
+        window.simu_iot("thingspeak", texte, 1 if _iot_etat["wifi"] and str(cle) != "" else 0)
+    def _iot_mqtt(hote, port):
+        sleep(500)
+        _iot_etat["mqtt"] = _iot_etat["wifi"] and str(hote) != ""
+        window.simu_iot("mqtt", str(hote) + ":" + str(int(port)), 1 if _iot_etat["mqtt"] else 0)
+    def _iot_abonner(sujet):
+        if _iot_etat["mqtt"] and str(sujet) not in _iot_etat["abos"]:
+            _iot_etat["abos"].append(str(sujet))
+        window.simu_iot("abonner", str(sujet), 1 if _iot_etat["mqtt"] else 0)
+    def _iot_publier(msg, sujet):
+        window.simu_iot("publier", str(sujet) + " : " + str(msg), 1 if _iot_etat["mqtt"] else 0)
+        if _iot_etat["mqtt"] and str(sujet) in _iot_etat["abos"]:
+            _iot_etat["msg"] = str(msg)
+            _iot_etat["sujet"] = str(sujet)
+    def _iot_message():
+        m = window.simu_iotRecevoir()
+        if m != "":
+            _iot_etat["msg"] = str(m)
+        return _iot_etat["msg"]
     # Lecteur MP3 Grove : etat montre dans « Peripheriques » (un.js, simu_mp3), pas de son
     def _mp3_ordre(rx, tx, ordre): window.simu_mp3('ordre', str(ordre), 0)
     def _mp3_piste(rx, tx, n): window.simu_mp3('piste', '', int(n))
@@ -3825,6 +3874,7 @@
         # ne doit surtout pas passer par ici : c'est justement ce qui doit
         # persister d'un declenchement au suivant.
         _grove_objets.clear()
+        _iot_etat.update({"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []})
         _grove_bouton_avant.clear()
         _SERVO_ETAT_SIMU.clear()
         # Les pilotes Grove pilotent de vraies broches : on les retire et ce sont
@@ -3870,6 +3920,8 @@
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
             '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,
             '_lampbit_lampe': _lampbit_lampe, '_lampbit_lumiere': _lampbit_lumiere,
+            '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,
+            '_iot_abonner': _iot_abonner, '_iot_publier': _iot_publier, '_iot_message': _iot_message,
             '_accessbit_barriere': _accessbit_barriere, '_accessbit_bip': _accessbit_bip,
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,

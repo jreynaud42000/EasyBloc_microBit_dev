@@ -2811,6 +2811,174 @@ try {
     };
 
     // ======================================================================
+    // EXTENSION ELECFREAKS IOT:BIT (nov. 2026) : carte d'extension WiFi, buzzer et horloge.
+    // ======================================================================
+    // Carte EF03426 (fiche produit et wiki ELECFREAKS) : module WiFi Ai-WB2-12F (ESP-12F jusqu'a la V1.4) relie a la
+    // micro:bit par P8 (envoi vers le module) et P12 (reception), 115 200 bauds, commandes AT ; buzzer passif sur P0
+    // (blocs Musique) ; horloge DS1307 sur l'I2C (blocs Horloge RTC Grove, meme puce) ; toutes les broches en G/V/S.
+    // Commandes AT reprises de la bibliotheque MicroPython officielle (EF_Produce_MicroPython, IoTbit.py) : RESTORE, RST,
+    // CWMODE=1, CWJAP ; ThingSpeak par CIPSTART + CIPSEND (GET /update) ; MQTT par MQTTUSERCFG / MQTTCONN / MQTTPUB /
+    // MQTTSUB, reception +MQTTSUBRECV. L'uart est prete au module le temps de chaque echange puis rendue a l'USB
+    // (comme le lecteur MP3) : un message MQTT n'est lu que pendant un echange ou une lecture (« dernier message »).
+    // Non verifie sur une vraie carte. Le simulateur remplace ces fonctions (index.html : _iot_*).
+    const COULEUR_IOTBIT = '#0E7C86';
+    function piloteIotbit() {
+        importerMicrobit();
+        pilote('iotbit', [
+            '_iot_etat = {"wifi": False, "mqtt": False, "msg": "", "sujet": ""}',
+            '',
+            'def _iot_recu(rep):',
+            '    for ligne in rep.split("\\n"):',
+            '        if ligne.startswith("+MQTTSUBRECV:"):',
+            '            champs = ligne[13:].strip().split(",", 3)',
+            '            if len(champs) == 4:',
+            '                _iot_etat["sujet"] = champs[1].strip(\'"\')',
+            '                _iot_etat["msg"] = champs[3]',
+            '',
+            'def _iot_ligne(cmd, attente, mots):',
+            '    uart.init(115200, tx=pin8, rx=pin12)',
+            '    if cmd:',
+            '        uart.write(cmd + "\\r\\n")',
+            '    debut = running_time()',
+            '    rep = ""',
+            '    while running_time() - debut < attente:',
+            '        if uart.any():',
+            '            morceau = uart.read()',
+            '            if morceau:',
+            '                try:',
+            '                    rep = rep + str(morceau, "utf-8")',
+            '                except Exception:',
+            '                    pass',
+            '            if any(m in rep for m in mots):',
+            '                break',
+            '        sleep(10)',
+            '    uart.init(115200)',
+            '    _iot_recu(rep)',
+            '    return rep',
+            '',
+            'def _iot_wifi(ssid, mdp):',
+            '    _iot_ligne("AT+RESTORE", 1000, ["ready"])',
+            '    _iot_ligne("AT+RST", 1000, ["ready"])',
+            '    _iot_ligne("AT+CWMODE=1", 500, ["OK"])',
+            '    rep = _iot_ligne(\'AT+CWJAP="\' + str(ssid) + \'","\' + str(mdp) + \'"\', 8000, ["GOT IP", "FAIL", "ERROR"])',
+            '    _iot_etat["wifi"] = "GOT IP" in rep',
+            '',
+            'def _iot_thingspeak(cle, valeurs):',
+            '    requete = "GET /update?api_key=" + str(cle)',
+            '    for i in range(len(valeurs)):',
+            '        if valeurs[i] is not None:',
+            '            requete = requete + "&field" + str(i + 1) + "=" + str(valeurs[i])',
+            '    _iot_ligne(\'AT+CIPSTART="TCP","api.thingspeak.com",80\', 3000, ["CONNECT", "ERROR"])',
+            '    _iot_ligne("AT+CIPSEND=" + str(len(requete) + 2), 1000, [">"])',
+            '    _iot_ligne(requete, 3000, ["SEND OK", "CLOSED", "ERROR"])',
+            '',
+            'def _iot_mqtt(hote, port):',
+            '    ident = "easybloc" + str(running_time())',
+            '    _iot_ligne(\'AT+MQTTUSERCFG=0,1,"\' + ident + \'","","",0,0,""\', 1000, ["OK", "ERROR"])',
+            '    rep = _iot_ligne(\'AT+MQTTCONN=0,"\' + str(hote) + \'",\' + str(int(port)) + ",0", 5000, ["OK", "ERROR"])',
+            '    _iot_etat["mqtt"] = "OK" in rep',
+            '',
+            'def _iot_publier(msg, sujet):',
+            '    _iot_ligne(\'AT+MQTTPUB=0,"\' + str(sujet) + \'","\' + str(msg) + \'",0,0\', 1000, ["OK", "ERROR"])',
+            '',
+            'def _iot_abonner(sujet):',
+            '    _iot_ligne(\'AT+MQTTSUB=0,"\' + str(sujet) + \'",0\', 1000, ["OK", "ERROR"])',
+            '',
+            'def _iot_message():',
+            '    _iot_ligne("", 200, ["+MQTTSUBRECV"])',
+            '    return _iot_etat["msg"]',
+        ]);
+    }
+    const texteIot = (bloc, nom, defaut) => P.valueToCode(bloc, nom, P.ORDER_NONE) || defaut;
+    Blockly.Blocks['iotbit_wifi'] = { init: function() {
+        this.appendValueInput("SSID").appendField("IoT:bit : se connecter au WiFi  nom");
+        this.appendValueInput("MDP").appendField("mot de passe");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Met en route le module WiFi de l'IoT:bit et le connecte au réseau (jusqu'à 8 secondes).");
+    }};
+    P.forBlock['iotbit_wifi'] = function(block) {
+        piloteIotbit();
+        return '_iot_wifi(' + texteIot(block, 'SSID', '""') + ', ' + texteIot(block, 'MDP', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_wifi_ok'] = { init: function() {
+        this.appendDummyInput().appendField("IoT:bit : WiFi connecté ?");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Vrai si la dernière connexion au WiFi a réussi.");
+    }};
+    P.forBlock['iotbit_wifi_ok'] = function() {
+        piloteIotbit();
+        return ['_iot_etat["wifi"]', P.ORDER_ATOMIC];
+    };
+    Blockly.Blocks['iotbit_thingspeak'] = { init: function() {
+        this.appendValueInput("CLE").appendField("IoT:bit : envoyer à ThingSpeak  clé");
+        this.appendValueInput("V1").appendField("champ 1");
+        this.appendValueInput("V2").appendField("champ 2");
+        this.appendValueInput("V3").appendField("champ 3");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Envoie jusqu'à 3 valeurs à un canal ThingSpeak (clé d'écriture « Write API key »). Un champ vide n'est pas envoyé.");
+    }};
+    P.forBlock['iotbit_thingspeak'] = function(block) {
+        piloteIotbit();
+        const v = ['V1', 'V2', 'V3'].map(n => P.valueToCode(block, n, P.ORDER_NONE) || 'None');
+        return '_iot_thingspeak(' + texteIot(block, 'CLE', '""') + ', [' + v.join(', ') + '])\n';
+    };
+    Blockly.Blocks['iotbit_mqtt'] = { init: function() {
+        this.appendValueInput("HOTE").appendField("IoT:bit : se connecter au serveur MQTT  hôte");
+        this.appendValueInput("PORT").setCheck("Number").appendField("port");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Se connecte à un serveur (« broker ») MQTT, par exemple broker.hivemq.com sur le port 1883.");
+    }};
+    P.forBlock['iotbit_mqtt'] = function(block) {
+        piloteIotbit();
+        return '_iot_mqtt(' + texteIot(block, 'HOTE', '""') + ', ' + (P.valueToCode(block, 'PORT', P.ORDER_NONE) || '1883') + ')\n';
+    };
+    Blockly.Blocks['iotbit_publier'] = { init: function() {
+        this.appendValueInput("MSG").appendField("IoT:bit : publier");
+        this.appendValueInput("SUJET").appendField("sur le sujet");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Publie un message MQTT sur un sujet (« topic »), par exemple classe/temperature.");
+    }};
+    P.forBlock['iotbit_publier'] = function(block) {
+        piloteIotbit();
+        return '_iot_publier(' + texteIot(block, 'MSG', '""') + ', ' + texteIot(block, 'SUJET', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_abonner'] = { init: function() {
+        this.appendValueInput("SUJET").appendField("IoT:bit : s'abonner au sujet");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Demande au serveur MQTT d'envoyer à la carte les messages publiés sur ce sujet.");
+    }};
+    P.forBlock['iotbit_abonner'] = function(block) {
+        piloteIotbit();
+        return '_iot_abonner(' + texteIot(block, 'SUJET', '""') + ')\n';
+    };
+    Blockly.Blocks['iotbit_message'] = { init: function() {
+        this.appendDummyInput().appendField("IoT:bit : dernier message MQTT reçu");
+        this.setOutput(true, "String");
+        this.setColour(COULEUR_IOTBIT);
+        this.setTooltip("Dernier message reçu sur un sujet auquel la carte est abonnée (texte vide s'il n'y en a pas encore).");
+    }};
+    P.forBlock['iotbit_message'] = function() {
+        piloteIotbit();
+        return ['_iot_message()', P.ORDER_FUNCTION_CALL];
+    };
+
+    // ======================================================================
     // EXTENSION KITRONIK LAMP:BIT (nov. 2026) : lampadaire a LED et capteur de lumiere.
     // ======================================================================
     // Brochage de pxt-kitronik-lampbit : LED de la lampe = P0 (allumee au niveau haut), capteur de lumiere
@@ -4674,6 +4842,7 @@ try {
         'Kitronik': '#6B7280',
         'STOP:bit': '#6B7280',
         'LAMP:bit': '#6B7280',
+        'IoT:bit': '#0E7C86',       // bleu-vert de la maquette (extension ELECFREAKS, nov. 2026)
         'ACCESS:bit': '#6B7280',    // gris moyen (l'anthracite de la carte disparaissait en theme sombre) (extension, nov. 2026)
     };
     // Texte des blocs : blanc par defaut ; fonce sur les couleurs claires, ou le blanc contraste a moins de 3:1 (seuil
@@ -4706,7 +4875,7 @@ try {
     // a la suite, dans leur ordre d'origine. « Communication » est renommee « Radio ». « Graphique » n'existe pas encore.
     // Graphique puis IA en dernier, apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik', 'IoT:bit',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const CATEGORIE_LISTES = {
         "kind": "category", "name": "Listes", "colour": "260",
@@ -5202,6 +5371,23 @@ try {
             ]
           },
           {
+            // Extension ELECFREAKS IoT:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions)
+            "kind": "category", "name": "IoT:bit", "colour": "#0E7C86",
+            "contents": [
+              { "kind": "label", "text": "WiFi (module sur P8 et P12)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_wifi", "inputs": { "SSID": { "shadow": { "type": "text", "fields": { "TEXT": "maison" } } }, "MDP": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
+              { "kind": "block", "type": "iotbit_wifi_ok" },
+              { "kind": "label", "text": "ThingSpeak", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_thingspeak", "inputs": { "CLE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } }, "V1": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "label", "text": "MQTT", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_mqtt", "inputs": { "HOTE": { "shadow": { "type": "text", "fields": { "TEXT": "broker.hivemq.com" } } }, "PORT": { "shadow": { "type": "math_number", "fields": { "NUM": "1883" } } } } },
+              { "kind": "block", "type": "iotbit_publier", "inputs": { "MSG": { "shadow": { "type": "text", "fields": { "TEXT": "bonjour" } } }, "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_abonner", "inputs": { "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_message" },
+              { "kind": "label", "text": "Buzzer (P0) : blocs Musique ; horloge DS1307 : Grove > Horloge (RTC)", "web-class": "groupe-flyout" }
+            ]
+          },
+          {
             // 37 blocs dans un seul tiroir demandaient plus de deux ecrans de
             // defilement : les derniers etaient introuvables en pratique. Un
             // sous-menu par module, chacun tenant d'un coup d'oeil.
@@ -5602,6 +5788,7 @@ try {
         { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false },
         { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false },
         { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false },
+        { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
@@ -8102,6 +8289,20 @@ try {
             "l'ACCESS:bit, qui prennent aussi P0 à P2. Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) l'éteint.",
         lampbit_cablage: "Quand le LAMP:bit est relié par des fils, choisit la broche de la lampe et celle du capteur de lumière " +
             "(entrée analogique : P0, P1, P2, P3, P4 ou P10). Une broche de la matrice de LED l'éteint.",
+        iotbit_wifi: "Met en route le module WiFi de la carte ELECFREAKS IoT:bit (relié par P8 et P12) et le connecte au " +
+            "réseau indiqué. La connexion peut prendre jusqu'à 8 secondes. Dans le simulateur, elle réussit dès que le nom " +
+            "n'est pas vide, sans vraie connexion Internet.",
+        iotbit_wifi_ok: "Vrai si la dernière connexion au WiFi a réussi.",
+        iotbit_thingspeak: "Envoie jusqu'à 3 valeurs (champs 1 à 3) au canal ThingSpeak dont on donne la clé d'écriture " +
+            "(« Write API key »). ThingSpeak accepte un envoi toutes les 15 secondes avec un compte gratuit. Un champ vide " +
+            "n'est pas envoyé. Dans le simulateur, l'envoi s'affiche dans « Périphériques ».",
+        iotbit_mqtt: "Se connecte à un serveur MQTT (« broker »), par exemple broker.hivemq.com sur le port 1883, après la " +
+            "connexion au WiFi.",
+        iotbit_publier: "Publie un message sur un sujet MQTT (« topic »). Les autres appareils abonnés à ce sujet le reçoivent.",
+        iotbit_abonner: "Abonne la carte à un sujet MQTT : les messages publiés dessus lui seront envoyés.",
+        iotbit_message: "Dernier message reçu sur un sujet auquel la carte est abonnée. Sur la carte, un message n'est lu " +
+            "que pendant ce bloc ou un autre bloc IoT:bit : à utiliser dans une boucle. Dans le simulateur, le champ « message à " +
+            "recevoir » de « Périphériques » simule son arrivée.",
         accessbit_cablage: "Quand l'ACCESS:bit est reliée par des fils, choisit la broche du servomoteur de la barrière et celle " +
             "du buzzer. Le servomoteur préfère une broche G-VCC-S de la Motor:bit (P13 à P16, sélecteur VCC sur 5 V).",
         lampbit_lampe: "Allume ou éteint la lampe du lampadaire Kitronik LAMP:bit (LED sur P0).",
@@ -8530,6 +8731,18 @@ try {
          exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('lampbit_sombre', null, { SEUIL: exN(350) })),
                 DO0: exDans(exB('lampbit_lampe', { ETAT: '1' })), ELSE: exDans(exB('lampbit_lampe', { ETAT: '0' })) }),
                 { extraState: { hasElse: true } }))]);
+    exemple(['iotbit_wifi', 'iotbit_wifi_ok', 'iotbit_thingspeak'], 'Température sur ThingSpeak',
+        "Se connecte au WiFi, puis envoie la température de la carte à ThingSpeak toutes les 20 secondes (visage heureux si la connexion a réussi).",
+        [exStart(exB('iotbit_wifi', null, { SSID: exT('maison'), MDP: exT('motdepasse') }),
+                 exSi(exB('iotbit_wifi_ok'), exIcone('HAPPY'))),
+         exLoop(exB('iotbit_thingspeak', null, { CLE: exT('CLE_ECRITURE'), V1: exV(exB('capteur_temperature')) }), exWait(20))]);
+    exemple(['iotbit_mqtt', 'iotbit_publier', 'iotbit_abonner', 'iotbit_message'], 'Messages MQTT',
+        "Se connecte au WiFi et au serveur MQTT, s'abonne à classe/message, affiche chaque message reçu et publie « bonjour » quand on appuie sur A.",
+        [exStart(exB('iotbit_wifi', null, { SSID: exT('maison'), MDP: exT('motdepasse') }),
+                 exB('iotbit_mqtt', null, { HOTE: exT('broker.hivemq.com'), PORT: exN(1883) }),
+                 exB('iotbit_abonner', null, { SUJET: exT('classe/message') })),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('iotbit_publier', null, { MSG: exT('bonjour'), SUJET: exT('classe/message') })),
+         exLoop(exAff(exB('iotbit_message')), exWait(1))]);
     exemple(['stopbit_led'], 'Orange clignotant', "Le feu orange clignote toutes les demi-secondes, comme un feu en panne.",
         [exLoop(exB('stopbit_led', { COULEUR: 'pin1', ETAT: '1' }), exWait(0.5),
                 exB('stopbit_led', { COULEUR: 'pin1', ETAT: '0' }), exWait(0.5))]);
@@ -10030,6 +10243,22 @@ try {
             }
         }
 
+        // ---- IoT:bit : _iot_wifi(ssid, mdp), _iot_thingspeak(cle, [v1, v2, v3]), _iot_mqtt(hote, port),
+        // _iot_publier(msg, sujet), _iot_abonner(sujet) ----
+        if (appel._type === 'Call' && appel.func._type === 'Name' && /^_iot_/.test(appel.func.id)) {
+            const a = appel.args, e = n => ({ block: reconstruireExpression(a[n]) });
+            const id = appel.func.id;
+            if (id === '_iot_wifi' && a.length === 2) return { bloc: { type: 'iotbit_wifi', inputs: { SSID: e(0), MDP: e(1) } }, consommees: 1 };
+            if (id === '_iot_mqtt' && a.length === 2) return { bloc: { type: 'iotbit_mqtt', inputs: { HOTE: e(0), PORT: e(1) } }, consommees: 1 };
+            if (id === '_iot_publier' && a.length === 2) return { bloc: { type: 'iotbit_publier', inputs: { MSG: e(0), SUJET: e(1) } }, consommees: 1 };
+            if (id === '_iot_abonner' && a.length === 1) return { bloc: { type: 'iotbit_abonner', inputs: { SUJET: e(0) } }, consommees: 1 };
+            if (id === '_iot_thingspeak' && a.length === 2 && a[1]._type === 'List') {
+                const inputs = { CLE: e(0) };
+                a[1].elts.slice(0, 3).forEach((v, i) => { if (!(v._type === 'Constant' && v.value === null)) inputs['V' + (i + 1)] = { block: reconstruireExpression(v) }; });
+                return { bloc: { type: 'iotbit_thingspeak', inputs }, consommees: 1 };
+            }
+        }
+
         // ---- LAMP:bit : _lampbit_lampe(0 ou 1) ; ACCESS:bit : _accessbit_barriere(0 ou 90), _accessbit_bip(200 ou 800, n) ----
         if (estAppel(appel, '_lampbit_lampe') && appel.args.length === 1) {
             const etat = valeurConstante(appel.args[0]);
@@ -11364,6 +11593,31 @@ try {
         if (zone) zone.textContent = (window.tr ? window.tr('Barrière') : 'Barrière') + ' : ' +
             (window.tr ? window.tr(levee ? 'levée' : 'baissée') : (levee ? 'levée' : 'baissée'));
     }
+    // ---- Extension IoT:bit (nov. 2026) : etat affiche dans « Peripheriques » (aucune vraie connexion) ----
+    let etatIot = null;
+    const iotVide = () => ({ wifi: null, thingspeak: null, mqtt: null, journal: [] });
+    function dessinerIot() {
+        const zone = document.getElementById('grove-iotbit-etat');
+        if (!zone) return;
+        const e = etatIot || iotVide(), tr = t => (window.tr ? window.tr(t) : t);
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const ligne = (etat, texte) => '<div class="iotbit-ligne"><span class="iotbit-voyant' + (etat === null ? '' : etat ? ' ok' : ' ko') +
+                                       '"></span><span>' + texte + '</span></div>';
+        let h = ligne(e.wifi && e.wifi.ok, e.wifi ? (e.wifi.ok ? tr('WiFi : connecté à') + ' « ' + esc(e.wifi.texte) + ' »' : tr('WiFi : échec de connexion'))
+                                                   : tr('WiFi : pas encore connecté'));
+        if (e.thingspeak) h += ligne(e.thingspeak.ok, tr('ThingSpeak, dernier envoi :')) +
+            '<div class="iotbit-journal">' + esc(e.thingspeak.ok ? e.thingspeak.texte || '—' : tr('refusé (WiFi ou clé manquante)')) + '</div>';
+        if (e.mqtt) h += ligne(e.mqtt.ok, 'MQTT : ' + esc(e.mqtt.texte) + (e.mqtt.ok ? '' : ' (' + tr('non connecté') + ')'));
+        if (e.journal.length) h += '<div class="iotbit-journal">' + e.journal.slice(-4).map(esc).join('<br>') + '</div>';
+        zone.innerHTML = h;
+    }
+    window.simu_iot = function(action, texte, ok) {
+        window.simuQueue.push({ type: 'iot', action: String(action), texte: String(texte), ok: !!ok });
+    };
+    let messageIotEnAttente = '';
+    window.simu_iotRecevoir = function() { const m = messageIotEnAttente; messageIotEnAttente = ''; return m; };
+    window.iotTest = { etat: () => etatIot };
+
     window.simu_accessbit = function(angle) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle) }); };
 
     function dessinerLeds() {
@@ -11411,6 +11665,7 @@ try {
         ['grove-sec-stopbit',  /^stopbit_/],
         ['grove-sec-lampbit',  /^lampbit_/],
         ['grove-sec-accessbit', /^accessbit_/],
+        ['grove-sec-iotbit',   /^iotbit_/],
         ['grove-sec-oled',     /^grove_oled_/],
         ['grove-sec-gestes',   /^grove_gestes_/],
         ['grove-sec-lcd',      /^grove_lcd(rgb)?_/],
@@ -11679,6 +11934,8 @@ try {
         dessinerLeds();
         angleAccessbit = 90;
         dessinerAccessbit();
+        etatIot = null;
+        dessinerIot();
         etatServos = {};
         dessinerServos();
         etatSortiesGrove = { buzzer: {}, relais: {} };
@@ -12093,6 +12350,15 @@ try {
             afficher7Segments(action.motifs, action.points);
             window.simu_playQueue();
         }
+        else if (action.type === 'iot') {
+            etatIot = etatIot || iotVide();
+            const a = action.action;
+            if (a === 'wifi' || a === 'thingspeak' || a === 'mqtt') etatIot[a] = { texte: action.texte, ok: action.ok };
+            else if (a === 'publier') etatIot.journal.push('→ ' + action.texte + (action.ok ? '' : ' (non envoyé)'));
+            else if (a === 'abonner') etatIot.journal.push((window.tr ? window.tr('abonné à') : 'abonné à') + ' ' + action.texte);
+            dessinerIot();
+            window.simu_playQueue();
+        }
         else if (action.type === 'accessbit') {
             angleAccessbit = action.angle;
             dessinerAccessbit();
@@ -12504,6 +12770,14 @@ try {
     // désarme. Le tout est synchrone — le gestionnaire Brython de #run-sim
     // s'exécute pendant l'appel à click() — donc le geste est bien vu par le
     // programme, et par lui seul.
+    // IoT:bit : message MQTT a recevoir, lu par le prochain « dernier message MQTT recu » (le programme interroge en boucle).
+    const btnIot = document.getElementById('grove-iotbit-envoi');
+    if (btnIot) btnIot.addEventListener('click', () => {
+        const champ = document.getElementById('grove-iotbit-msg');
+        messageIotEnAttente = champ ? champ.value : '';
+        if (etatIot && messageIotEnAttente) { etatIot.journal.push('← ' + messageIotEnAttente); dessinerIot(); }
+    });
+
     const btnRadio = document.getElementById('grove-radio-envoi');
     if (btnRadio) {
         btnRadio.addEventListener('click', () => {
