@@ -2821,7 +2821,7 @@ try {
     // MQTTSUB, reception +MQTTSUBRECV. L'uart est prete au module le temps de chaque echange puis rendue a l'USB
     // (comme le lecteur MP3) : un message MQTT n'est lu que pendant un echange ou une lecture (« dernier message »).
     // Non verifie sur une vraie carte. Le simulateur remplace ces fonctions (index.html : _iot_*).
-    const COULEUR_IOTBIT = '#0E7C86';
+    const COULEUR_IOTBIT = '#5C5C1E';   // olive des Cartes d'extension (variante A choisie par l'utilisateur, nov. 2026)
     function piloteIotbit() {
         importerMicrobit();
         pilote('iotbit', [
@@ -4842,7 +4842,7 @@ try {
         'Kitronik': '#6B7280',
         'STOP:bit': '#6B7280',
         'LAMP:bit': '#6B7280',
-        'IoT:bit': '#0E7C86',       // bleu-vert de la maquette (extension ELECFREAKS, nov. 2026)
+        'IoT:bit': '#5C5C1E',       // tiroir de Cartes d'extension : meme olive (variante A choisie par l'utilisateur)
         'ACCESS:bit': '#6B7280',    // gris moyen (l'anthracite de la carte disparaissait en theme sombre) (extension, nov. 2026)
     };
     // Texte des blocs : blanc par defaut ; fonce sur les couleurs claires, ou le blanc contraste a moins de 3:1 (seuil
@@ -5328,7 +5328,7 @@ try {
             {
             // Extension ELECFREAKS IoT:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions) ;
             // tiroir de « Cartes d'extension » (demande de l'utilisateur, nov. 2026)
-            "kind": "category", "name": "IoT:bit", "colour": "#0E7C86",
+            "kind": "category", "name": "IoT:bit", "colour": "#5C5C1E",
             "contents": [
               { "kind": "label", "text": "WiFi (module sur P8 et P12)", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "iotbit_wifi", "inputs": { "SSID": { "shadow": { "type": "text", "fields": { "TEXT": "maison" } } }, "MDP": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },

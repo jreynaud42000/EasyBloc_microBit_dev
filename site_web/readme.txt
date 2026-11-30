@@ -1968,7 +1968,7 @@ Carte d'extension WiFi ELECFREAKS IoT:bit (EF03426 ; fiche produit et wiki ELECF
 (ESP-12F jusqu'a la V1.4) relie a la micro:bit par P8 (envoi vers le module) et P12 (reception), 115 200 bauds,
 commandes AT ; buzzer passif sur P0 (+ prise casque) ; horloge DS1307 (I2C, pile CR1220) ; rangees G/V/S : P1, P2, P3,
 P4, P6, P7, P9 a gauche, P10, P13, P14, P15, P16, P19 (SCL), P20 (SDA) a droite ; connecteur I2C (G, V, 19, 20).
-Extension a ajouter par Fichier > Extensions (absente au depart), tiroir "IoT:bit" (couleur #0E7C86) de la categorie
+Extension a ajouter par Fichier > Extensions (absente au depart), tiroir "IoT:bit" (olive #5C5C1E, comme les autres cartes ; variante A choisie par l'utilisateur) de la categorie
 "Cartes d'extension" (deplace a la demande de l'utilisateur ; reste visible si "Cartes d'extension" est retiree) :
 - "se connecter au WiFi nom ... mot de passe ..." (AT+RESTORE, AT+RST, AT+CWMODE=1, AT+CWJAP ; jusqu'a 8 s) et
   "WiFi connecte ?" ;
