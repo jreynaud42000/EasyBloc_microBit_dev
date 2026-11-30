@@ -105,6 +105,8 @@ function regleOk(r) {
     if (!r) return false;
     if (r.tous) return r.tous.every(regleOk);
     if (r.ou) return r.ou.some(regleOk);
+    // Vue Reseau (reseau-vue.js, nov. 2026) : regle sur le plan et sur ce qui s'y est passe (EB_reseauVue.verifier).
+    if (r.reseau) return !!(window.EB_reseauVue && window.EB_reseauVue.verifier(r.reseau));
     return blocs().filter(b => correspond(b, r)).length >= (r.min || 1);
 }
 
@@ -119,8 +121,15 @@ const espaceVierge = () => !blocs().some(b => !['au_demarrage', 'boucle_infinie'
 function reinitialiserEspace() { charger(BLOCS_DEPART); }
 // Blocs de depart de l'exercice, sinon espace vierge.
 function espaceDe(e) {
+    planDe(e.depart_reseau, e.ouvrir_reseau);
     if (e.depart && e.depart.blocks) { charger(e.depart.blocks, e.depart.variables); return; }
     reinitialiserEspace();
+}
+// Vue Reseau : plan de depart (ou solution) d'un exercice, et ouverture de la vue si l'exercice se fait sur le plan.
+function planDe(plan, ouvrir) {
+    if (!plan || !window.EB_reseauVue) return;
+    window.EB_reseauVue.restaurer(JSON.parse(JSON.stringify(plan)));
+    if (ouvrir) window.EB_reseauVue.ouvrir();
 }
 
 // ---------------------------------------------------------------- session en cours
@@ -176,10 +185,11 @@ function indiceSuivant() {
 }
 function voirSolution() {
     const e = exo(session.id);
-    if (!e.solution) return;
+    if (!e.solution && !e.solution_reseau) return;
     if (!confirm('Afficher la solution remplace ton programme actuel et rapporte moins d\'étoiles. Continuer ?')) return;
     session.solution = true;
-    charger(e.solution.blocks, e.solution.variables);
+    planDe(e.solution_reseau, e.ouvrir_reseau);
+    if (e.solution) charger(e.solution.blocks, e.solution.variables);
     planifierVerification();
     afficherPanneau();
 }
@@ -359,13 +369,13 @@ function afficherPanneau() {
             html += '<p class="ex-attente">Cet exercice sera corrigé par ton professeur : clique sur « J\'ai terminé » quand ton programme est prêt.</p>';
             html += '<div class="ex-boutons"><button class="ex-primaire" data-act="termine">✓ J\'ai terminé</button>' +
                 (session.indices < indices.length ? '<button data-act="indice">' + window.icone('ampoule') + 'Indice (' + session.indices + '/' + indices.length + ')</button>' : '') +
-                (e.solution ? '<button data-act="solution">Solution</button>' : '') +
+                (e.solution || e.solution_reseau ? '<button data-act="solution">Solution</button>' : '') +
                 '<button data-act="recommencer">Recommencer</button><button data-act="passer">Passer</button><button data-act="liste">Liste</button></div>';
         } else {
             html += '<p class="ex-attente">Le contrôle se fait tout seul : pose tes blocs, la validation apparaît quand c\'est bon.</p>';
             html += '<div class="ex-boutons">' +
                 (session.indices < indices.length ? '<button data-act="indice">' + window.icone('ampoule') + 'Indice (' + session.indices + '/' + indices.length + ')</button>' : '') +
-                (e.solution ? '<button data-act="solution">Solution</button>' : '') +
+                (e.solution || e.solution_reseau ? '<button data-act="solution">Solution</button>' : '') +
                 '<button data-act="recommencer">Recommencer</button><button data-act="passer">Passer</button><button data-act="liste">Liste</button></div>';
         }
         html += '</div>';
@@ -674,6 +684,8 @@ function brancher() {
     const aide = $('#ex-menu-btn'), evalu = $('#ex-eval-menu-btn');
     if (aide) aide.addEventListener('click', () => ouvrirFenetre('exercices'));
     if (evalu) evalu.addEventListener('click', () => ouvrirFenetre('evaluation'));
+    // Plan de la vue Reseau modifie, ou evenement du reseau (ping, message MQTT...) : meme verification.
+    document.addEventListener('eb-reseau-change', () => planifierVerification());
     if (ws()) ws().addChangeListener(ev => {
         if (ev.isUiEvent) return;
         planifierVerification();

@@ -481,6 +481,7 @@
       if (!retour.ok) { journal(T('réponse perdue : {p}', { p: retour.panne }), 'perdu'); return; }
       journal(cmd === 'web' ? T('réponse du serveur {nom} : « {page} »', { nom: cible.nom, page: cible.page || '' })
                             : T('réponse de {dst} reçue par {nom} : la liaison fonctionne', { dst, nom: src.nom }), 'ok');
+      noterFait(cmd === 'web' ? 'webs' : 'pings', { de: src.nom, vers: dst });
     } finally { animation = false; }
   }
 
@@ -654,6 +655,7 @@
   let sauveEn = null;
   const sauver = () => {
     modifie = Date.now(); publier();
+    document.dispatchEvent(new Event('eb-reseau-change'));   // exercices.js : nouvelle vérification
     clearTimeout(sauveEn);
     sauveEn = setTimeout(() => { try { localStorage.setItem(CLE_PLAN, JSON.stringify(copie())); } catch (e) { /* plan non retenu */ } }, 300);
   };
@@ -705,6 +707,7 @@
     else if (d.type === 'anim' && d.proprio === ID_EDITEUR) animerPlan(d.chemin, d.ok, d.lignes);
     else if (d.type === 'mqtt') noterMqtt(d.serveur, d.sujet, d.message);
     else if (d.type === 'ts') noterTs(d.serveur, d.valeurs);
+    else if (d.type === 'fait') noterFait(d.genre, d.valeur, true);
   };
   if (busCartes) busCartes.onmessage = ev => {
     const d = ev.data || {};
@@ -714,8 +717,19 @@
   function noterMqtt(serveur, sujet, message) {
     (derniersMqtt[serveur] = derniersMqtt[serveur] || {})[sujet] = message;
     rafraichirPanneau(serveur);
+    noterFait('publies', { sujet }, true);
   }
-  function noterTs(serveur, valeurs) { valeursTs[serveur] = valeurs; rafraichirPanneau(serveur); }
+  function noterTs(serveur, valeurs) { valeursTs[serveur] = valeurs; rafraichirPanneau(serveur); noterFait('ts', {}, true); }
+  // Ce qui s'est vraiment passé depuis le dernier plan posé (exercices : ping envoyé, valeur reçue par ThingSpeak, sujet
+  // publié, message remis). Partagé entre les éditeurs ; « eb-reseau-change » relance la vérification de l'exercice.
+  let faits = { pings: [], webs: [], ts: [], publies: [], remis: [] };
+  function noterFait(genre, valeur, local) {
+    if (!faits[genre]) return;
+    faits[genre].push(valeur);
+    if (faits[genre].length > 100) faits[genre].shift();
+    if (!local && busPlan) busPlan.postMessage({ type: 'fait', genre, valeur });
+    document.dispatchEvent(new Event('eb-reseau-change'));
+  }
   function recevoir(sujet, message) {
     if (!enMarche() || !iot.connecte || !iot.abos.includes(sujet)) return;
     if (iot.file.length < 50) iot.file.push({ sujet, message });
@@ -860,6 +874,7 @@
       if (m.carte === MON_ETIQUETTE) recevoir(sujet, message);
       else if (busCartes) busCartes.postMessage({ type: 'livraison', versCarte: m.carte, sujet, message });
       lignes.push([T('message remis à {nom} ({carte})', { nom: m.nom, carte: T(m.carte) }), 'ok']);
+      noterFait('remis', { sujet, vers: m.nom, carte: m.carte });
       if (chemin === cheminAller) chemin = cheminAller.concat(r.chemin.slice(1));
     }
     return chemin;
@@ -897,6 +912,17 @@
       return ips.length > 0 && new Set(ips).size === ips.length;
     }
     if (r.carte_associee) return etat.appareils.some(a => a.type === 'microbit' && a.carte);
+    if (r.page_sauf !== undefined) return etat.appareils.some(a => a.type === 'serveur' && (a.page || '').trim() && (a.page || '').trim() !== r.page_sauf);
+    // Ce qui s'est vraiment passé (faits) : ping ou requête web réussis, envoyés en mode Simulation ; valeur reçue par
+    // ThingSpeak ; sujet publié au serveur MQTT ; message remis à une micro:bit abonnée.
+    if (r.ping_envoye || r.web_envoye) {
+      const q = r.ping_envoye || r.web_envoye, liste = r.ping_envoye ? faits.pings : faits.webs;
+      const noms = q.de ? appareilsDe(q.de).map(a => a.nom) : null, ips = q.vers ? ipsDe(q.vers) : null;
+      return liste.some(f => (!noms || noms.includes(f.de)) && (!ips || ips.includes(f.vers)));
+    }
+    if (r.ts_recu) return faits.ts.length > 0;
+    if (r.mqtt_publie) return faits.publies.some(f => !r.mqtt_publie.sujet || f.sujet === r.mqtt_publie.sujet);
+    if (r.mqtt_remis) return faits.remis.some(f => (!r.mqtt_remis.sujet || f.sujet === r.mqtt_remis.sujet) && (!r.mqtt_remis.carte || f.carte === r.mqtt_remis.carte));
     return false;
   }
 
@@ -905,7 +931,15 @@
     etat: () => (etat.appareils.length ? copie() : null),
     // Ligne ajoutée au programme exporté (un.js, commentaireMontage) ; relue à l'import.
     commentaire: () => (etat.appareils.length ? '# reseau : ' + JSON.stringify(copie()) + '\n' : ''),
-    restaurer(d) { charger(d); choix = null; modifie = Date.now(); sauver(); if (!vue.hidden) { dessiner(); reglages(); } },
+    // Plan posé (import d'un fichier, exercice) : les faits passés ne comptent plus.
+    restaurer(d) {
+      charger(d); choix = null; modifie = Date.now();
+      faits = { pings: [], webs: [], ts: [], publies: [], remis: [] };
+      for (const k of Object.keys(derniersMqtt)) delete derniersMqtt[k];
+      for (const k of Object.keys(valeursTs)) delete valeursTs[k];
+      sauver(); if (!vue.hidden) { dessiner(); reglages(); }
+    },
+    faits: () => faits,
     etiquette: MON_ETIQUETTE,
     // essais automatiques
     acheminer: (nomSrc, dst) => { const a = etat.appareils.find(x => x.nom === nomSrc); return a ? acheminer(a, dst) : null; },

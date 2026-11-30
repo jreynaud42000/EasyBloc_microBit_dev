@@ -97,6 +97,20 @@ radio multi-editor (File menu). Then start the simulation: the IoT:bit blocks go
   <tr><td>no subscriber to topic …</td><td>No running program has subscribed to this topic (exact spelling, capitals included).</td></tr>
 </table>
 
+<h2>Step-by-step exercises</h2>
+<p>File &gt; Step-by-step exercises offers three levels (with the IoT:bit extension), one per year group (French 5e, 4e,
+3e: ages 12 to 15), independent of each other. They follow a spiral progression: each level revisits the same three
+strands, one step further.</p>
+<table class="tuto-pannes">
+  <tr><th>Strand</th><th>5e</th><th>4e</th><th>3e</th></tr>
+  <tr><td>Building the network</td><td>Connect the devices, add an object</td><td>Give each one an address</td><td>The gateway</td></tr>
+  <tr><td>Moving information</td><td>Follow a packet, repair a link</td><td>Address conflict, board from another network</td><td>Routing table, web server</td></tr>
+  <tr><td>The connected object</td><td>Send a measurement to ThingSpeak</td><td>Publish, subscribe (MQTT, local network)</td><td>Publish through the router, two objects talking</td></tr>
+</table>
+<p>Each exercise sets its starting plan. Some are validated as soon as the plan is right; those of the “connected object”
+strand, following a packet and the web server require real action (running the simulation, sending a ping or a request).
+The exercise texts are in French.</p>
+
 <h2>Saving</h2>
 <p>The plan is kept on this PC and travels with the exported program (.py or .hex): a comment line <code># reseau : …</code>,
 ignored by the board, restores it when the file is opened.</p>
