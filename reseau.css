@@ -1,8 +1,29 @@
 /* reseau.css : vue « Réseau » (reseau-vue.js), reprise d'EasyBloc Galaxia (nov. 2026). Couleurs du thème (variables de
    index.html) : suit les modes sombre, clair et contraste élevé. */
-#reseau-vue { position: fixed; left: 0; right: 0; top: var(--top-h, 44px); bottom: 0; z-index: 900; display: flex; flex-direction: column;
+/* Fenêtre flottante (maquette A, nov. 2026) : place et taille posées par reseau-vue.js (placer) ; poignée de taille au
+   coin bas droit (resize) ; .rv-plein : plein écran sous le bandeau, comme avant. */
+#reseau-vue { position: fixed; z-index: 900; container: rv / inline-size; box-sizing: border-box; display: flex; flex-direction: column; min-width: 640px; min-height: 420px;
+  resize: both; overflow: hidden; border: 1px solid var(--bordure-chrome); border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);
   background: var(--fond-chrome-profond); color: var(--texte-chrome); font-family: var(--font); font-size: 14px; }
+#reseau-vue.rv-plein { left: 0 !important; right: 0; top: var(--top-h, 44px) !important; bottom: 0; width: auto !important; height: auto !important;
+  min-width: 0; min-height: 0; resize: none; border: 0; border-radius: 0; box-shadow: none; }
 #reseau-vue[hidden] { display: none; }
+#reseau-vue:not(.rv-plein) .rv-entete { cursor: move; touch-action: none; user-select: none; }
+#reseau-vue .rv-entete .rv-icone { min-width: 34px; padding: 4px 8px; display: inline-flex; align-items: center; justify-content: center; }
+#reseau-vue .rv-icone[hidden] { display: none; }
+/* Poignée de taille visible au-dessus du journal */
+#reseau-vue:not(.rv-plein)::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; pointer-events: none;
+  background: linear-gradient(135deg, transparent 50%, var(--texte-chrome) 50%, var(--texte-chrome) 60%, transparent 60%, transparent 75%, var(--texte-chrome) 75%, var(--texte-chrome) 85%, transparent 85%);
+  opacity: .6; }
+/* Pastille de la fenêtre réduite, en bas à droite */
+#rv-pastille { position: fixed; right: 16px; bottom: 16px; z-index: 900; display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  padding: 8px 16px; border: 0; border-radius: 22px; background: var(--couleur-bandeau, #6a2c91); color: #fff; font: inherit; font-size: 14px;
+  font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+#rv-pastille[hidden] { display: none; }
+#rv-pastille:hover { filter: brightness(1.12); }
+#rv-pastille:focus-visible { outline: 3px solid var(--accent, #ff5501); outline-offset: 3px; }
+#rv-pastille .rv-pastille-compte { font-weight: 400; opacity: .9; }
 #reseau-vue button { font: inherit; font-size: 13px; min-height: 32px; padding: 4px 12px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--bordure-chrome); background: var(--fond-saisie); color: var(--texte-saisie); }
 #reseau-vue button:hover:not(:disabled) { filter: brightness(1.2); }
@@ -76,7 +97,7 @@
 #rv-journal .rv-j-perdu { color: #e24b4a; font-weight: 600; }
 :root[data-contrast="high"] #rv-journal .rv-j-ok, :root[data-contrast="high"] #rv-journal .rv-j-perdu { color: inherit; text-decoration: underline; }
 
-@media (max-width: 900px) {
+@container rv (max-width: 900px) {
   .rv-corps { grid-template-columns: 150px minmax(0, 1fr); }
   .rv-reglages { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--bordure-chrome); max-height: 40vh; }
 }
@@ -89,7 +110,7 @@
 
 /* Vue étroite (multi-éditeur : une demi-largeur par carte) : en-tête sur deux lignes, palette en bandeau au-dessus du
    plan, réglages dessous. */
-@media (max-width: 640px) {
+@container rv (max-width: 640px) {
   .rv-entete { flex-wrap: wrap; row-gap: 6px; }
   .rv-entete .rv-espace { display: none; }
   .rv-corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(180px, 1fr) auto; }

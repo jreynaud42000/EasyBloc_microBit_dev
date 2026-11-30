@@ -2288,4 +2288,12 @@ window.DICO_EN = {
   "remise à {nom} perdue : {p}": "delivery to {nom} lost: {p}",
   "message remis à {nom} ({carte})": "message delivered to {nom} ({carte})",
   "{nom} publie « {m} » sur « {s} »": "{nom} publishes “{m}” on “{s}”",
+  "Réduire : la fenêtre devient une pastille en bas à droite, les paquets continuent d'être suivis": "Minimise: the window becomes a badge at the bottom right, packets are still followed",
+  "Réduire la fenêtre Réseau": "Minimise the Network window",
+  "Plein écran (ou fenêtre flottante)": "Full screen (or floating window)",
+  "Plein écran": "Full screen",
+  "Rouvrir la fenêtre Réseau": "Reopen the Network window",
+  "{n} paquet": "{n} packet",
+  "{n} paquets": "{n} packets",
+  "Rouvrir la fenêtre Réseau ({n} paquets depuis la réduction)": "Reopen the Network window ({n} packets since it was minimised)",
 };

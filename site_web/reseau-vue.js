@@ -179,6 +179,8 @@
       <button type="button" id="rv-aide" title="Aide de la simulation de réseau : construire, régler, suivre les paquets, pannes">Aide</button>
       <button type="button" id="rv-exemple" title="Remplace le plan par un réseau d'exemple : deux micro:bit, un routeur, des serveurs MQTT et ThingSpeak">Exemple</button>
       <button type="button" id="rv-vider" title="Efface tous les appareils du plan">Tout effacer</button>
+      <button type="button" id="rv-reduire" class="rv-icone" title="Réduire : la fenêtre devient une pastille en bas à droite, les paquets continuent d'être suivis" aria-label="Réduire la fenêtre Réseau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 18h14"/></svg></button>
+      <button type="button" id="rv-plein" class="rv-icone" aria-pressed="false" title="Plein écran (ou fenêtre flottante)" aria-label="Plein écran"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
       <button type="button" id="rv-fermer" class="rv-fermer" title="Fermer la vue Réseau (Échap)">Fermer</button>
     </header>
     <div class="rv-corps">
@@ -439,6 +441,7 @@
     const li = document.createElement('li'); li.className = 'rv-j-' + (genre || 'info'); li.textContent = t;
     const ol = $('rv-journal'); ol.appendChild(li);
     while (ol.children.length > 400) ol.firstChild.remove();
+    if (reduite && genre === 'titre') { paquetsReduite++; majPastille(); }
     if (!vue.hidden) li.scrollIntoView({ block: 'nearest' });
   }
   const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -572,17 +575,79 @@
   }
 
   // ---------------------------------------------------------------- ouverture, enregistrement
+  // Fenêtre flottante (maquette A choisie par l'utilisateur, nov. 2026) : déplacée par sa barre de titre, redimensionnée
+  // par son coin bas droit, position et taille retenues (« reseau_fenetre_v1 ») ; « Réduire » la remplace par une
+  // pastille en bas à droite qui compte les paquets passés pendant ce temps ; « Plein écran » rend la vue d'origine.
+  // Fenêtre trop étroite (multi-éditeur : une demi-largeur par carte) : plein écran d'office.
+  const CLE_FENETRE = 'reseau_fenetre_v1';
+  const MIN_L = 640, MIN_H = 420;
+  let fen = null, reduite = false, paquetsReduite = 0;
+  try { fen = JSON.parse(localStorage.getItem(CLE_FENETRE) || 'null'); } catch (e) { fen = null; }
+  const pastille = document.createElement('button');
+  pastille.type = 'button'; pastille.id = 'rv-pastille'; pastille.hidden = true;
+  pastille.title = T('Rouvrir la fenêtre Réseau');
+  document.body.appendChild(pastille);
+  const etroit = () => window.innerWidth < 760 || window.innerHeight < 480;
+  function retenirFenetre() { try { localStorage.setItem(CLE_FENETRE, JSON.stringify(fen)); } catch (e) { /* oublié */ } }
+  // Garde la barre de titre à l'écran (au moins 120 px visibles, jamais au-dessus du bandeau).
+  function placer() {
+    const plein = (fen && fen.plein) || etroit();
+    vue.classList.toggle('rv-plein', plein);
+    $('rv-plein').setAttribute('aria-pressed', String(plein));
+    $('rv-plein').hidden = etroit();
+    if (plein) { vue.style.left = vue.style.top = vue.style.width = vue.style.height = ''; return; }
+    const W = window.innerWidth, Hh = window.innerHeight, haut = (document.getElementById('toolbar') || { offsetHeight: 44 }).offsetHeight;
+    if (!fen || !fen.l) fen = Object.assign(fen || {}, { l: Math.round(W * 0.72), h: Math.round((Hh - haut) * 0.78) });
+    fen.l = Math.max(MIN_L, Math.min(fen.l, W)); fen.h = Math.max(MIN_H, Math.min(fen.h, Hh - haut));
+    if (fen.x === undefined) { fen.x = Math.round((W - fen.l) / 2); fen.y = Math.round(haut + (Hh - haut - fen.h) / 2); }
+    fen.x = Math.max(120 - fen.l, Math.min(fen.x, W - 120)); fen.y = Math.max(haut, Math.min(fen.y, Hh - 44));
+    Object.assign(vue.style, { left: fen.x + 'px', top: fen.y + 'px', width: fen.l + 'px', height: fen.h + 'px' });
+  }
+  // Déplacement par la barre de titre (pas depuis ses boutons).
+  const entete = vue.querySelector('.rv-entete');
+  let deplace = null;
+  entete.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button') || vue.classList.contains('rv-plein')) return;
+    deplace = { dx: e.clientX - fen.x, dy: e.clientY - fen.y };
+    entete.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  entete.addEventListener('pointermove', e => { if (!deplace) return; fen.x = e.clientX - deplace.dx; fen.y = e.clientY - deplace.dy; placer(); });
+  const finDeplace = () => { if (deplace) { deplace = null; retenirFenetre(); } };
+  entete.addEventListener('pointerup', finDeplace); entete.addEventListener('pointercancel', finDeplace);
+  // Taille : poignée CSS « resize » du coin bas droit, relue ici.
+  if ('ResizeObserver' in window) new ResizeObserver(() => {
+    if (vue.hidden || vue.classList.contains('rv-plein') || !fen) return;
+    const l = Math.round(vue.offsetWidth), h = Math.round(vue.offsetHeight);
+    if (l && h && (l !== fen.l || h !== fen.h)) { fen.l = l; fen.h = h; clearTimeout(placer.t); placer.t = setTimeout(retenirFenetre, 300); }
+  }).observe(vue);
+  window.addEventListener('resize', () => { if (!vue.hidden) placer(); });
+  $('rv-plein').onclick = () => { fen = Object.assign(fen || {}, { plein: !(fen && fen.plein) }); retenirFenetre(); placer(); dessiner(); };
+  $('rv-reduire').onclick = () => reduire();
+  pastille.onclick = () => ouvrir();
+  function majPastille() {
+    pastille.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg>' +
+      `<span>${esc(T('Réseau'))}</span><span class="rv-pastille-compte">· ${esc(T(paquetsReduite > 1 ? '{n} paquets' : '{n} paquet', { n: paquetsReduite }))}</span>`;
+    pastille.setAttribute('aria-label', T('Rouvrir la fenêtre Réseau ({n} paquets depuis la réduction)', { n: paquetsReduite }));
+  }
+
   let ouvreur = null;
   function ouvrir() {
-    ouvreur = document.activeElement;
+    if (!reduite) ouvreur = document.activeElement;
+    reduite = false; pastille.hidden = true;
     if (!etat.appareils.length) { etat = exemple(); sauver(); }
     vue.hidden = false; document.body.classList.add('reseau-ouvert');
-    dessiner(); reglages();
+    placer(); dessiner(); reglages();
     $('rv-fermer').focus();
   }
-  function fermer() {
+  function reduire() {
+    reduite = true; paquetsReduite = 0; majPastille();
     vue.hidden = true; document.body.classList.remove('reseau-ouvert');
-    if (ouvreur && ouvreur.focus) ouvreur.focus();
+    pastille.hidden = false; pastille.focus();
+  }
+  function fermer() {
+    reduite = false; pastille.hidden = true;
+    vue.hidden = true; document.body.classList.remove('reseau-ouvert');
+    if (ouvreur && ouvreur.focus && document.contains(ouvreur)) ouvreur.focus();
   }
   const CLE_PLAN = 'reseau_plan_v1';
   const copie = () => JSON.parse(JSON.stringify(etat, (k, v) => (k.startsWith('_') ? undefined : v)));

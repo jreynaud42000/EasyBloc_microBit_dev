@@ -2020,3 +2020,9 @@ Aide : aide/vue-reseau.html et aide/en/vue-reseau.html (bouton Aide de la vue, f
 un.js). Textes anglais dans langue-en.js. Verifie dans l'apercu : acheminement, WiFi / MQTT / abonnement / publication
 remise a la carte elle-meme / ThingSpeak avec un vrai programme lance, publication depuis le serveur. Non verifie :
 deux cartes dans le multi-editeur ; pas encore d'exercices "Simulation de reseau" (Galaxia en a 6, niveau 9).
+Fenetre flottante (maquette A choisie par l'utilisateur) : ouverte au centre (72 % x 78 % de la place sous le bandeau),
+deplacee par sa barre de titre, redimensionnee par son coin bas droit (resize CSS, 640 x 420 au moins), barre de titre
+toujours a l'ecran ; place et taille retenues (localStorage "reseau_fenetre_v1"). "Reduire" : pastille en bas a droite
+("Reseau · n paquets", paquets envoyes pendant la reduction, sans animation) ; un clic la rouvre a sa place. "Plein
+ecran" : vue d'origine sous le bandeau ; impose si la page fait moins de 760 x 480 (multi-editeur). Panneaux ranges
+selon la largeur de la fenetre (requetes @container).
