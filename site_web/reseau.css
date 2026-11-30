@@ -16,12 +16,17 @@
 #reseau-vue:not(.rv-plein)::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 12px; height: 12px; pointer-events: none;
   background: linear-gradient(135deg, transparent 50%, var(--texte-chrome) 50%, var(--texte-chrome) 60%, transparent 60%, transparent 75%, var(--texte-chrome) 75%, var(--texte-chrome) 85%, transparent 85%);
   opacity: .6; }
+/* En-tête et pastille en lavande (variante A choisie par l'utilisateur, nov. 2026) : le violet du bandeau principal
+   se confondait avec celui de la fenêtre. Texte violet foncé (contraste 10,8:1) ; noir et blanc en contraste élevé. */
+#reseau-vue, #rv-pastille { --rv-fond-entete: #E9E1F7; --rv-texte-entete: #3B1F5C; --rv-survol-entete: rgba(59, 31, 92, .12); }
+:root[data-contrast="high"] #reseau-vue, :root[data-contrast="high"] #rv-pastille {
+  --rv-fond-entete: #000; --rv-texte-entete: #fff; --rv-survol-entete: rgba(255, 255, 255, .18); }
 /* Pastille de la fenêtre réduite, en bas à droite */
 #rv-pastille { position: fixed; right: 16px; bottom: 16px; z-index: 900; display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
-  padding: 8px 16px; border: 0; border-radius: 22px; background: var(--couleur-bandeau, #6a2c91); color: #fff; font: inherit; font-size: 14px;
-  font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+  padding: 8px 16px; border: 1px solid var(--rv-texte-entete); border-radius: 22px; background: var(--rv-fond-entete); color: var(--rv-texte-entete);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
 #rv-pastille[hidden] { display: none; }
-#rv-pastille:hover { filter: brightness(1.12); }
+#rv-pastille:hover { background-image: linear-gradient(var(--rv-survol-entete), var(--rv-survol-entete)); }
 #rv-pastille:focus-visible { outline: 3px solid var(--accent, #ff5501); outline-offset: 3px; }
 #rv-pastille .rv-pastille-compte { font-weight: 400; opacity: .9; }
 #reseau-vue button { font: inherit; font-size: 13px; min-height: 32px; padding: 4px 12px; border-radius: 6px; cursor: pointer;
@@ -31,14 +36,19 @@
 #reseau-vue .rv-appareil:focus-visible { outline: 2px solid var(--accent, #ff5501); outline-offset: 2px; }
 #reseau-vue button:disabled { opacity: .45; cursor: not-allowed; }
 
-.rv-entete { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--couleur-bandeau, #6a2c91); color: #fff; }
-.rv-entete h2 { margin: 0 8px 0 0; font-size: 16px; font-weight: 600; color: #fff; }
+.rv-entete { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--rv-fond-entete); color: var(--rv-texte-entete);
+  border-bottom: 1px solid var(--bordure-chrome); }
+.rv-entete h2 { margin: 0 8px 0 0; font-size: 16px; font-weight: 600; color: var(--rv-texte-entete); }
 .rv-espace { flex: 1; }
-.rv-modes { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid rgba(255,255,255,.5); }
-#reseau-vue .rv-modes button { border: 0; border-radius: 0; background: transparent; color: #fff; }
-#reseau-vue .rv-modes button[aria-pressed="true"] { background: #fff; color: var(--couleur-bandeau, #6a2c91); font-weight: 600; }
-#reseau-vue .rv-entete > button { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.45); }
-#reseau-vue .rv-entete .rv-fermer { background: #fff; color: var(--couleur-bandeau, #6a2c91); font-weight: 600; }
+.rv-modes { display: inline-flex; border-radius: 6px; overflow: hidden; border: 1px solid var(--rv-texte-entete); }
+#reseau-vue .rv-modes button { border: 0; border-radius: 0; background: transparent; color: var(--rv-texte-entete); }
+#reseau-vue .rv-modes button[aria-pressed="true"] { background: var(--rv-texte-entete); color: var(--rv-fond-entete); font-weight: 600; }
+#reseau-vue .rv-entete > button { background: transparent; color: var(--rv-texte-entete); border-color: var(--rv-texte-entete); }
+#reseau-vue .rv-entete .rv-fermer { background: var(--rv-texte-entete); color: var(--rv-fond-entete); font-weight: 600; }
+/* Survol : léger voile (l'éclaircissement général des boutons pâlirait le texte foncé) */
+#reseau-vue .rv-entete button:hover:not(:disabled) { filter: none; background-image: linear-gradient(var(--rv-survol-entete), var(--rv-survol-entete)); }
+#reseau-vue .rv-entete .rv-fermer:hover, #reseau-vue .rv-modes button[aria-pressed="true"]:hover { filter: brightness(1.25); background-image: none; }
+#reseau-vue .rv-entete button:focus-visible { outline-color: var(--rv-texte-entete); }
 
 .rv-corps { flex: 1; display: grid; grid-template-columns: 170px minmax(0, 1fr) 290px; min-height: 0; }
 .rv-palette, .rv-reglages { padding: 10px 12px; overflow: auto; background: var(--fond-chrome); }

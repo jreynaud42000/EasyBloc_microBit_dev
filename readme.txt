@@ -2027,6 +2027,8 @@ toujours a l'ecran ; place et taille retenues (localStorage "reseau_fenetre_v1")
 ("Reseau · n paquets", paquets envoyes pendant la reduction, sans animation) ; un clic la rouvre a sa place. "Plein
 ecran" : vue d'origine sous le bandeau ; impose si la page fait moins de 760 x 480 (multi-editeur). Panneaux ranges
 selon la largeur de la fenetre (requetes @container).
+En-tete de la fenetre et pastille en lavande #E9E1F7, texte violet fonce #3B1F5C (variante A choisie par
+l'utilisateur : le violet du bandeau principal s'y confondait) ; noir et blanc en contraste eleve (reseau.css).
 Exercices pas a pas en spirale (progression validee par l'utilisateur) : niveaux independants "Reseau 5e" (R5.1 a
 R5.5), "Reseau 4e" (R4.1 a R4.5), "Reseau 3e" (R3.1 a R3.5) dans exercices.json, proposes avec l'extension IoT:bit.
 Trois fils repris chaque annee : construire le reseau (relier, ajouter un objet / adresser / passerelle), faire
