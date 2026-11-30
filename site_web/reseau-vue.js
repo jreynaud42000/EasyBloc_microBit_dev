@@ -768,6 +768,9 @@
     const tous = e.appareils.filter(a => a.type === type);
     const trouve = tous.find(a => a.ip === h || a.nom.toLowerCase() === h);
     if (trouve) return trouve;
+    // Une adresse IP que personne n'a dans le plan : le serveur est injoignable (panne d'identifiant). Seul un NOM
+    // inconnu (broker.hivemq.com, api.thingspeak.com…) désigne d'office l'unique serveur du plan.
+    if (versNombre(h) !== null) return null;
     if (tous.length === 1) {
       if (h) lignes.push([T('« {h} » ne désigne aucun appareil du plan : {nom} ({ip}), seul serveur de ce type, est utilisé', { h: hote, nom: tous[0].nom, ip: tous[0].ip }), 'info']);
       return tous[0];

@@ -2008,7 +2008,8 @@ ThingSpeak montre les dernieres valeurs recues.
 Blocs IoT:bit relies au plan (window.EB_iotPlan, appele par les substituts Brython _iot_* d'index.html) quand une
 micro:bit du plan execute le programme de cet editeur ; sinon la simulation simple d'avant (section 67) reste :
 - WiFi : reussit si la micro:bit est reliee et a une adresse et un masque valides dans le plan ;
-- MQTT : hote = adresse IP ou nom d'un serveur MQTT du plan (le seul du plan s'il n'y en a qu'un, note au journal) ;
+- MQTT : hote = adresse IP ou nom d'un serveur MQTT du plan ; un nom inconnu designe le seul serveur du plan (note au
+  journal), une adresse IP que personne n'a fait echouer la connexion (panne d'identifiant) ;
   aller-retour par le reseau ;
 - publier : aller jusqu'au serveur, puis remise a chaque abonne par le reseau (canal "microbit-reseau-v1" entre les
   editeurs du multi-editeur) ; "dernier message MQTT recu" lit la file de la carte ;
