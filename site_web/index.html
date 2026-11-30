@@ -2145,6 +2145,8 @@
     :root[data-contrast="high"] .ia-imm-note, :root[data-contrast="high"] .ia-ex-compte, :root[data-contrast="high"] .ia-intro,
     :root[data-contrast="high"] #ia-onglets .ia-onglet { color: var(--texte-code); }
   </style>
+  <!-- Simulation de reseau type Filius (nov. 2026, reprise d'EasyBloc Galaxia) : reseau-vue.js -->
+  <link rel="stylesheet" href="reseau.css">
 </head>
 
 <body onload="brython()">
@@ -2201,6 +2203,7 @@
         <button id="tb-telecharger-xml" disabled title="Non disponible dans cette version">Télécharger .xml</button>
         <div class="menu-titre">Apprendre</div>
         <button id="ex-menu-btn" title="Exercices progressifs avec indices, étoiles et progression enregistrée"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Exercices pas à pas</button>
+        <button id="reseau-menu-btn" title="Simulation de réseau dans l'esprit de Filius : construire un réseau, régler les adresses, suivre les paquets, MQTT et ThingSpeak avec l'IoT:bit"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg>Simulation de réseau</button>
         <!-- Multi-editeur radio (multi.html) : deux editeurs cote a cote, leurs simulations communiquent par radio -->
         <div class="menu-titre">Radio</div>
         <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Multi-éditeur radio (2 cartes)</button>
@@ -2387,6 +2390,7 @@
             </div>
           </div>
         </div>
+        <button type="button" id="btn-reseau" class="sim-btn" hidden title="Simulation de réseau : micro:bit et IoT:bit, routeurs, serveurs MQTT et ThingSpeak"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg><span class="sim-lib">Réseau</span></button>
         <button type="button" id="sim-reinit" class="sim-btn" title="Réinitialiser : arrêter puis relancer la simulation" aria-label="Réinitialiser la simulation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="sim-lib">Réinitialiser</span></button>
         <button type="button" id="sim-agrandir" class="sim-btn" aria-controls="montage-panneau" title="Agrandir la simulation"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg><span class="sim-lib">Agrandir</span></button>
       </div>
@@ -2985,6 +2989,7 @@
   <script type="module" src="bandeau.js"></script>
   <script type="module" src="montage.js"></script>
   <script type="module" src="exercices.js"></script>
+  <script type="module" src="reseau-vue.js"></script>
   
   <!-- LOGIQUE DU SIMULATEUR EN PUR PYTHON (BRYTHON) -->
   <script type="text/python">
@@ -3512,29 +3517,65 @@
     # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
     # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
     # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
+    # Vue Reseau (reseau-vue.js, nov. 2026) : quand une micro:bit du plan execute ce programme, chaque bloc passe par le
+    # plan (window.EB_iotPlan) : adresses, routeurs, serveur MQTT et serveur ThingSpeak du plan, pannes expliquees.
     _iot_etat = {"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []}
+    def _iot_plan():
+        try:
+            return window.EB_iotPlan.actif()
+        except Exception:
+            return False
     def _iot_wifi(ssid, mdp):
         sleep(1500)
+        if _iot_plan():
+            r = window.EB_iotPlan.wifi(str(ssid))
+            _iot_etat["wifi"] = bool(r.ok)
+            window.simu_iot("wifi", str(r.texte), 1 if r.ok else 0)
+            return
         _iot_etat["wifi"] = str(ssid) != ""
         window.simu_iot("wifi", str(ssid), 1 if _iot_etat["wifi"] else 0)
     def _iot_thingspeak(cle, valeurs):
         sleep(500)
+        if _iot_plan():
+            r = window.EB_iotPlan.thingspeak(str(cle), [("" if v is None else str(v)) for v in valeurs])
+            window.simu_iot("thingspeak", str(r.texte), 1 if r.ok else 0)
+            return
         texte = " | ".join("champ " + str(i + 1) + " = " + str(v) for i, v in enumerate(valeurs) if v is not None)
         window.simu_iot("thingspeak", texte, 1 if _iot_etat["wifi"] and str(cle) != "" else 0)
     def _iot_mqtt(hote, port):
         sleep(500)
+        if _iot_plan():
+            r = window.EB_iotPlan.mqtt(str(hote), int(port))
+            _iot_etat["mqtt"] = bool(r.ok)
+            window.simu_iot("mqtt", str(r.texte), 1 if r.ok else 0)
+            return
         _iot_etat["mqtt"] = _iot_etat["wifi"] and str(hote) != ""
         window.simu_iot("mqtt", str(hote) + ":" + str(int(port)), 1 if _iot_etat["mqtt"] else 0)
     def _iot_abonner(sujet):
+        if _iot_plan():
+            r = window.EB_iotPlan.abonner(str(sujet))
+            if r.ok and str(sujet) not in _iot_etat["abos"]:
+                _iot_etat["abos"].append(str(sujet))
+            window.simu_iot("abonner", str(sujet), 1 if r.ok else 0)
+            return
         if _iot_etat["mqtt"] and str(sujet) not in _iot_etat["abos"]:
             _iot_etat["abos"].append(str(sujet))
         window.simu_iot("abonner", str(sujet), 1 if _iot_etat["mqtt"] else 0)
     def _iot_publier(msg, sujet):
+        if _iot_plan():
+            r = window.EB_iotPlan.publier(str(msg), str(sujet))
+            window.simu_iot("publier", str(sujet) + " : " + str(msg), 1 if r.ok else 0)
+            return
         window.simu_iot("publier", str(sujet) + " : " + str(msg), 1 if _iot_etat["mqtt"] else 0)
         if _iot_etat["mqtt"] and str(sujet) in _iot_etat["abos"]:
             _iot_etat["msg"] = str(msg)
             _iot_etat["sujet"] = str(sujet)
     def _iot_message():
+        if _iot_plan():
+            r = window.EB_iotPlan.message()
+            if r.ok:
+                _iot_etat["msg"] = str(r.texte)
+                _iot_etat["sujet"] = str(r.sujet)
         m = window.simu_iotRecevoir()
         if m != "":
             _iot_etat["msg"] = str(m)
@@ -3875,6 +3916,10 @@
         # persister d'un declenchement au suivant.
         _grove_objets.clear()
         _iot_etat.update({"wifi": False, "mqtt": False, "msg": "", "sujet": "", "abos": []})
+        try:
+            window.EB_iotPlan.reinitialiser()
+        except Exception:
+            pass
         _grove_bouton_avant.clear()
         _SERVO_ETAT_SIMU.clear()
         # Les pilotes Grove pilotent de vraies broches : on les retire et ce sont

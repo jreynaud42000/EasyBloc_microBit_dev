@@ -1990,3 +1990,33 @@ modules branches sur les rangees, modules I2C sur le connecteur I2C. P0 (buzzer)
 rangee donnent une alerte ; "Cabler automatiquement" les deplace (verifie : buzzer sur P8 -> P2).
 Aide integree aux blocs (pas encore de fiche dans aide/), deux exemples (temperature sur ThingSpeak, messages MQTT),
 textes anglais, reconstruction depuis un .py.
+
+68. SIMULATION DE RESEAU TYPE FILIUS AVEC L'IOT:BIT (nov. 2026, maquette B choisie par l'utilisateur)
+Reprise de la vue Reseau d'EasyBloc Galaxia (commit b58e5a2), adaptee a la micro:bit : reseau-vue.js, reseau.css.
+Ouverture : Fichier > Simulation de reseau (toujours), bouton "Reseau" de la barre de la simulation (seulement avec
+l'extension IoT:bit). Vue plein ecran : modes Conception et Simulation, palette (micro:bit + IoT:bit, ordinateur,
+commutateur, routeur, serveur web, serveur MQTT, serveur ThingSpeak), outil "Relier" (WiFi en pointilles pour une
+micro:bit), reglages a droite (adresse IP, masque, passerelle ; interfaces et table de routage d'un routeur ; page d'un
+serveur web), ping et requete web animes (orange aller, vert retour, rouge perte), journal des paquets, pannes nommees.
+Exemple : classe 192.168.1.0 (micro:bit 1 et 2, PC prof, Switch 1), Routeur (192.168.1.1 / 10.0.0.1), Switch 2,
+serveur MQTT 10.0.0.5, serveur ThingSpeak 10.0.0.6 ; micro:bit 1 executee par "Carte principale" (Carte 1 / Carte 2
+dans le multi-editeur radio).
+Maquette B : un serveur MQTT choisi montre ses SUJETS (abonnes = micro:bit dont le programme tourne, connectees a ce
+serveur et abonnees ; dernier message) et "Publier depuis le serveur" (remise animee aux abonnes) ; un serveur
+ThingSpeak montre les dernieres valeurs recues.
+Blocs IoT:bit relies au plan (window.EB_iotPlan, appele par les substituts Brython _iot_* d'index.html) quand une
+micro:bit du plan execute le programme de cet editeur ; sinon la simulation simple d'avant (section 67) reste :
+- WiFi : reussit si la micro:bit est reliee et a une adresse et un masque valides dans le plan ;
+- MQTT : hote = adresse IP ou nom d'un serveur MQTT du plan (le seul du plan s'il n'y en a qu'un, note au journal) ;
+  aller-retour par le reseau ;
+- publier : aller jusqu'au serveur, puis remise a chaque abonne par le reseau (canal "microbit-reseau-v1" entre les
+  editeurs du multi-editeur) ; "dernier message MQTT recu" lit la file de la carte ;
+- ThingSpeak : aller-retour jusqu'au serveur ThingSpeak du plan (cle vide refusee), valeurs sur son panneau.
+Les programmes en marche s'annoncent toutes les 1,5 s (WiFi, serveur MQTT, sujets) ; le plan est partage par le canal
+"microbit-plan-v1" (le plus recemment modifie fait foi) ; les etapes d'un programme s'ecrivent dans le journal de
+l'editeur qui detient le plan. Plan garde sur le PC (localStorage "reseau_plan_v1", a part pour chaque carte du
+multi-editeur) et dans le programme exporte (ligne "# reseau : {...}" apres celle du montage, relue a l'import, un.js).
+Aide : aide/vue-reseau.html et aide/en/vue-reseau.html (bouton Aide de la vue, fenetre integree : window.ouvrirPageAide,
+un.js). Textes anglais dans langue-en.js. Verifie dans l'apercu : acheminement, WiFi / MQTT / abonnement / publication
+remise a la carte elle-meme / ThingSpeak avec un vrai programme lance, publication depuis le serveur. Non verifie :
+deux cartes dans le multi-editeur ; pas encore d'exercices "Simulation de reseau" (Galaxia en a 6, niveau 9).

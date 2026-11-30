@@ -9242,6 +9242,19 @@ try {
         voileFiche.classList.add('ouvert');
         document.getElementById('fiche-fermer').focus();
     }
+    // Page d'aide entiere (vue Reseau, nov. 2026) dans la meme fenetre integree que les fiches.
+    window.ouvrirPageAide = function (chemin, titre) {
+        if (!voileFiche) { window.open(chemin, '_blank'); return; }
+        document.getElementById('fiche-titre').textContent = titre;
+        const cadre = document.createElement('iframe');
+        cadre.src = chemin;
+        cadre.title = titre;
+        const corps = document.getElementById('fiche-corps');
+        corps.textContent = '';
+        corps.appendChild(cadre);
+        voileFiche.classList.add('ouvert');
+        document.getElementById('fiche-fermer').focus();
+    };
     if (voileFiche) {
         document.getElementById('fiche-fermer').addEventListener('click', fermerFiche);
         voileFiche.addEventListener('click', e => { if (e.target === voileFiche) fermerFiche(); });
@@ -9907,7 +9920,9 @@ try {
     // Place des modules deplaces dans la simulation (montage.js, nov. 2026) : une ligne de commentaire juste apres la
     // signature, ignoree par la carte, relue a l'import (importerCodeTexte).
     const MOTIF_MONTAGE = /^# montage : (\{.*\})\s*$/m;
-    const commentaireMontage = () => (typeof window.montageCommentaire === 'function' ? window.montageCommentaire() : '');
+    // Plan de la vue Reseau (reseau-vue.js, nov. 2026) : ligne « # reseau : {...} » juste apres celle du montage.
+    const commentaireMontage = () => (typeof window.montageCommentaire === 'function' ? window.montageCommentaire() : '') +
+        (window.EB_reseauVue ? window.EB_reseauVue.commentaire() : '');
 
     // ------------------------------------------
     // Bloc de repli : "code personnalisé" (instruction) et son équivalent
@@ -10786,6 +10801,12 @@ try {
             texte = texte.replace(/^# montage : \{.*\}[ \t]*\r?\n?/m, '');
         }
         if (typeof window.montageRestaurer === 'function') window.montageRestaurer(montage);
+        // Plan du reseau (ligne « # reseau : {...} ») : relu s'il est present, sinon le plan en cours est garde.
+        const ligneReseau = texte.match(/^# reseau : (\{.*\})\s*$/m);
+        if (ligneReseau) {
+            try { if (window.EB_reseauVue) window.EB_reseauVue.restaurer(JSON.parse(ligneReseau[1])); } catch (erreur) { /* plan illisible : ignore */ }
+            texte = texte.replace(/^# reseau : \{.*\}[ \t]*\r?\n?/m, '');
+        }
         if (texte.trimStart().startsWith(SIGNATURE_MARQUEUR)) {
             try {
                 const workspaceJson = reconstruireDepuisCode(texte);
