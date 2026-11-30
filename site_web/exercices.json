@@ -1490,7 +1490,7 @@
           "titre": "Mon objet envoie une mesure",
           "consigne": "La micro:bit 1 du réseau exécute ton programme. Programme-la pour qu'elle se connecte au WiFi « Labo », puis envoie sa température à ThingSpeak toutes les 20 secondes. Lance la simulation et regarde le serveur ThingSpeak dans la vue Réseau.",
           "indices": [
-            "Deux blocs de la catégorie IoT:bit suffisent : la connexion au WiFi (une fois, au démarrage) et l'envoi à ThingSpeak (en boucle).",
+            "Deux blocs du tiroir « Cartes d'extension > IoT:bit » suffisent : la connexion au WiFi (une fois, au démarrage) et l'envoi à ThingSpeak (en boucle).",
             "La clé d'écriture de ThingSpeak est un texte quelconque en simulation (par exemple ABCD1234) ; le champ 1 reçoit « température (° C) » (catégorie Capteurs).",
             "« au démarrage » : se connecter au WiFi « Labo ». « répéter indéfiniment » : envoyer à ThingSpeak clé « ABCD1234 » champ 1 = température, puis attendre 20 secondes. Lance ensuite la simulation."
           ],

@@ -4875,7 +4875,7 @@ try {
     // a la suite, dans leur ordre d'origine. « Communication » est renommee « Radio ». « Graphique » n'existe pas encore.
     // Graphique puis IA en dernier, apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik', 'IoT:bit',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const CATEGORIE_LISTES = {
         "kind": "category", "name": "Listes", "colour": "260",
@@ -5324,6 +5324,24 @@ try {
               { "kind": "block", "type": "motorbit_moteur", "inputs": { "VITESSE": { "shadow": { "type": "math_number", "fields": { "NUM": "150" } } } } },
               { "kind": "block", "type": "motorbit_moteur_arreter" }
             ]
+            },
+            {
+            // Extension ELECFREAKS IoT:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions) ;
+            // tiroir de « Cartes d'extension » (demande de l'utilisateur, nov. 2026)
+            "kind": "category", "name": "IoT:bit", "colour": "#0E7C86",
+            "contents": [
+              { "kind": "label", "text": "WiFi (module sur P8 et P12)", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_wifi", "inputs": { "SSID": { "shadow": { "type": "text", "fields": { "TEXT": "maison" } } }, "MDP": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
+              { "kind": "block", "type": "iotbit_wifi_ok" },
+              { "kind": "label", "text": "ThingSpeak", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_thingspeak", "inputs": { "CLE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } }, "V1": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "label", "text": "MQTT", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "iotbit_mqtt", "inputs": { "HOTE": { "shadow": { "type": "text", "fields": { "TEXT": "broker.hivemq.com" } } }, "PORT": { "shadow": { "type": "math_number", "fields": { "NUM": "1883" } } } } },
+              { "kind": "block", "type": "iotbit_publier", "inputs": { "MSG": { "shadow": { "type": "text", "fields": { "TEXT": "bonjour" } } }, "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_abonner", "inputs": { "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
+              { "kind": "block", "type": "iotbit_message" },
+              { "kind": "label", "text": "Buzzer (P0) : blocs Musique ; horloge DS1307 : Grove > Horloge (RTC)", "web-class": "groupe-flyout" }
+            ]
             }
             ]
           },
@@ -5368,23 +5386,6 @@ try {
                 { "kind": "block", "type": "accessbit_cablage" }
               ]
             }
-            ]
-          },
-          {
-            // Extension ELECFREAKS IoT:bit (nov. 2026) : masquee tant qu'on ne l'ajoute pas (Fichier > Extensions)
-            "kind": "category", "name": "IoT:bit", "colour": "#0E7C86",
-            "contents": [
-              { "kind": "label", "text": "WiFi (module sur P8 et P12)", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "iotbit_wifi", "inputs": { "SSID": { "shadow": { "type": "text", "fields": { "TEXT": "maison" } } }, "MDP": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
-              { "kind": "block", "type": "iotbit_wifi_ok" },
-              { "kind": "label", "text": "ThingSpeak", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "iotbit_thingspeak", "inputs": { "CLE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } }, "V1": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
-              { "kind": "label", "text": "MQTT", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "iotbit_mqtt", "inputs": { "HOTE": { "shadow": { "type": "text", "fields": { "TEXT": "broker.hivemq.com" } } }, "PORT": { "shadow": { "type": "math_number", "fields": { "NUM": "1883" } } } } },
-              { "kind": "block", "type": "iotbit_publier", "inputs": { "MSG": { "shadow": { "type": "text", "fields": { "TEXT": "bonjour" } } }, "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
-              { "kind": "block", "type": "iotbit_abonner", "inputs": { "SUJET": { "shadow": { "type": "text", "fields": { "TEXT": "classe/message" } } } } },
-              { "kind": "block", "type": "iotbit_message" },
-              { "kind": "label", "text": "Buzzer (P0) : blocs Musique ; horloge DS1307 : Grove > Horloge (RTC)", "web-class": "groupe-flyout" }
             ]
           },
           {
@@ -5814,7 +5815,8 @@ try {
     (function indexerBlocs() {
         const parcourir = (contenu, nom) => (contenu || []).forEach(el => {
             if (el.kind === 'block' && el.type && !EXTENSION_DU_BLOC.has(el.type)) EXTENSION_DU_BLOC.set(el.type, nom);
-            if (el.contents) parcourir(el.contents, nom);
+            // Tiroir qui est lui-meme une extension (IoT:bit dans « Cartes d'extension ») : ses blocs sont a lui.
+            if (el.contents) parcourir(el.contents, el.kind === 'category' && EXTENSIONS.some(e => e.nom === el.name) ? el.name : nom);
         });
         // Les extensions peuvent etre rangees dans une categorie parente (« Kitronik ») : on les cherche partout.
         const visiter = cats => (cats || []).forEach(c => {
@@ -5922,15 +5924,22 @@ try {
             ? configAdmin.categories.order : [...dispo.keys()];
         const resultat = [];
         // Categorie absente : masquee par l'administrateur, ou extension retiree par l'utilisateur (fenetre « Extensions »).
-        const cachee = nom => configAdmin.categories.hidden.includes(nom) || extensionsRetirees.has(nom);
         // Categorie parente d'extensions (« Kitronik ») : seuls les tiroirs des extensions ajoutees ; aucune => absente.
         const sansRetirees = cat => {
             if (!(cat.contents || []).some(s => s.kind === 'category' && EXTENSIONS.some(e => e.nom === s.name))) return cat;
             const contents = cat.contents.filter(s => !(s.kind === 'category' && extensionsRetirees.has(s.name)));
             return contents.some(s => s.kind === 'category') ? Object.assign({}, cat, { contents }) : null;
         };
+        // Categorie retiree par l'utilisateur, mais qui range une extension ajoutee (« Cartes d'extension » retiree,
+        // IoT:bit ajoutee) : seuls les tiroirs de ces extensions restent.
+        const seulementAjoutees = cat => {
+            const contents = (cat.contents || []).filter(s => s.kind === 'category' && EXTENSIONS.some(e => e.nom === s.name && !e.parDefaut) &&
+                                                             !extensionsRetirees.has(s.name));
+            return contents.length ? Object.assign({}, cat, { contents }) : null;
+        };
         const ajouter = (nom, cat) => {
-            const c = cachee(nom) ? null : sansRetirees(cat);
+            const c = configAdmin.categories.hidden.includes(nom) ? null
+                : extensionsRetirees.has(nom) ? seulementAjoutees(cat) : sansRetirees(cat);
             if (c) resultat.push(construireCategorie(c));
         };
         for (const nom of ordre) {
