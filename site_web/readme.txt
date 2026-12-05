@@ -2127,3 +2127,6 @@ ouverture lente (70 deg a mi-course), vue 3D (ouverture, fermeture, boitier opaq
 Pas verifie : le vrai kit (175 deg ouvre-t-il bien le portail ? course reelle du vantail), un poste sans WebGL.
 Correctif (capture de l'utilisateur : a 0 deg, la vue 3D montrait le portail ouvert) : ferme, le vantail est replie le
 long du bord des plaques, comme sur la notice ; ouvert (175 deg), il a pivote de 90 deg vers l'exterieur. Verifie dans l'apercu.
+Correctif (capture de l'utilisateur : panneau etroit et vue haute, plaques coupees a gauche et a droite) : quand la vue
+est plus etroite que 1,4 fois sa hauteur, l'angle vertical de la camera s'elargit pour garder toute la maquette en
+largeur (portail-3d.js et pergola-3d.js : cadrer). Verifie dans l'apercu (vue de 185 x 420 px).

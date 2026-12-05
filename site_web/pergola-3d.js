@@ -147,7 +147,12 @@
             actif = !!oui && !document.hidden;
             if (actif && !idAnim) idAnim = requestAnimationFrame(image);
         }
-        new ResizeObserver(() => { if (!box.clientWidth) return; R.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); }).observe(box);
+        // Vue etroite et haute (panneau reduit) : on elargit l'angle vertical pour garder toute la maquette en largeur.
+        const cadrer = () => { cam.aspect = W() / H(); const A0 = 1.4;
+            cam.fov = cam.aspect < A0 ? 2 * Math.atan(Math.tan(19 * Math.PI / 180) * A0 / cam.aspect) * 180 / Math.PI : 38;
+            cam.updateProjectionMatrix(); };
+        cadrer();
+        new ResizeObserver(() => { if (!box.clientWidth) return; R.setSize(W(), H()); cadrer(); }).observe(box);
         return { appliquerLeds, demarrer, rendu: () => R.info.render.calls };
     }
 
