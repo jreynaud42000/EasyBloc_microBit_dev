@@ -126,8 +126,9 @@
             const r = angle * Math.PI / 180;
             pignon.rotation.y = r;
             secteur.rotation.y = -r * R_PIGNON / R_SECTEUR;
-            // Le vantail s'ouvre vers l'exterieur (cote +z), loin des plaques
-            const g = -(angle / 175) * OUVERTURE_VANTAIL * Math.PI / 180;
+            // Ferme (0 deg) : vantail replie le long du bord des plaques (cote -z), comme sur la notice du kit ;
+            // ouvert (175 deg) : il pivote de 90 deg vers l'exterieur (cote +x). Remarque de l'utilisateur, dec. 2026.
+            const g = (1 - angle / 175) * OUVERTURE_VANTAIL * Math.PI / 180;
             vantail.rotation.y = g;
             // Biellette : du bout du bras au levier du vantail
             const a = dirBras + secteur.rotation.y;

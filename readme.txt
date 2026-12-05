@@ -2125,3 +2125,5 @@ Verifie dans l'apercu : les 5 solutions validees, le programme de depart de G5 e
 ouverture lente (70 deg a mi-course), vue 3D (ouverture, fermeture, boitier opaque / transparent, Echap), cablage P0
 (Grove Shield) et P13 (Motor:bit automatique), montage, pergola inchangee apres la mise en commun, textes en anglais.
 Pas verifie : le vrai kit (175 deg ouvre-t-il bien le portail ? course reelle du vantail), un poste sans WebGL.
+Correctif (capture de l'utilisateur : a 0 deg, la vue 3D montrait le portail ouvert) : ferme, le vantail est replie le
+long du bord des plaques, comme sur la notice ; ouvert (175 deg), il a pivote de 90 deg vers l'exterieur. Verifie dans l'apercu.
