@@ -1642,6 +1642,11 @@
     .pergola-piste { stroke: #e3e3e3; stroke-width: .8; }
     #grove-pergola-gouttes line { stroke: #4f9fe0; stroke-width: 1.6; stroke-linecap: round; }
     #grove-sec-pergola input[type=range] { width: 100%; }
+    /* Vue 3D (pergola-3d.js, dec. 2026) : remplace le dessin SVG quand WebGL est disponible */
+    #grove-pergola-3d { width: 100%; height: 220px; border-radius: 8px; overflow: hidden; background: #1b1e24; cursor: grab; margin-bottom: 6px; touch-action: none; }
+    #grove-pergola-3d:active { cursor: grabbing; }
+    #grove-pergola-3d canvas { display: block; }
+    #grove-pergola-3d-aide { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2620,6 +2625,8 @@
         <!-- Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola (action « pergola » de la file) et simu_pergolaEau (curseur) -->
         <div class="grove-bloc" id="grove-sec-pergola">
           <span class="grove-titre">Pergola</span>
+          <div id="grove-pergola-3d" hidden role="img" aria-label="Vue 3D de la pergola : lames, éclairage et pluie"></div>
+          <div id="grove-pergola-3d-aide" hidden>Glisser : tourner · molette : zoom</div>
           <div class="stopbit-module">
             <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">
               <g id="grove-pergola-gouttes" style="opacity:0"><line x1="44" y1="4" x2="42" y2="10"/><line x1="70" y1="9" x2="68" y2="15"/><line x1="96" y1="3" x2="94" y2="9"/><line x1="122" y1="8" x2="120" y2="14"/><line x1="140" y1="2" x2="138" y2="8"/><line x1="58" y1="40" x2="56" y2="46"/><line x1="110" y1="44" x2="108" y2="50"/><line x1="136" y1="56" x2="134" y2="62"/><line x1="84" y1="62" x2="82" y2="68"/></g>
@@ -3016,6 +3023,10 @@
   <script type="module" src="deux.js"></script>
   <!-- WebUSB : televerser et console de la carte (Fondation micro:bit, MIT ; voir un.js « Vraie carte par WebUSB ») -->
   <script src="lib/microbit/microbit-connection.js"></script>
+  <!-- Vue 3D de la pergola : Three.js r128 (MIT) en local, pour fonctionner hors ligne -->
+  <script src="lib/three/three.min.js"></script>
+  <script src="lib/three/OrbitControls.js"></script>
+  <script src="pergola-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>

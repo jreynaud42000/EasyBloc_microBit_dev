@@ -1,0 +1,189 @@
+// Vue 3D du kit pergola Technologie Services (dec. 2026), panneau Peripheriques > Pergola.
+// Three.js r128 local (lib/three) : l'exe fonctionne hors ligne. Sans WebGL, le dessin SVG d'origine reste affiche.
+// API : window.pergola3D.maj(angle, leds)  (angle 0-180, leds = 10 couleurs 0xRRGGBB, 0 = eteinte)
+//       window.pergola3D.pluie(niveau)     (0-1023, curseur « Pluie »)
+// La scene n'est construite qu'a la premiere apparition de la section ; l'animation tourne seulement quand elle est visible.
+(function () {
+    'use strict';
+    let angleCible = 0, ledsCible = new Array(10).fill(0), niveauPluie = 0;
+    let api = null;          // fonctions internes de la scene, une fois construite
+    let echec = false;
+
+    function webglDisponible() {
+        try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
+        catch (e) { return false; }
+    }
+
+    function construire(box) {
+        const THREE = window.THREE;
+        const W = () => Math.max(1, box.clientWidth), H = () => Math.max(1, box.clientHeight);
+        const R = new THREE.WebGLRenderer({ antialias: true });
+        R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(W(), H()); R.shadowMap.enabled = true;
+        R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
+        R.domElement.setAttribute('aria-hidden', 'true');
+        box.appendChild(R.domElement);
+        const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1e24);
+        const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.1, 100); cam.position.set(8.2, 5.4, 6.4);
+        const ctl = new THREE.OrbitControls(cam, R.domElement); ctl.target.set(-0.2, 1.3, 0); ctl.enableDamping = true;
+        ctl.maxPolarAngle = 1.5; ctl.minDistance = 5; ctl.maxDistance = 16; ctl.enablePan = false; ctl.update();
+        scene.add(new THREE.HemisphereLight(0xe6eeff, 0x4a3c2c, 0.6));
+        const sun = new THREE.DirectionalLight(0xfff1d6, 1.05); sun.position.set(6, 9, 3); sun.castShadow = true;
+        sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(sun);
+
+        // Textures dessinees (aucune image externe). Graine fixe : le bois et les plantes ont toujours le meme aspect.
+        let graine = 7;
+        const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
+        function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+        const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8 }, o));
+        const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || scene).add(o); return o; };
+        const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+        const boisTex = tex(256, 256, (g, w, h) => { g.fillStyle = '#e9cfa6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(170,120,70,.35)'; for (let i = 0; i < 26; i++) { g.beginPath(); const y = alea() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 3); g.stroke(); } });
+        const bois = std({ map: boisTex, roughness: 0.75 });
+        const sol = tex(512, 512, (g, w, h) => { g.fillStyle = '#d9dad8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#eeeeec'; g.lineWidth = 3;
+            for (let i = 0; i < 40; i++) { const x = alea() * w, y = alea() * h; g.beginPath(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, r = 40 + alea() * 20; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.stroke(); } });
+        const mur = tex(1024, 720, (g, w, h) => {
+            g.fillStyle = '#8e3b55'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a95a72'; g.lineWidth = 3;
+            for (let y = 0, r = 0; y < h; y += 28, r++) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (r % 2) * 40; x < w; x += 80) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 28); g.stroke(); } }
+            const dx = 250, dy = 150, dw = 524, dh = 570; g.fillStyle = '#f4f4f2'; g.fillRect(dx - 10, dy - 10, dw + 20, dh + 10);
+            [[dx, 130], [dx + dw - 130, 130]].forEach(([x, l]) => { g.fillStyle = '#ffffff'; g.fillRect(x, dy, l, dh); g.strokeStyle = '#cfd3d6'; g.lineWidth = 2; for (let y = dy + 8; y < dy + dh; y += 9) { g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x + l - 8, y); g.stroke(); } });
+            g.fillStyle = '#9fb8cf'; g.fillRect(dx + 140, dy, dw - 280, dh); g.fillStyle = '#3b4a8a'; g.fillRect(dx + 140, dy + dh - 120, dw - 280, 120);
+            g.fillStyle = '#2b2b2f'; g.fillRect(dx + 175, dy + dh - 230, 180, 90); g.fillStyle = '#8a5a34'; g.fillRect(dx + 190, dy + dh - 150, 150, 14);
+            g.fillStyle = '#6a8f4a'; g.fillRect(dx + 220, dy + 60, 110, 70); g.strokeStyle = '#8a5a34'; g.lineWidth = 6; g.strokeRect(dx + 220, dy + 60, 110, 70);
+            g.strokeStyle = '#d0d0d0'; g.lineWidth = 6; g.strokeRect(dx + 140, dy, (dw - 280) / 2, dh); g.strokeRect(dx + 140 + (dw - 280) / 2, dy, (dw - 280) / 2, dh); });
+        const logo = tex(512, 96, (g, w, h) => { g.drawImage(boisTex.image, 0, 0, w, h); g.fillStyle = '#2a1d12'; g.font = '500 44px sans-serif'; g.textAlign = 'center'; g.fillText('Technologie Services', w / 2, 64); });
+        const capt = tex(128, 64, (g, w, h) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h); g.fillStyle = '#d6d9de'; for (let i = 0; i < 9; i++) g.fillRect(14 + i * 11, 8, 4, 48); });
+
+        // Socle, terrasse, mur de la maison, structure
+        add(B(6.2, 0.06, 5.6), bois, 0.1, -0.5, 0);
+        [[-2.9, -2.6], [-2.9, 2.6], [3.1, -2.6], [3.1, 2.6]].forEach(([x, z]) => add(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 6), std({ color: 0xc9a227, metalness: 0.7, roughness: 0.35 }), x, -0.26, z));
+        add(B(6.2, 0.06, 5.6), [bois, bois, std({ map: sol, roughness: 0.9 }), bois, bois, bois], 0.1, -0.03, 0);
+        add(B(0.14, 3.7, 5.4), [std({ map: mur, roughness: 0.95 }), bois, bois, bois, bois, bois], -2.85, 1.85, 0);
+        [-1.65, 1.65].forEach(z => add(B(0.16, 2.75, 0.22), bois, 2.45, 1.37, z));
+        add(B(0.16, 0.45, 3.6), [std({ map: logo }), bois, bois, bois, bois, bois], 2.45, 2.85, 0);
+        [-1.72, 1.72].forEach(z => add(B(5.3, 0.4, 0.08), bois, -0.25, 2.85, z));
+        // Lames orientables
+        const lames = [];
+        for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.position.set(-1.9 + i * 1.18, 3.0, 0); scene.add(p); add(B(1.12, 0.05, 3.36), bois, 0, 0, 0, p); lames.push(p); }
+        // Servomoteur, palonnier et bielle
+        const servo = new THREE.Group(); servo.position.set(-2.35, 2.82, -1.86); scene.add(servo);
+        add(B(0.5, 0.26, 0.14), std({ color: 0x1f3fbf, roughness: 0.5 }), 0, 0, 0, servo);
+        add(B(0.66, 0.04, 0.14), std({ color: 0x1f3fbf, roughness: 0.5 }), 0, 0.06, 0, servo);
+        add(B(0.3, 0.1, 0.01), std({ color: 0xd8b24a }), -0.05, -0.02, -0.075, servo);
+        const palonnier = new THREE.Group(); palonnier.position.set(0.12, 0.08, -0.08); servo.add(palonnier);
+        add(B(0.05, 0.3, 0.02), std({ color: 0xf2f2f2 }), 0, 0.12, 0, palonnier);
+        const bielle = add(B(4.0, 0.03, 0.03), std({ color: 0xf2f2f2 }), -0.1, 3.2, -1.78);
+        // Capteur de pluie sur son support, contre le mur
+        add(B(0.3, 0.2, 0.3), std({ color: 0xf4f4f4 }), -2.62, 2.35, 2.2);
+        const bleu = std({ color: 0x1f5fbf });
+        add(B(0.6, 0.03, 0.28), [bleu, bleu, std({ map: capt, roughness: 0.4 }), bleu, bleu, bleu], -2.25, 2.47, 2.2);
+        // Ruban de 10 LED sous la poutre du mur
+        add(B(0.06, 0.05, 3.3), std({ color: 0xf2f2f2 }), -2.75, 2.62, 0);
+        const ledMat = [];
+        for (let i = 0; i < 10; i++) { const m = std({ color: 0x333333, emissive: 0x000000 }); ledMat.push(m); add(new THREE.SphereGeometry(0.05, 12, 8), m, -2.71, 2.62, -1.5 + i * 0.333); }
+        const lum = new THREE.PointLight(0xffffff, 0, 6, 2); lum.position.set(-2.1, 2.4, 0); scene.add(lum);
+        // Mobilier : table, six chaises, deux pots de plantes
+        const brun = std({ color: 0x4a3426, roughness: 0.6 }), chaise = std({ color: 0x6b4a33, roughness: 0.7 });
+        add(B(1.7, 0.06, 0.9), brun, 0.2, 0.6, 0);
+        [[-0.6, -0.36], [-0.6, 0.36], [1.0, -0.36], [1.0, 0.36]].forEach(([x, z]) => add(B(0.06, 0.58, 0.06), brun, 0.2 + x, 0.29, z));
+        [[-0.4, -0.8, 0], [0.2, -0.8, 0], [0.8, -0.8, 0], [-0.4, 0.8, Math.PI], [0.2, 0.8, Math.PI], [0.8, 0.8, Math.PI]].forEach(([x, z, r]) => {
+            const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
+            add(B(0.4, 0.04, 0.38), chaise, 0, 0.36, 0, g); add(B(0.4, 0.42, 0.04), chaise, 0, 0.58, -0.18, g);
+            [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([a, b]) => add(B(0.035, 0.36, 0.035), chaise, a, 0.18, b, g)); });
+        [-2.25, 2.25].forEach(z => { add(new THREE.CylinderGeometry(0.2, 0.15, 0.45, 16), std({ color: 0x8db7d6, roughness: 0.5 }), -2.45, 0.22, z);
+            for (let k = 0; k < 9; k++) { const f = add(new THREE.ConeGeometry(0.045, 0.8 + alea() * 0.3, 5), std({ color: 0x3f8a4a, roughness: 0.7 }), -2.45, 0.85, z);
+                f.rotation.set((alea() - 0.5) * 0.6, k, (alea() - 0.5) * 0.6); } });
+
+        // Pluie : trainees inclinees ; elles s'arretent sur le toit ferme et sur le capteur, eclaboussures au sol
+        const NMAX = 700, gouttes = [];
+        const pluie = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.022, 0.32, 5),
+            new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.85 }), NMAX);
+        pluie.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pluie.count = 0; scene.add(pluie);
+        const NE = 80, gEcl = new THREE.RingGeometry(0.02, 0.06, 12); gEcl.rotateX(-Math.PI / 2);
+        const ecl = new THREE.InstancedMesh(gEcl, new THREE.MeshBasicMaterial({ color: 0xd8efff, transparent: true, opacity: 0.6, side: THREE.DoubleSide }), NE); scene.add(ecl);
+        const vieEcl = new Array(NE).fill(0), posEcl = Array.from({ length: NE }, () => [0, -5, 0]); let iEcl = 0;
+        const nouv = (g, haut) => { g.x = Math.random() * 6.4 - 2.7; g.y = haut ? 6 + Math.random() * 1.5 : Math.random() * 6; g.z = Math.random() * 5.6 - 2.8; g.v = 0.75 + Math.random() * 0.5; };
+        for (let i = 0; i < NMAX; i++) { const g = {}; nouv(g, false); gouttes.push(g); }
+        const tmp = new THREE.Object3D(), incl = 0.12;
+        const eclabousser = (x, y, z) => { posEcl[iEcl] = [x, y, z]; vieEcl[iEcl] = 1; iEcl = (iEcl + 1) % NE; };
+        const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let angle = angleCible;
+        function appliquerLeds() {
+            let r = 0, v = 0, b = 0, n = 0;
+            ledMat.forEach((m, i) => { const c = ledsCible[i] || 0;
+                m.color.setHex(c || 0x333333); m.emissive.setHex(c); m.emissiveIntensity = c ? 1.8 : 0;
+                if (c) { r += c >> 16 & 255; v += c >> 8 & 255; b += c & 255; n++; } });
+            // Lumiere d'ambiance : couleur moyenne des LED allumees, intensite selon leur nombre
+            if (n) lum.color.setRGB(r / n / 255, v / n / 255, b / n / 255);
+            lum.intensity = n ? 0.4 + 1.1 * n / 10 : 0;
+        }
+        appliquerLeds();
+
+        let actif = false, idAnim = 0;
+        function image() {
+            idAnim = 0;
+            if (!actif) return;
+            angle += (angleCible - angle) * (reduit ? 1 : 0.08); const r = angle * Math.PI / 180;
+            lames.forEach(l => { l.rotation.z = -r; }); palonnier.rotation.z = -r; bielle.position.x = -0.1 + Math.sin(r) * 0.12;
+            const n = Math.round(NMAX * Math.min(1, niveauPluie / 900)), ferme = angle < 25, vit = reduit ? 0.04 : 0.11 + niveauPluie / 9000;
+            pluie.count = n;
+            for (let i = 0; i < n; i++) { const g = gouttes[i];
+                g.y -= vit * g.v; g.x -= vit * g.v * incl;
+                const sousToit = ferme && g.x > -2.7 && g.x < 2.5 && Math.abs(g.z) < 1.7 && g.y < 3.05 && g.y > 2.6;
+                const capteur = g.x > -2.6 && g.x < -1.95 && Math.abs(g.z - 2.2) < 0.15 && g.y < 2.5 && g.y > 2.4;
+                if (sousToit) { eclabousser(g.x, 3.06, g.z); nouv(g, true); }
+                else if (capteur) { eclabousser(g.x, 2.49, g.z); nouv(g, true); }
+                else if (g.y < 0.02) { if (Math.random() < 0.35) eclabousser(g.x, 0.01, g.z); nouv(g, true); }
+                tmp.position.set(g.x, g.y, g.z); tmp.rotation.set(0, 0, incl); tmp.updateMatrix(); pluie.setMatrixAt(i, tmp.matrix); }
+            pluie.instanceMatrix.needsUpdate = true;
+            for (let i = 0; i < NE; i++) { const v = vieEcl[i]; const s = v > 0 ? 1 + (1 - v) * 3 : 0.0001;
+                tmp.position.set(posEcl[i][0], posEcl[i][1], posEcl[i][2]); tmp.rotation.set(0, 0, 0); tmp.scale.set(s, s, s); tmp.updateMatrix(); ecl.setMatrixAt(i, tmp.matrix);
+                vieEcl[i] = Math.max(0, v - 0.06); }
+            tmp.scale.set(1, 1, 1); ecl.instanceMatrix.needsUpdate = true;
+            ctl.update(); R.render(scene, cam);
+            idAnim = requestAnimationFrame(image);
+        }
+        function demarrer(oui) {
+            actif = !!oui && !document.hidden;
+            if (actif && !idAnim) idAnim = requestAnimationFrame(image);
+        }
+        new ResizeObserver(() => { if (!box.clientWidth) return; R.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); }).observe(box);
+        return { appliquerLeds, demarrer, rendu: () => R.info.render.calls };
+    }
+
+    /** Construit la vue dans #grove-pergola-3d a la premiere apparition de la section, puis anime seulement quand elle est visible. */
+    function preparer() {
+        const box = document.getElementById('grove-pergola-3d');
+        const svg = document.getElementById('grove-pergola-visuel');
+        if (!box) return;
+        if (!window.THREE || !window.THREE.OrbitControls || !webglDisponible() || !window.IntersectionObserver) { echec = true; return; }
+        let visible = false;
+        const obs = new IntersectionObserver(entrees => {
+            visible = entrees.some(e => e.isIntersecting);
+            if (visible && !api && !echec) {
+                try {
+                    api = construire(box);
+                    box.hidden = false;
+                    if (svg) svg.style.display = 'none';
+                    const aide = document.getElementById('grove-pergola-3d-aide'); if (aide) aide.hidden = false;
+                } catch (e) { echec = true; console.warn('Vue 3D de la pergola indisponible :', e); box.hidden = true; if (svg) svg.style.display = ''; return; }
+            }
+            if (api) api.demarrer(visible);
+        });
+        // La boite est cachee tant que la scene n'existe pas : on observe la section entiere.
+        obs.observe(box.closest('.grove-bloc') || box);
+        document.addEventListener('visibilitychange', () => { if (api) api.demarrer(visible); });
+    }
+
+    window.pergola3D = {
+        maj(angle, leds) {
+            angleCible = Math.max(0, Math.min(180, Number(angle) || 0));
+            if (leds) ledsCible = leds.slice(0, 10);
+            if (api) api.appliquerLeds();
+        },
+        pluie(niveau) { niveauPluie = Math.max(0, Math.min(1023, Number(niveau) || 0)); },
+        actif: () => !!api,
+        appelsRendu: () => (api ? api.rendu() : 0),
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparer); else preparer();
+})();

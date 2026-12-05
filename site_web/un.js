@@ -11875,6 +11875,7 @@ try {
             c.setAttribute('fill', v ? hex : '#3b3b3b');
             c.style.filter = v ? 'drop-shadow(0 0 2.5px ' + hex + ')' : '';
         });
+        if (window.pergola3D) window.pergola3D.maj(anglePergola, ledsPergola);   // vue 3D (pergola-3d.js)
         const servo = window.simu_pergolaBroche(0), led = window.simu_pergolaBroche(1);
         const capteur = document.getElementById('grove-pergola-capteur');
         if (capteur) capteur.textContent = 'P' + window.simu_pergolaBroche(2);
@@ -11890,6 +11891,7 @@ try {
         if (v && curseurPergola) v.textContent = curseurPergola.value;
         const gouttes = document.getElementById('grove-pergola-gouttes');
         if (gouttes && curseurPergola) gouttes.style.opacity = String(Math.min(1, Number(curseurPergola.value) / 600));
+        if (window.pergola3D && curseurPergola) window.pergola3D.pluie(Number(curseurPergola.value));
     }
     if (curseurPergola) { curseurPergola.addEventListener('input', afficherPluiePergola); afficherPluiePergola(); }
     window.simu_pergolaEau = () => (curseurPergola ? Number(curseurPergola.value) : 0);

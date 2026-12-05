@@ -2346,6 +2346,8 @@ window.DICO_EN = {
   "allumée(s)": "lit",
   "Pergola : lames, éclairage et capteur de pluie": "Pergola: slats, lighting and rain sensor",
   "Niveau d'eau du capteur de pluie de la pergola (0 à 1023)": "Water level of the pergola rain sensor (0 to 1023)",
+  "Vue 3D de la pergola : lames, éclairage et pluie": "3D view of the pergola: slats, lighting and rain",
+  "Glisser : tourner · molette : zoom": "Drag: rotate · wheel: zoom",
   "Capteur de pluie": "Rain sensor",
   "lames de la pergola": "pergola slats",
   "éclairage de la pergola": "pergola lighting",

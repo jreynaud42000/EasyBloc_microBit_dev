@@ -2075,3 +2075,16 @@ notees "cablage automatique". Grove Shield et BitMaker gardent P2, P1, P0. Un bl
 Second correctif (capture de l'utilisateur : bloc "Pergola : cabler" sur P2, P1, P0 avec la Motor:bit) : les trois
 modules de la pergola sont relies a leur menu du bloc (SERVO, LED, PLUIE ; montage.js) ; le bandeau rouge et son
 bouton "Cabler automatiquement" (cablerTout) apparaissent et changent le bloc (P13, P14, P3 sur Motor:bit).
+Vue 3D (dec. 2026, maquette A Three.js validee par l'utilisateur, d'apres les photos du kit) : la section "Pergola" de
+"Peripheriques" montre la pergola en 3D (pergola-3d.js, Three.js r128 en local dans lib/three : l'exe fonctionne hors
+ligne). Mur de briques avec porte-fenetre, terrasse sur socle en bois, poutre au logo "Technologie Services", 4 lames
+qui pivotent en douceur, servomoteur bleu avec palonnier et bielle, ruban de 10 LED (couleur de chaque LED, lumiere
+d'ambiance), capteur de pluie sur son support, table, six chaises et deux plantes. Pluie en trainees selon le curseur
+"Pluie" (plus d'eau = plus de gouttes, plus rapides) : elle s'arrete sur le toit ferme et sur le capteur, eclaboussures.
+Glisser : tourner autour ; molette : zoom. La legende (lames, eclairage, pluie et broches) et le curseur restent.
+La scene n'est construite qu'a la premiere apparition de la section et ne s'anime que quand elle est visible (onglet
+au premier plan). Sans WebGL, l'ancien dessin SVG reste affiche. Mouvement reduit respecte.
+Exe : pergola-3d.js ajoute aux fichiers de app.spec ; reseau-vue.js et reseau.css y manquaient (la fenetre "Reseau"
+ne pouvait pas se charger dans l'exe), ajoutes aussi.
+Verifie dans l'apercu : P5 avec Pluie 700 (lames fermees, 10 LED bleues, pluie arretee par le toit), Pluie 0 (lames
+a 85 deg, eclairage eteint), aucune erreur. Pas verifie : un poste sans WebGL (dessin SVG de secours).
