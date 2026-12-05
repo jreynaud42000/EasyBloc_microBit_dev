@@ -2092,3 +2092,36 @@ Agrandir la vue 3D (variante C validee par l'utilisateur) : poignee sous la vue 
 de 80 px ; double-clic = hauteur d'origine 220 px), de 160 a 720 px, hauteur memorisee (localStorage pergola3dHauteur) ;
 bouton en haut a droite de la vue : la section Pergola s'ouvre en grand par-dessus l'application (voile sombre), avec la
 legende et le curseur Pluie ; Echap, clic sur le voile ou le bouton "Reduire" referment. Verifie dans l'apercu.
+
+70. EXTENSION "PORTAIL" : KIT PORTAIL A BRAS ARTICULE TECHNOLOGIE SERVICES (dec. 2026, variante B choisie par l'utilisateur)
+Kit TS ref. 277914 (avec micro:bit) / 277939 (sans), pieces 3D 277940 (notice et programme MakeCode du site Technologie
+Services, telecharges avec l'accord de l'utilisateur) : deux plaques en bois, un servomoteur Grove sur P0, carte
+d'extension a prises Grove. Le pignon du servomoteur (16 dents) fait tourner un secteur dente dont le bras pousse le
+vantail par une biellette. Programme du kit : bouton A -> servomoteur a 175 deg (portail ouvert), bouton B -> 0 deg
+(ferme). Rapport pignon / secteur et course du vantail (environ 90 deg) estimes d'apres la notice.
+Colonne : categorie "Technologie Services", tiroir "Portail", absent tant que l'extension "Portail" n'est pas ajoutee
+(Fichier > Extensions). Blocs (un.js) : "Portail : ouvrir / fermer le portail" (175 / 0 deg), "Portail : servomoteur
+a ... deg", "Portail : ouvert" (dernier angle demande >= 90 deg : le servomoteur ne renvoie pas sa position),
+"Portail : angle du servomoteur", "Portail : cabler" (facultatif, broche du servomoteur). Pilote MicroPython
+"portail" (_portail_servo, _portail_angle ; set_analog_period(20) puis write_analog). Fiches d'aide et deux exemples
+(programme du kit, portail a fermeture automatique).
+Simulateur : section "Portail" de "Peripheriques" : vue 3D (portail-3d.js, Three.js local) avec le boitier rouge
+semi-transparent qui laisse voir le mecanisme (servomoteur bleu, pignon, secteur dente, bras, biellette, vantail) et un
+bouton "Boitier opaque" / "Voir le mecanisme" ; la carte Grove et la micro:bit sont sur le boitier. Le servomoteur
+tourne de 3 deg par image vers l'angle demande ; legende : etat du portail (ferme / entrouvert / ouvert) et angle du
+servomoteur avec sa broche. Poignee de hauteur et bouton plein cadre comme la pergola : l'agrandissement est devenu
+commun aux vues 3D (window.EB_vue3D.preparerAgrandissement dans pergola-3d.js, classes CSS .vue3d*). Hauteur memorisee
+(localStorage portail3dHauteur). Substituts Brython _portail_* et file d'actions "portail" (un.js : dessinerPortail,
+simu_portail, simu_portailAngle). Sans WebGL, seule la legende s'affiche (pas de dessin de secours).
+Montage (montage.js) : servomoteur "portail" sur la broche du kit, relie au bloc "Portail : cabler" s'il est present.
+Cablage automatique comme la pergola (un.js : CABLAGE_KITRONIK.portail) : sur Motor:bit, servomoteur P13 ; Grove
+Shield et BitMaker gardent P0.
+Exercices (exercices.json, niveau "ts2" "Technologie Services — Portail a bras articule", extension "Portail",
+independant) : G1 A ouvre, B ferme ; G2 Ouverture en douceur (boucle "compter avec", pas de 5 deg, 50 ms) ;
+G3 Fermeture automatique ; G4 Ouvert ou ferme ? (visage heureux / triste) ; G5 Depannage : le portail a l'envers
+(programme de depart en panne, boutons inverses, a reparer). Textes traduits en anglais (langue-en.js) ; legende en
+anglais sans espace avant les deux-points.
+Verifie dans l'apercu : les 5 solutions validees, le programme de depart de G5 et un espace vide refuses, code genere,
+ouverture lente (70 deg a mi-course), vue 3D (ouverture, fermeture, boitier opaque / transparent, Echap), cablage P0
+(Grove Shield) et P13 (Motor:bit automatique), montage, pergola inchangee apres la mise en commun, textes en anglais.
+Pas verifie : le vrai kit (175 deg ouvre-t-il bien le portail ? course reelle du vantail), un poste sans WebGL.

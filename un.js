@@ -2595,6 +2595,8 @@ try {
         accessbit: { bloc: 'accessbit_cablage', champs: ['SERVO', 'BUZZER'],         defaut: ['pin0', 'pin1'] },
         // Kit pergola Technologie Services (dec. 2026) : servomoteur, ruban de LED, capteur de pluie (analogique).
         pergola:   { bloc: 'pergola_cablage',   champs: ['SERVO', 'LED', 'PLUIE'],   defaut: ['pin2', 'pin1', 'pin0'] },
+        // Kit portail a bras articule Technologie Services (dec. 2026) : un servomoteur Grove (P0 sur la notice).
+        portail:   { bloc: 'portail_cablage',   champs: ['SERVO'],                   defaut: ['pin0'] },
     };
     // CABLAGE AUTOMATIQUE (nov. 2026) : des que deux ou trois cartes Kitronik sont utilisees, ou une seule avec des
     // blocs Motor:bit, chaque carte SANS bloc « cabler » recoit des
@@ -2633,7 +2635,7 @@ try {
         const occuper = p => { occupees.add(p); if (grove && PARTENAIRE_GROVE[p]) occupees.add(PARTENAIRE_GROVE[p]); };
         if (motorbit) RESERVEES_MOTORBIT_KITRONIK.forEach(p => occupees.add(p));
         // Broches des autres blocs (Grove, servos, entrees/sorties...) : tout champ dont la valeur est « pinN ».
-        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
+        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola|portail)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
             entree.fieldRow.forEach(champ => { const v = champ.getValue && champ.getValue(); if (typeof v === 'string' && /^pin\d+$/.test(v)) occuper(v); })));
         const res = {};
         exts.forEach(e => {
@@ -2674,10 +2676,11 @@ try {
         // sinon (Motor:bit : P0 = buzzer, P1 / P2 = moteurs ; BitMaker, IoT:bit, DFR0548...) cablage automatique.
         const brochageImpossible = pins => !!regles && (!!regles.brancher(pins).alerte || !regles.valide(pins));
         // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
-        ['lampbit', 'pergola', 'accessbit', 'stopbit'].forEach(e => {
+        // Kit portail (dec. 2026) : meme regle que la pergola (sa carte Grove est remplacee par celle du montage).
+        ['lampbit', 'pergola', 'portail', 'accessbit', 'stopbit'].forEach(e => {
             if (res[e]) return;
             const c = CABLAGE_KITRONIK[e];
-            const autoCarte = auto || (e === 'pergola' && brochageImpossible(c.defaut));
+            const autoCarte = auto || ((e === 'pergola' || e === 'portail') && brochageImpossible(c.defaut));
             if (!autoCarte || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
             const listes = e === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
                          : e === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
@@ -2713,12 +2716,12 @@ try {
         fixees a la carte, sans fils. */
     window.kitronikVissees = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && res[e].mode === 'kitronik' && res[e].utilisee);   // pergola : montage.js
+        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
     };
     /** Cartes reliees par des fils (bloc « cabler » ou cablage automatique) : le montage les dessine. */
     window.kitronikCables = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
+        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
     };
     function matriceKitronik(broches) {
         if (broches.some(p => BROCHES_MATRICE.includes(p))) {
@@ -3257,6 +3260,100 @@ try {
     P.forBlock['pergola_cablage'] = function(block) {
         const p = c => 'P' + block.getFieldValue(c).slice(3);
         return 'pass  # Pergola : servomoteur ' + p('SERVO') + ', LED ' + p('LED') + ', capteur de pluie ' + p('PLUIE') + '\n';
+    };
+
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT PORTAIL A BRAS ARTICULE (dec. 2026, ref. 277914 / 277939, pieces 3D 277940)
+    // ======================================================================
+    // Un servomoteur SG90 (Grove) entraine un pignon de 16 dents, qui fait tourner un grand secteur dente ; le bras du
+    // secteur pousse le vantail par une biellette. Shield Grove micro:bit V2, servomoteur sur P0 (notice). Programme
+    // MakeCode du kit : bouton A -> servomoteur a 175 deg, bouton B -> 0 deg (175 ouvre, 0 ferme : a verifier sur le kit).
+    // Le servo ne renvoie pas sa position : le pilote retient le dernier angle demande (_portail_a).
+    // Le simulateur remplace les fonctions du pilote (index.html, _portail_*) et anime la vue 3D (portail-3d.js).
+    const COULEUR_PORTAIL = '#C2410C';
+    const CABLAGE_PORTAIL_DEFAUT = ['pin0'];
+    const ANGLE_PORTAIL_OUVERT = 175;
+    function cablagePortail() {
+        try { return cablageKitronik('portail'); } catch (erreur) { return CABLAGE_PORTAIL_DEFAUT.slice(); }
+    }
+    window.cablagePortail = cablagePortail;
+    window.modeCablagePortail = () => modeCablageKitronik('portail');
+    window.simu_portailBroche = () => String(cablagePortail()[0] || 'pin0').replace('pin', '');
+    function pilotePortail() {
+        importerMicrobit();
+        const [servo] = cablagePortail();
+        matriceKitronik([servo]);
+        pilote('portail', [
+            '# Kit portail a bras articule Technologie Services : servomoteur ' + servo.replace('pin', 'P') +
+                (modeCablageKitronik('portail') === 'auto' ? ' (cablage automatique)' : ''),
+            '_portail_a = 0',
+            '',
+            'def _portail_servo(angle):',
+            '    global _portail_a',
+            '    _portail_a = max(0, min(180, int(angle)))',
+            '    ' + servo + '.set_analog_period(20)',
+            '    ' + servo + '.write_analog(int((500 + _portail_a * 2000 / 180) * 1023 / 20000))',
+            '',
+            'def _portail_angle():',
+            '    return _portail_a',
+        ]);
+    }
+    Blockly.Blocks['portail_mouvement'] = { init: function() {
+        this.appendDummyInput().appendField("Portail :")
+            .appendField(new Blockly.FieldDropdown([["ouvrir", String(ANGLE_PORTAIL_OUVERT)], ["fermer", "0"]]), "POSITION")
+            .appendField("le portail");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Ouvre (servomoteur à 175°) ou ferme (0°) le portail. Ce sont les angles du programme du kit.");
+    }};
+    P.forBlock['portail_mouvement'] = function(block) {
+        pilotePortail();
+        return '_portail_servo(' + block.getFieldValue('POSITION') + ')\n';
+    };
+    Blockly.Blocks['portail_angle'] = { init: function() {
+        this.appendValueInput("ANGLE").setCheck("Number").appendField("Portail : servomoteur à");
+        this.appendDummyInput().appendField("°");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Tourne le servomoteur du portail à l'angle voulu (0 à 180°) : 0° portail fermé, 175° portail ouvert.");
+    }};
+    P.forBlock['portail_angle'] = function(block) {
+        pilotePortail();
+        return '_portail_servo(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + ')\n';
+    };
+    Blockly.Blocks['portail_ouvert'] = { init: function() {
+        this.appendDummyInput().appendField("Portail : ouvert");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Vrai quand le dernier angle demandé au servomoteur est d'au moins 90° (portail à moitié ouvert ou plus).");
+    }};
+    P.forBlock['portail_ouvert'] = function() {
+        pilotePortail();
+        return ['_portail_angle() >= 90', P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['portail_angle_valeur'] = { init: function() {
+        this.appendDummyInput().appendField("Portail : angle du servomoteur");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Dernier angle demandé au servomoteur du portail (0 à 180°).");
+    }};
+    P.forBlock['portail_angle_valeur'] = function() {
+        pilotePortail();
+        return ['_portail_angle()', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['portail_cablage'] = { init: function() {
+        const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin0');
+        this.appendDummyInput().appendField("Portail : câbler").appendField("servomoteur sur").appendField(m, 'SERVO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTAIL);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
+    }};
+    P.forBlock['portail_cablage'] = function(block) {
+        return 'pass  # Portail : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
     };
 
     // --- Ecran OLED 0,96" 128x64 (Grove OLED Display 0.96", SSD1315 / SSD1306, I2C 0x3C) ---
@@ -5008,6 +5105,7 @@ try {
         'Kitronik': '#6B7280',
         'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
         'Pergola': '#C2410C',
+        'Portail': '#C2410C',
         'STOP:bit': '#6B7280',
         'LAMP:bit': '#6B7280',
         'IoT:bit': '#5C5C1E',       // tiroir de Cartes d'extension : meme olive (variante A choisie par l'utilisateur)
@@ -5577,6 +5675,18 @@ try {
                 { "kind": "label", "text": "Câblage (si les fils ne suivent pas ce brochage)", "web-class": "groupe-flyout" },
                 { "kind": "block", "type": "pergola_cablage" }
               ]
+            },
+            {
+              "kind": "category", "name": "Portail", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Portail à bras articulé (servomoteur P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "portail_mouvement" },
+                { "kind": "block", "type": "portail_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "90" } } } } },
+                { "kind": "block", "type": "portail_ouvert" },
+                { "kind": "block", "type": "portail_angle_valeur" },
+                { "kind": "label", "text": "Câblage (si le fil n'est pas sur P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "portail_cablage" }
+              ]
             }
             ]
           },
@@ -5982,6 +6092,7 @@ try {
         { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false },
         { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false },
         { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false },
+        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
@@ -8528,6 +8639,15 @@ try {
         pergola_eau: "Niveau d'eau mesuré par le capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).",
         pergola_cablage: "Change les broches du kit pergola quand les fils ne suivent pas le brochage par défaut (servomoteur " +
             "P2, LED P1, capteur de pluie P0). La notice du kit branche par exemple le servomoteur sur P0.",
+        portail_mouvement: "Ouvre ou ferme le portail à bras articulé : le servomoteur (P0) va à 175° pour ouvrir, à 0° pour " +
+            "fermer, comme dans le programme du kit. Le pignon du servomoteur fait tourner le secteur denté, dont le bras " +
+            "pousse le vantail par la biellette.",
+        portail_angle: "Tourne le servomoteur du portail à un angle précis, de 0° (portail fermé) à 175° (ouvert). En " +
+            "changeant l'angle petit à petit dans une boucle, le portail s'ouvre lentement.",
+        portail_ouvert: "Vrai quand le portail est ouvert à moitié ou plus : dernier angle demandé au servomoteur d'au " +
+            "moins 90°. Le servomoteur ne renvoie pas sa position : c'est l'angle demandé par le programme qui compte.",
+        portail_angle_valeur: "Dernier angle demandé au servomoteur du portail, de 0 à 180°.",
+        portail_cablage: "Change la broche du servomoteur du portail quand le fil n'est pas sur P0 (brochage de la notice).",
         grove_relais: "Commande le relais Grove : fermé, l'appareil branché sur le relais (lampe, moteur, pompe…) fonctionne ; " +
             "ouvert, il s'arrête. Le relais permet de commander un circuit séparé de la carte. Dans le simulateur, le " +
             "contact dessiné se ferme ou s'ouvre.",
@@ -8940,6 +9060,16 @@ try {
         "Les lames se ferment quand il pleut et s'ouvrent quand il fait sec.",
         [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('pergola_pluie')),
                 DO0: exDans(exB('pergola_lames', { POSITION: '0' })), ELSE: exDans(exB('pergola_lames', { POSITION: '85' })) }),
+                { extraState: { hasElse: true } }))]);
+    exemple(['portail_mouvement', 'portail_cablage'], 'Le programme du kit portail',
+        "Bouton A : le portail s'ouvre (servomoteur à 175°). Bouton B : il se ferme (0°).",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('portail_mouvement', { POSITION: '175' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('portail_mouvement', { POSITION: '0' }))]);
+    exemple(['portail_ouvert', 'portail_angle', 'portail_angle_valeur'], 'Portail à fermeture automatique',
+        "Bouton A : le portail s'ouvre, reste ouvert 5 secondes puis se referme. La matrice montre s'il est ouvert.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('portail_mouvement', { POSITION: '175' }), exWait(5), exB('portail_mouvement', { POSITION: '0' })),
+         exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('portail_ouvert')),
+                DO0: exDans(exB('afficher_icone', { ICONE: 'HAPPY' })), ELSE: exDans(exB('afficher_icone', { ICONE: 'SAD' })) }),
                 { extraState: { hasElse: true } }))]);
     exemple(['stopbit_cablage', 'lampbit_cablage', 'accessbit_cablage'], 'Trois cartes Kitronik sur la Motor:bit',
         "Câblage par fils sur la Motor:bit, moteurs libres : barrière P13, buzzer P14, lampe P15, capteur de lumière P3, " +
@@ -11900,6 +12030,21 @@ try {
     };
     window.pergolaTest = { etat: () => ({ angle: anglePergola, leds: ledsPergola.slice() }) };
 
+    // ---- Kit portail a bras articule (dec. 2026) : angle du servomoteur, vue 3D (portail-3d.js) ----
+    let anglePortail = 0;
+    function dessinerPortail() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        if (window.portail3D) window.portail3D.maj(anglePortail);
+        const etat = anglePortail <= 5 ? tr('fermé') : anglePortail >= 170 ? tr('ouvert') : tr('entrouvert');
+        const zone = document.getElementById('grove-portail-etat');
+        const dp = window.LANGUE === 'en' ? ': ' : ' : ';
+        if (zone) zone.innerHTML = '<div><b>' + tr('Portail') + '</b>' + dp + etat + '</div>' +
+            '<div><b>' + tr('Servomoteur') + '</b> (P' + window.simu_portailBroche() + ')' + dp + anglePortail + '°</div>';
+    }
+    window.simu_portail = function(angle) { window.simuQueue.push({ type: 'portail', angle: Number(angle) }); };
+    window.simu_portailAngle = () => anglePortail;
+    window.portailTest = { etat: () => ({ angle: anglePortail }) };
+
     window.simu_accessbit = function(angle) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle) }); };
 
     function dessinerLeds() {
@@ -11948,6 +12093,7 @@ try {
         ['grove-sec-lampbit',  /^lampbit_/],
         ['grove-sec-accessbit', /^accessbit_/],
         ['grove-sec-pergola',  /^pergola_/],
+        ['grove-sec-portail',  /^portail_/],
         ['grove-sec-iotbit',   /^iotbit_/],
         ['grove-sec-oled',     /^grove_oled_/],
         ['grove-sec-gestes',   /^grove_gestes_/],
@@ -11972,6 +12118,7 @@ try {
         // Legendes des cartes Kitronik : broches du bloc « cabler », a jour des qu'il change (sans attendre la simulation).
         dessinerStopbit();
         dessinerPergola();
+        dessinerPortail();
         dessinerLampbit();
         const types = window.workspace.getAllBlocks(false).map(b => b.type);
         let auMoinsUne = false;
@@ -12221,6 +12368,8 @@ try {
         anglePergola = 0;
         ledsPergola = new Array(10).fill(0);
         dessinerPergola();
+        anglePortail = 0;
+        dessinerPortail();
         etatIot = null;
         dessinerIot();
         etatServos = {};
@@ -12656,6 +12805,11 @@ try {
             else if (action.action === 'tout') ledsPergola = ledsPergola.map(() => action.a);
             else if (action.action === 'led' && action.a >= 1 && action.a <= 10) ledsPergola[Math.floor(action.a) - 1] = action.b;
             dessinerPergola();
+            window.simu_playQueue();
+        }
+        else if (action.type === 'portail') {
+            anglePortail = Math.max(0, Math.min(180, Math.round(action.angle)));
+            dessinerPortail();
             window.simu_playQueue();
         }
         else if (action.type === 'led') {

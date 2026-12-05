@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-pergola):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1642,30 +1642,31 @@
     .pergola-piste { stroke: #e3e3e3; stroke-width: .8; }
     #grove-pergola-gouttes line { stroke: #4f9fe0; stroke-width: 1.6; stroke-linecap: round; }
     #grove-sec-pergola input[type=range] { width: 100%; }
-    /* Vue 3D (pergola-3d.js, dec. 2026) : remplace le dessin SVG quand WebGL est disponible */
-    #grove-pergola-3d { width: 100%; height: 220px; border-radius: 8px; overflow: hidden; background: #1b1e24; cursor: grab; margin-bottom: 6px; touch-action: none; }
-    #grove-pergola-3d:active { cursor: grabbing; }
-    #grove-pergola-3d canvas { display: block; }
-    #grove-pergola-3d-aide { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
-    /* Agrandir la vue 3D (variante C validee, dec. 2026) : poignee de hauteur + bouton plein cadre */
-    #grove-pergola-3d { position: relative; margin-bottom: 0; border-radius: 8px 8px 0 0; }
-    #grove-pergola-3d-agrandir { position: absolute; top: 6px; right: 6px; z-index: 2; width: 32px; height: 32px; padding: 0;
-        display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
-        background: rgba(20,22,27,.75); color: #f1f1f1; cursor: pointer; }
-    #grove-pergola-3d-agrandir:hover { background: rgba(40,44,52,.95); }
-    #grove-pergola-3d-agrandir:focus-visible, #grove-pergola-3d-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    #grove-pergola-3d-agrandir svg { width: 18px; height: 18px; }
-    #grove-pergola-3d-poignee { height: 12px; margin-bottom: 6px; background: #3a3f48; border-radius: 0 0 8px 8px; cursor: ns-resize;
+    /* Vues 3D des kits Technologie Services (pergola-3d.js, portail-3d.js ; dec. 2026) : remplacent le dessin quand WebGL
+       est disponible. Poignee de hauteur + bouton plein cadre (variante C validee). */
+    .vue3d { position: relative; width: 100%; height: 220px; border-radius: 8px 8px 0 0; overflow: hidden; background: #1b1e24; cursor: grab; touch-action: none; }
+    .vue3d:active { cursor: grabbing; }
+    .vue3d canvas { display: block; }
+    .vue3d-aide { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
+    .vue3d-bouton { position: absolute; top: 6px; right: 6px; z-index: 2; height: 32px; min-width: 32px; padding: 0 6px;
+        display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+        background: rgba(20,22,27,.75); color: #f1f1f1; cursor: pointer; font-size: 12px; }
+    .vue3d-bouton:hover { background: rgba(40,44,52,.95); }
+    .vue3d-bouton:focus-visible, .vue3d-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .vue3d-bouton svg { width: 18px; height: 18px; }
+    .vue3d-bouton.vue3d-second { right: 44px; }
+    .vue3d-poignee { height: 12px; margin-bottom: 6px; background: #3a3f48; border-radius: 0 0 8px 8px; cursor: ns-resize;
         display: flex; align-items: center; justify-content: center; touch-action: none; }
-    #grove-pergola-3d-poignee[hidden] { display: none; }
-    #grove-pergola-3d-poignee::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #a9b0bc; }
-    #grove-pergola-3d-poignee:hover { background: #4a505b; }
-    #grove-pergola-voile { position: fixed; inset: 0; z-index: 8990; background: rgba(0,0,0,.6); }
-    #grove-sec-pergola.pergola-agrandie { position: fixed; z-index: 8995; inset: 4vh 4vw; display: flex; flex-direction: column;
+    .vue3d-poignee[hidden] { display: none; }
+    .vue3d-poignee::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #a9b0bc; }
+    .vue3d-poignee:hover { background: #4a505b; }
+    .vue3d-voile { position: fixed; inset: 0; z-index: 8990; background: rgba(0,0,0,.6); }
+    .grove-bloc.vue3d-agrandie { position: fixed; z-index: 8995; inset: 4vh 4vw; display: flex; flex-direction: column;
         box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: #24272e; color: #e8e8e8; overflow: auto; }
-    #grove-sec-pergola.pergola-agrandie #grove-pergola-3d { flex: 1 1 auto; height: auto !important; min-height: 240px; border-radius: 8px; margin-bottom: 6px; }
-    #grove-sec-pergola.pergola-agrandie #grove-pergola-3d-poignee { display: none; }
-    #grove-sec-pergola.pergola-agrandie .grove-titre { font-size: 16px; }
+    .grove-bloc.vue3d-agrandie .vue3d { flex: 1 1 auto; height: auto !important; min-height: 240px; border-radius: 8px; margin-bottom: 6px; }
+    .grove-bloc.vue3d-agrandie .vue3d-poignee { display: none; }
+    .grove-bloc.vue3d-agrandie .grove-titre { font-size: 16px; }
+    .portail-legende { font-size: 13px; line-height: 1.5; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2644,10 +2645,10 @@
         <!-- Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola (action « pergola » de la file) et simu_pergolaEau (curseur) -->
         <div class="grove-bloc" id="grove-sec-pergola">
           <span class="grove-titre">Pergola</span>
-          <div id="grove-pergola-3d" hidden role="img" aria-label="Vue 3D de la pergola : lames, éclairage et pluie"></div>
-          <div id="grove-pergola-3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+          <div id="grove-pergola-3d" class="vue3d" hidden role="img" aria-label="Vue 3D de la pergola : lames, éclairage et pluie"></div>
+          <div id="grove-pergola-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
                aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
-          <div id="grove-pergola-3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <div id="grove-pergola-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
           <div class="stopbit-module">
             <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">
               <g id="grove-pergola-gouttes" style="opacity:0"><line x1="44" y1="4" x2="42" y2="10"/><line x1="70" y1="9" x2="68" y2="15"/><line x1="96" y1="3" x2="94" y2="9"/><line x1="122" y1="8" x2="120" y2="14"/><line x1="140" y1="2" x2="138" y2="8"/><line x1="58" y1="40" x2="56" y2="46"/><line x1="110" y1="44" x2="108" y2="50"/><line x1="136" y1="56" x2="134" y2="62"/><line x1="84" y1="62" x2="82" y2="68"/></g>
@@ -2666,6 +2667,16 @@
             </div>
           </div>
           <input type="range" id="grove-pergola-pluie" min="0" max="1023" value="0" aria-label="Niveau d'eau du capteur de pluie de la pergola (0 à 1023)">
+        </div>
+
+        <!-- Kit portail a bras articule Technologie Services (dec. 2026) : un.js, dessinerPortail ; vue 3D portail-3d.js -->
+        <div class="grove-bloc" id="grove-sec-portail">
+          <span class="grove-titre">Portail</span>
+          <div id="grove-portail-3d" class="vue3d" hidden role="img" aria-label="Vue 3D du portail à bras articulé : servomoteur, pignon, secteur denté, bras et vantail"></div>
+          <div id="grove-portail-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-portail-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <div class="portail-legende" id="grove-portail-etat" aria-live="polite">Portail : fermé</div>
         </div>
 
         <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
@@ -3048,6 +3059,7 @@
   <script src="lib/three/three.min.js"></script>
   <script src="lib/three/OrbitControls.js"></script>
   <script src="pergola-3d.js"></script>
+  <script src="portail-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
@@ -3587,6 +3599,9 @@
     def _pergola_led(numero, couleur): window.simu_pergola('led', int(numero), int(couleur) & 0xFFFFFF)
     def _pergola_eteindre(): window.simu_pergola('tout', 0, 0)
     def _pergola_eau(): return int(window.simu_pergolaEau())
+    # Kit portail a bras articule (dec. 2026) : angle du servomoteur (un.js : simu_portail ; vue 3D portail-3d.js)
+    def _portail_servo(angle): window.simu_portail(max(0, min(180, int(angle))))
+    def _portail_angle(): return int(window.simu_portailAngle())
     # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
     # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
     # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
@@ -4043,6 +4058,7 @@
             '_accessbit_barriere': _accessbit_barriere, '_accessbit_bip': _accessbit_bip,
             '_pergola_lames': _pergola_lames, '_pergola_eclairage': _pergola_eclairage, '_pergola_led': _pergola_led,
             '_pergola_eteindre': _pergola_eteindre, '_pergola_eau': _pergola_eau,
+            '_portail_servo': _portail_servo, '_portail_angle': _portail_angle,
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,
             '_BarreLED': _BarreLEDMock, '_grove_barre': _grove_barre,

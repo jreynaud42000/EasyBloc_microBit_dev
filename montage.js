@@ -71,7 +71,7 @@ const MODULES = [
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
-const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|(stopbit|lampbit|accessbit)_cablage$)/;
+const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
@@ -358,6 +358,20 @@ function lireMontage() {
                 brancher([led], false)), 'LED'));
             ajouter('pergola-pluie', noter(Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
                 brancher([pluie], false)), 'PLUIE'));
+            continue;
+        }
+        // Kit portail a bras articule (dec. 2026) : son servomoteur Grove, sur la broche du kit (un.js : window.cablagePortail).
+        if (/^portail_/.test(b.type)) {
+            if (modules.has('portail-servo')) continue;
+            const [servo] = window.cablagePortail ? window.cablagePortail() : ['pin0'];
+            const branche = iotbit ? branchementIotbit([servo], true) : dfr ? branchementDfr([servo], true) :
+                motorbit ? branchementMotorbit([servo], true) : bitmaker ? branchementBitmaker([servo]) : branchementGrove([servo]);
+            const auto = window.modeCablagePortail && window.modeCablagePortail() === 'auto';
+            const blocCablage = !auto && blocs.find(x => x.type === 'portail_cablage');
+            const m = Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true }, branche);
+            m.note = ['portail', branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
+            if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['SERVO'] });
+            ajouter('portail-servo', m);
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));
@@ -2498,7 +2512,7 @@ const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-se
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).
-const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-pergola', 'grove-sec-iotbit'];
+const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-pergola', 'grove-sec-portail', 'grove-sec-iotbit'];
 const CLE_REGLAGES = 'montageReglagesReplies';
 let basculeReglages = null;
 function reglagesReplies() { try { return localStorage.getItem(CLE_REGLAGES) === '1'; } catch (erreur) { return false; } }

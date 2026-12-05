@@ -166,7 +166,8 @@
                     box.hidden = false;
                     if (svg) svg.style.display = 'none';
                     const aide = document.getElementById('grove-pergola-3d-aide'); if (aide) aide.hidden = false;
-                    preparerAgrandissement(box);
+                    window.pergola3D.agrandir = window.EB_vue3D.preparerAgrandissement(box, {
+                        poignee: document.getElementById('grove-pergola-3d-poignee'), cle: 'pergola3dHauteur' });
                 } catch (e) { echec = true; console.warn('Vue 3D de la pergola indisponible :', e); box.hidden = true; if (svg) svg.style.display = ''; return; }
             }
             if (api) api.demarrer(visible);
@@ -177,13 +178,14 @@
     }
 
     // ---- Agrandir la vue (variante C validee, dec. 2026) : poignee de hauteur (memorisee) + bouton plein cadre ----
-    const HAUT_MIN = 160, HAUT_MAX = 720, CLE_HAUTEUR = 'pergola3dHauteur';
+    // Commun aux vues 3D des kits (pergola, portail) : window.EB_vue3D.preparerAgrandissement(box, { poignee, cle }).
+    const HAUT_MIN = 160, HAUT_MAX = 720;
     const ICONE_AGRANDIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg>';
     const ICONE_REDUIRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v6h6M10 20v-6H4M14 10l6-6M10 14l-6 6"/></svg>';
-    function preparerAgrandissement(box) {
+    function preparerAgrandissement(box, options) {
         const tr = t => (window.tr ? window.tr(t) : t);
         const section = box.closest('.grove-bloc');
-        const poignee = document.getElementById('grove-pergola-3d-poignee');
+        const poignee = options.poignee, CLE_HAUTEUR = options.cle;
         const limiter = h => Math.max(HAUT_MIN, Math.min(HAUT_MAX, Math.round(h)));
         const fixer = (h, garder) => {
             h = limiter(h); box.style.height = h + 'px';
@@ -215,9 +217,9 @@
                 else if (e.key === 'ArrowUp') { e.preventDefault(); fixer(box.clientHeight - pas, true); }
             });
         }
-        if (!section) return;
+        if (!section) return () => {};
         const bouton = document.createElement('button');
-        bouton.type = 'button'; bouton.id = 'grove-pergola-3d-agrandir';
+        bouton.type = 'button'; bouton.className = 'vue3d-bouton vue3d-agrandir';
         let voile = null;
         const etiqueter = grand => {
             const t = tr(grand ? 'Réduire la vue 3D (Échap)' : 'Agrandir la vue 3D');
@@ -227,10 +229,10 @@
         const clavier = e => { if (e.key === 'Escape') { e.stopPropagation(); basculer(false); } };
         function basculer(grand) {
             grand = !!grand;
-            if (grand === section.classList.contains('pergola-agrandie')) return;
-            section.classList.toggle('pergola-agrandie', grand);
+            if (grand === section.classList.contains('vue3d-agrandie')) return;
+            section.classList.toggle('vue3d-agrandie', grand);
             if (grand) {
-                voile = document.createElement('div'); voile.id = 'grove-pergola-voile';
+                voile = document.createElement('div'); voile.className = 'vue3d-voile';
                 voile.addEventListener('click', () => basculer(false));
                 document.body.appendChild(voile);
                 document.addEventListener('keydown', clavier, true);
@@ -242,11 +244,12 @@
             etiqueter(grand);
             bouton.focus();
         }
-        bouton.addEventListener('click', () => basculer(!section.classList.contains('pergola-agrandie')));
+        bouton.addEventListener('click', () => basculer(!section.classList.contains('vue3d-agrandie')));
         etiqueter(false);
         box.appendChild(bouton);
-        window.pergola3D.agrandir = basculer;
+        return basculer;
     }
+    window.EB_vue3D = { preparerAgrandissement, webglDisponible };
 
     window.pergola3D = {
         maj(angle, leds) {

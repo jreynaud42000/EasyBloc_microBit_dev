@@ -1,6 +1,6 @@
 {
   "titre": "Exercices pas à pas",
-  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf. Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Niveau lié à des extensions (nov. 2026) : « extensions » [noms des extensions, ex. \"STOP:bit\"] le propose seulement quand elles sont toutes ajoutées (Fichier > Extensions) ; « independant »: true ouvre son premier exercice sans avoir fini les niveaux précédents. Kit pergola (déc. 2026) : niveau « ts1 », extension « Pergola ». Vue Réseau (nov. 2026) : « regle » {\"reseau\": …} vérifie le plan (appareils_min {type: n}, ping {de, vers}, web {de, vers}, sans_conflit, carte_associee, page_sauf) et ce qui s'y est vraiment passé (ping_envoye / web_envoye {de, vers}, ts_recu, mqtt_publie {sujet}, mqtt_remis {sujet, carte}) ; un appareil se désigne par son nom ou par « type:microbit » ; « depart_reseau » et « solution_reseau » posent un plan, « ouvrir_reseau »: true ouvre la vue.",
+  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf. Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Niveau lié à des extensions (nov. 2026) : « extensions » [noms des extensions, ex. \"STOP:bit\"] le propose seulement quand elles sont toutes ajoutées (Fichier > Extensions) ; « independant »: true ouvre son premier exercice sans avoir fini les niveaux précédents. Kit pergola (déc. 2026) : niveau « ts1 », extension « Pergola ». Kit portail à bras articulé (déc. 2026) : niveau « ts2 », extension « Portail » ; « G5 » part d'un programme en panne à réparer. Vue Réseau (nov. 2026) : « regle » {\"reseau\": …} vérifie le plan (appareils_min {type: n}, ping {de, vers}, web {de, vers}, sans_conflit, carte_associee, page_sauf) et ce qui s'y est vraiment passé (ping_envoye / web_envoye {de, vers}, ts_recu, mqtt_publie {sujet}, mqtt_remis {sujet, carte}) ; un appareil se désigne par son nom ou par « type:microbit » ; « depart_reseau » et « solution_reseau » posent un plan, « ouvrir_reseau »: true ouvre la vue.",
   "niveaux": [
     {
       "id": "n1",
@@ -886,6 +886,76 @@
           ],
           "regle": {"tous": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": ["pergola_pluie", "pergola_eau"]}, {"bloc": "pergola_lames", "champ": {"POSITION": "0"}}, {"bloc": "pergola_lames", "champ": {"POSITION": "85"}}, "pergola_eclairage", "pergola_eteindre"]}, {"bloc": "afficher_valeur", "ancetre": "lorsque_bouton", "contient": "pergola_eau"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "pergola_pluie"}}, "DO0": {"block": {"type": "pergola_lames", "fields": {"POSITION": "0"}, "next": {"block": {"type": "pergola_eclairage", "fields": {"COULEUR": "0x0000FF"}}}}}, "ELSE": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}, "next": {"block": {"type": "pergola_eteindre"}}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "pergola_eau"}}}}}}}]}
+        }
+      ]
+    },
+    {
+      "id": "ts2",
+      "titre": "Technologie Services — Portail à bras articulé",
+      "notion": "Piloter un portail : servomoteur, transmission par engrenages, temporisation et dépannage",
+      "extensions": ["Portail"],
+      "independant": true,
+      "exercices": [
+        {
+          "id": "G1",
+          "titre": "A ouvre, B ferme",
+          "consigne": "Écris le programme fourni avec le kit : le bouton A ouvre le portail, le bouton B le ferme.",
+          "indices": [
+            "Les blocs du portail sont dans la catégorie « Technologie Services », tiroir « Portail ».",
+            "Il faut deux blocs « lorsque le bouton … est appuyé » (catégorie « Entrées/Sorties ») : un pour A, un pour B.",
+            "Bouton A : « Portail : ouvrir le portail ». Bouton B : « Portail : fermer le portail ». Regarde le servomoteur, le pignon et le secteur denté tourner dans le simulateur."
+          ],
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G2",
+          "titre": "Ouverture en douceur",
+          "consigne": "Un portail qui s'ouvre d'un coup peut blesser. Bouton A : ouvre le portail lentement, en faisant aller le servomoteur de 0 à 175° par pas de 5°, avec une pause de 50 millisecondes à chaque pas. Bouton B : ferme le portail.",
+          "indices": [
+            "Le bloc « compter avec i de … à … par … » (catégorie « Boucles ») répète des instructions en changeant i à chaque tour.",
+            "Dans la boucle : « Portail : servomoteur à i ° », puis « attendre 50 millisecondes ». La variable i est dans la catégorie « Variables ».",
+            "Bouton A : « compter avec i de 0 à 175 par 5 » contenant « Portail : servomoteur à (i) ° » et « attendre 50 milliseconde.s ». Bouton B : « fermer le portail »."
+          ],
+          "regle": {"tous": [{"bloc": "controls_for", "ancetre": "lorsque_bouton", "contient": ["portail_angle", "attendre_temps"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": ["portail_mouvement", "portail_angle"]}]}]},
+          "solution": {"variables": [{"name": "i", "id": "vpi"}], "blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "controls_for", "fields": {"VAR": {"id": "vpi"}}, "inputs": {"FROM": {"block": {"type": "math_number", "fields": {"NUM": 0}}}, "TO": {"block": {"type": "math_number", "fields": {"NUM": 175}}}, "BY": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "portail_angle", "inputs": {"ANGLE": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vpi"}}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 50}}}}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 380, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G3",
+          "titre": "Fermeture automatique",
+          "consigne": "Bouton A : le portail s'ouvre, reste ouvert 5 secondes, puis se referme tout seul.",
+          "indices": [
+            "Le bloc « attendre » (catégorie « Temps ») fait une pause avant l'instruction suivante.",
+            "Sous « lorsque le bouton A est appuyé », trois blocs l'un sous l'autre : ouvrir, attendre, fermer.",
+            "Bouton A : « ouvrir le portail », « attendre 5 seconde.s », « fermer le portail »."
+          ],
+          "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}, "attendre_temps", {"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}}}}}]}
+        },
+        {
+          "id": "G4",
+          "titre": "Ouvert ou fermé ?",
+          "consigne": "Ajoute un voyant : sans fin, la matrice de LED montre un visage heureux quand le portail est ouvert et un visage triste quand il est fermé. Les boutons A et B ouvrent et ferment le portail.",
+          "indices": [
+            "Le bloc « Portail : ouvert » est vrai quand le servomoteur est à 90° ou plus.",
+            "Dans « répéter indéfiniment » : un bloc « si … alors … sinon » (catégorie « Logique ») avec « Portail : ouvert » comme condition.",
+            "Si « Portail : ouvert » : « afficher l'icône Heureux » ; sinon : « afficher l'icône Triste ». Et les deux boutons du premier exercice."
+          ],
+          "regle": {"tous": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["portail_ouvert", "afficher_icone"]}, {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "portail_ouvert"}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}, "ELSE": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}}}}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 330, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 430, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
+        },
+        {
+          "id": "G5",
+          "titre": "Dépannage : le portail à l'envers",
+          "consigne": "Un client se plaint : quand il appuie sur A, son portail se ferme au lieu de s'ouvrir, et B l'ouvre. Lance la simulation pour observer la panne, trouve l'erreur dans le programme et répare-le : A doit ouvrir le portail, B le fermer.",
+          "indices": [
+            "Commence par observer : appuie sur A puis sur B dans le simulateur et note ce que fait le portail.",
+            "Compare le programme à celui du premier exercice : regarde ce que fait chaque bouton.",
+            "Les deux boutons sont inversés : sous A, choisis « ouvrir » dans le menu du bloc ; sous B, choisis « fermer »."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}]},
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "175"}}]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "portail_mouvement", "champ": {"POSITION": "0"}}]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 200, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "175"}}}}}, {"type": "lorsque_bouton", "x": 40, "y": 300, "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "portail_mouvement", "fields": {"POSITION": "0"}}}}}]}
         }
       ]
     },
