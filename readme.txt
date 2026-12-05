@@ -2156,5 +2156,12 @@ seules ne se construisent ni ne s'animent quand la scene commune les remplace (r
 "Maquettes" est rangee avec les extensions (montage.js : SECTIONS_EXTENSIONS). Exe : maquettes-3d.js ajoute a app.spec.
 Verifie dans l'apercu : les deux decors (lames ouvertes, pluie, portail ouvert), le bouton de decor, le retour a la vue
 du portail seul, aucune erreur. Pas verifie : un poste sans WebGL (les vues separees et leurs dessins de secours restent).
+Correctif (capture de l'utilisateur, portail ouvert dans le Jardin : le vantail pivotait vers la terrasse, la biellette
+passait au-dessus de l'allee, qui menait au boitier) : choix "comme un vrai portail", dans le decor Jardin seulement
+(portail-3d.js : fabriquer(THREE, { reel: true })). Ferme, le vantail part de la charniere a l'oppose du boitier et barre
+l'allee dans l'alignement de la haie ; ouvert (175 deg), il a pivote de 90 deg vers le jardin et l'allee est libre. Bras,
+biellette et engrenages tournent dans l'autre sens ; gravure retournee pour rester lisible. La scene garde un portail par
+decor (mouvement du kit sur la table). Allee de gravier traversant l'entree, haie et pergola replacees. Verifie dans
+l'apercu : ferme puis ouvert. La vue du kit seul et le decor Table ne changent pas.
 Remarque : avec les deux kits sur leurs broches par defaut, capteur de pluie de la pergola et servomoteur du portail sont
 tous deux sur P0 ; le bandeau rouge du montage le signale et propose "Cabler automatiquement".

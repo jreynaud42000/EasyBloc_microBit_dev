@@ -18,19 +18,21 @@
         // Variante A : kits a leur taille relative (le portail est plus petit que la pergola)
         table: { pergola: { x: -2.6, z: 0, r: 0, e: 1 }, portail: { x: 4.6, z: 0.4, r: 0, e: 0.62 },
                  cam: [3.2, 9.6, 15.0], cible: [1.0, 0.4, 0] },
-        // Variante B : le portail, agrandi, ferme l'ouverture de la haie ; son boitier sert de pilier cote exterieur et le
-        // vantail s'ouvre vers le jardin (groupe tourne d'un demi-tour)
-        jardin: { pergola: { x: -3.0, z: -0.8, r: 0, e: 1 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
-                  cam: [1.5, 10.5, 14.5], cible: [-0.4, 0.2, -1.0] },
+        // Variante B : portail « reel » (portail-3d.js, options.reel), agrandi et tourne d'un demi-tour : ferme, le vantail
+        // barre l'allee dans l'alignement de la haie ; son boitier sert de pilier cote exterieur ; il s'ouvre vers le jardin.
+        jardin: { pergola: { x: -3.6, z: 0, r: 0, e: 1 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
+                  cam: [1.0, 11.0, 13.5], cible: [-0.4, 0.2, -1.6] },
     };
 
     function construire(box) {
         const v = window.EB_vue3D.creerVue(box, { cam: DECORS[decor].cam, cible: DECORS[decor].cible, dmin: 6, dmax: 28, hemi: 0.62,
             soleil: [7, 13, 6, 1.05], ombre: 10, cibleSoleil: [1, 0, 0] });
         const THREE = v.THREE;
-        const pergola = window.EB_kits.pergola(THREE), portail = window.EB_kits.portail(THREE);
-        v.scene.add(pergola.groupe, portail.groupe);
-        v.surImage(pergola.etape); v.surImage(portail.etape);
+        // Un portail par decor : mouvement du kit sur la table, « vrai portail » dans le jardin
+        const pergola = window.EB_kits.pergola(THREE);
+        const portails = { table: window.EB_kits.portail(THREE), jardin: window.EB_kits.portail(THREE, { reel: true }) };
+        v.scene.add(pergola.groupe, portails.table.groupe, portails.jardin.groupe);
+        v.surImage(pergola.etape); v.surImage(portails.table.etape); v.surImage(portails.jardin.etape);
         pergola.appliquerLeds();
 
         const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85 }, o));
@@ -55,16 +57,17 @@
         pelouse.rotation.x = -Math.PI / 2; pelouse.castShadow = false;
         const gravier = tex(256, 256, (g, w, h) => { g.fillStyle = '#cbbfa8'; g.fillRect(0, 0, w, h);
             for (let i = 0; i < 1800; i++) { g.fillStyle = alea() < 0.5 ? '#b3a68e' : '#e0d7c4'; g.fillRect(alea() * w, alea() * h, 3, 3); } });
-        gravier.wrapS = gravier.wrapT = THREE.RepeatWrapping; gravier.repeat.set(1, 1);
-        const allee = add(new THREE.PlaneGeometry(1.9, 1.8), std({ map: gravier, roughness: 1 }), 1.15, Y_SOL, -1.7, jardin);
+        gravier.wrapS = gravier.wrapT = THREE.RepeatWrapping; gravier.repeat.set(5, 1);
+        // Allee : passe par l'entree (vantail ferme entre z = -3,75 et -5,7) et continue hors du jardin
+        const allee = add(new THREE.PlaneGeometry(10.5, 1.7), std({ map: gravier, roughness: 1 }), 2.6, Y_SOL, -4.75, jardin);
         allee.rotation.x = -Math.PI / 2; allee.castShadow = false;
         const haie = std({ color: 0x2f5e2c, roughness: 0.95 });
-        // Haie le long de x = 1,6, ouverte entre z = -3,7 et 0,6 : le vantail ferme cette ouverture
-        add(new THREE.BoxGeometry(0.6, 0.7, 3.3), haie, 1.55, Y_SOL + 0.35, -5.35, jardin);
+        // Haie le long de x = 1,6 : entree fermee par le vantail (z = -3,75 a -5,7), boitier du portail en pilier (z = -3,3 a 0,3)
+        add(new THREE.BoxGeometry(0.6, 0.7, 3.4), haie, 1.55, Y_SOL + 0.35, -7.6, jardin);
         add(new THREE.BoxGeometry(0.6, 0.7, 5.4), haie, 1.55, Y_SOL + 0.35, 3.3, jardin);
-        [[-6.5, 3.5], [-6.8, -3.8], [-0.5, 3.8], [-1.5, -5.0], [0.4, 5.2]].forEach(([x, z]) => {
+        [[-7.4, 4.0], [-7.6, -4.2], [-0.8, 4.2], [-2.6, -6.6], [0.4, 5.6]].forEach(([x, z]) => {
             const b = add(new THREE.SphereGeometry(0.55 + alea() * 0.3, 14, 10), haie, x, Y_SOL + 0.35, z, jardin); b.scale.y = 0.75; });
-        [[0.6, 3.0, 0xe0607e], [-0.6, 4.6, 0xf2c14e], [-6.0, 2.6, 0xe0607e]].forEach(([x, z, c]) => {
+        [[0.6, 3.4, 0xe0607e], [-0.8, 5.0, 0xf2c14e], [-6.6, 3.4, 0xe0607e]].forEach(([x, z, c]) => {
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.09, 8, 6), std({ color: c, roughness: 0.6 }), x + (alea() - 0.5) * 0.7, Y_SOL + 0.62, z + (alea() - 0.5) * 0.5, jardin); });
 
         function placer(k, p, yBas) { k.groupe.position.set(p.x, yBas, p.z); k.groupe.rotation.y = p.r; k.groupe.scale.setScalar(p.e); }
@@ -74,12 +77,14 @@
             table.visible = d === 'table'; jardin.visible = d === 'jardin';
             v.scene.background.setHex(d === 'jardin' ? 0x9fc3df : 0x1b1e24);
             placer(pergola, D.pergola, 0);
+            portails.table.groupe.visible = d === 'table'; portails.jardin.groupe.visible = d === 'jardin';
             // Le dessous des plaques du portail (y = 0,05 dans son groupe) pose sur le plan de travail ou la pelouse
-            placer(portail, D.portail, Y_SOL - 0.05 * D.portail.e);
+            placer(portails[d], D.portail, Y_SOL - 0.05 * D.portail.e);
             if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
         }
         choisir(decor, false);
-        return { demarrer: v.demarrer, choisir, boitierOpaque: portail.boitierOpaque };
+        return { demarrer: v.demarrer, choisir, anglePortail: () => portails[decor].angle(),
+                 boitierOpaque: o => { portails.table.boitierOpaque(o); portails.jardin.boitierOpaque(o); } };
     }
 
     // Choix du decor : deux boutons groupes en haut a gauche de la vue (aria-pressed sur le decor actif)
@@ -138,6 +143,7 @@
         reevaluer: () => evaluer(),
         actif: () => !!api,
         decor: () => decor,
+        anglePortail: () => (api ? api.anglePortail() : 0),
         choisir(d) { if (DECORS[d]) { if (api) api.choisir(d, true); else decor = d; } },
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparer); else preparer();

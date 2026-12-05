@@ -14,7 +14,11 @@
     const R_SECTEUR = 1.05, R_PIGNON = R_SECTEUR * OUVERTURE_VANTAIL / 175;
 
     // Maquette du portail construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
-    function fabriquer(THREE) {
+    // options.reel (decor « Jardin », choix de l'utilisateur) : comme un vrai portail, le vantail ferme part de la charniere
+    // a l'oppose du boitier (dans l'alignement de la haie) et s'ouvre de 90 deg ; bras, biellette et engrenages tournent
+    // dans l'autre sens. Sans l'option : mouvement du kit (ferme = vantail replie le long des plaques).
+    function fabriquer(THREE, options) {
+        const REEL = !!(options && options.reel);
         const kit = new THREE.Group();
         let graine = 11;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
@@ -62,7 +66,8 @@
         // Reperes (vue de dessus) : pivot du secteur P, charniere du vantail H. Angle a d'une piece : direction
         // (cos a, -sin a) dans le plan x / z ; 90 deg = vers l'arriere (ferme), 0 deg = vers +x (ouvert).
         const PIVOT = new THREE.Vector3(0.3, 0, 0.1), CHARNIERE = new THREE.Vector3(2.4, 0, 1.45);
-        const LONG_BRAS = 1.5, DECALE = -0.1;   // bout du bras (et patte du vantail) : 1,5 le long de la piece, 0,1 sur le cote
+        // Bout du bras (et patte du vantail) : 1,5 le long de la piece, 0,1 sur le cote interieur (vers les plaques)
+        const LONG_BRAS = 1.5, DECALE = REEL ? 0.1 : -0.1;
         const Y_PIECES = yDessus + 0.05;          // pignon et secteur, poses sur la plaque du haut
         const dirA = a => new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
         // Pignon : a l'oppose du bras (vers l'avant gauche, hors des parois du boitier), a la distance d'engrenement
@@ -81,8 +86,10 @@
         // Secteur dente, une seule piece avec son bras (rotation 0 : bras vers +x). Dents a l'oppose du bras,
         // meme pas que le pignon ; l'arc couvre toute la course (contact de 125 a 215 deg dans le repere du secteur).
         const secteur = new THREE.Group(); secteur.position.set(PIVOT.x, Y_PIECES, PIVOT.z); kit.add(secteur);
-        const nDents = 15, demiArc = nDents * (2 * Math.PI / 18) * R_PIGNON / R_SECTEUR / 2;
-        const ptsSect = profilDents(R_SECTEUR - 0.05, nDents, 0.09, A_PIGNON - Math.PI / 4 - demiArc, A_PIGNON - Math.PI / 4 + demiArc);
+        // Mode reel : le secteur tourne de -90 a 0 deg, le contact va de 215 a 305 deg (arc centre de l'autre cote)
+        const nDents = REEL ? 12 : 15, demiArc = nDents * (2 * Math.PI / 18) * R_PIGNON / R_SECTEUR / 2;
+        const centreArc = A_PIGNON + (REEL ? 1 : -1) * Math.PI / 4;
+        const ptsSect = profilDents(R_SECTEUR - 0.05, nDents, 0.09, centreArc - demiArc, centreArc + demiArc);
         ptsSect.push(new THREE.Vector2(0.15, -0.3), new THREE.Vector2(0.15, 0.3));   // bords droits vers le moyeu
         secteur.add(engrenage(ptsSect, boisMobile, 0.06));
         // Bras effile termine par un bout arrondi (forme : y = -z du monde, d'ou -DECALE)
@@ -109,7 +116,8 @@
             g.fillText('Technologie', 160, 52); g.fillText('Services', 160, 112);
         });
         const plaqueGrav = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({ map: grav, transparent: true, roughness: 0.8 }));
-        plaqueGrav.rotation.x = -Math.PI / 2; plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); kit.add(plaqueGrav);
+        // Mode reel (portail tourne d'un demi-tour dans le jardin) : gravure retournee pour rester lisible depuis la camera
+        plaqueGrav.rotation.set(-Math.PI / 2, 0, REEL ? Math.PI : 0); plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); kit.add(plaqueGrav);
 
         // Charniere : axe vertical dans les languettes des deux plaques, tenon carre dessus
         add(new THREE.CylinderGeometry(0.07, 0.07, yDessus - Y_BAS + 0.12, 12), boisFonce, CHARNIERE.x, (Y_BAS + yDessus) / 2 + 0.06, CHARNIERE.z);
@@ -157,10 +165,10 @@
         const tmpA = new THREE.Vector3(), AXE_Y = new THREE.Vector3(0, 1, 0);
         function poser() {
             const r = angle * Math.PI / 180;
-            pignon.rotation.y = r;
+            pignon.rotation.y = REEL ? -r : r;
             // Ferme (0 deg) : vantail replie le long des plaques (90 deg) ; ouvert (175 deg) : vers l'exterieur (0 deg).
             // Le secteur tourne en sens inverse du pignon (rapport R_PIGNON / R_SECTEUR) ; le vantail suit le bras.
-            const g = Math.PI / 2 - r * R_PIGNON / R_SECTEUR;
+            const g = REEL ? -Math.PI / 2 + r * R_PIGNON / R_SECTEUR : Math.PI / 2 - r * R_PIGNON / R_SECTEUR;
             secteur.rotation.y = g;
             vantail.rotation.y = g;
             // Biellette : du bout du bras (P + d) a la patte du vantail (H + d), d tourne avec le bras
