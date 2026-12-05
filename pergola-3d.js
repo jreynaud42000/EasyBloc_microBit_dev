@@ -14,28 +14,16 @@
         catch (e) { return false; }
     }
 
-    function construire(box) {
-        const THREE = window.THREE;
-        const W = () => Math.max(1, box.clientWidth), H = () => Math.max(1, box.clientHeight);
-        const R = new THREE.WebGLRenderer({ antialias: true });
-        R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(W(), H()); R.shadowMap.enabled = true;
-        R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
-        R.domElement.setAttribute('aria-hidden', 'true');
-        box.appendChild(R.domElement);
-        const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1e24);
-        const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.1, 100); cam.position.set(8.2, 5.4, 6.4);
-        const ctl = new THREE.OrbitControls(cam, R.domElement); ctl.target.set(-0.2, 1.3, 0); ctl.enableDamping = true;
-        ctl.maxPolarAngle = 1.5; ctl.minDistance = 5; ctl.maxDistance = 16; ctl.enablePan = false; ctl.update();
-        scene.add(new THREE.HemisphereLight(0xe6eeff, 0x4a3c2c, 0.6));
-        const sun = new THREE.DirectionalLight(0xfff1d6, 1.05); sun.position.set(6, 9, 3); sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(sun);
-
+    // Maquette de la pergola construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
+    const instances = [];
+    function fabriquer(THREE) {
+        const kit = new THREE.Group();
         // Textures dessinees (aucune image externe). Graine fixe : le bois et les plantes ont toujours le meme aspect.
         let graine = 7;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
         function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
         const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8 }, o));
-        const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || scene).add(o); return o; };
+        const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || kit).add(o); return o; };
         const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
         const boisTex = tex(256, 256, (g, w, h) => { g.fillStyle = '#e9cfa6'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(170,120,70,.35)'; for (let i = 0; i < 26; i++) { g.beginPath(); const y = alea() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 3); g.stroke(); } });
         const bois = std({ map: boisTex, roughness: 0.75 });
@@ -63,9 +51,9 @@
         [-1.72, 1.72].forEach(z => add(B(5.3, 0.4, 0.08), bois, -0.25, 2.85, z));
         // Lames orientables
         const lames = [];
-        for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.position.set(-1.9 + i * 1.18, 3.0, 0); scene.add(p); add(B(1.12, 0.05, 3.36), bois, 0, 0, 0, p); lames.push(p); }
+        for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.position.set(-1.9 + i * 1.18, 3.0, 0); kit.add(p); add(B(1.12, 0.05, 3.36), bois, 0, 0, 0, p); lames.push(p); }
         // Servomoteur, palonnier et bielle
-        const servo = new THREE.Group(); servo.position.set(-2.35, 2.82, -1.86); scene.add(servo);
+        const servo = new THREE.Group(); servo.position.set(-2.35, 2.82, -1.86); kit.add(servo);
         add(B(0.5, 0.26, 0.14), std({ color: 0x1f3fbf, roughness: 0.5 }), 0, 0, 0, servo);
         add(B(0.66, 0.04, 0.14), std({ color: 0x1f3fbf, roughness: 0.5 }), 0, 0.06, 0, servo);
         add(B(0.3, 0.1, 0.01), std({ color: 0xd8b24a }), -0.05, -0.02, -0.075, servo);
@@ -80,13 +68,13 @@
         add(B(0.06, 0.05, 3.3), std({ color: 0xf2f2f2 }), -2.75, 2.62, 0);
         const ledMat = [];
         for (let i = 0; i < 10; i++) { const m = std({ color: 0x333333, emissive: 0x000000 }); ledMat.push(m); add(new THREE.SphereGeometry(0.05, 12, 8), m, -2.71, 2.62, -1.5 + i * 0.333); }
-        const lum = new THREE.PointLight(0xffffff, 0, 6, 2); lum.position.set(-2.1, 2.4, 0); scene.add(lum);
+        const lum = new THREE.PointLight(0xffffff, 0, 6, 2); lum.position.set(-2.1, 2.4, 0); kit.add(lum);
         // Mobilier : table, six chaises, deux pots de plantes
         const brun = std({ color: 0x4a3426, roughness: 0.6 }), chaise = std({ color: 0x6b4a33, roughness: 0.7 });
         add(B(1.7, 0.06, 0.9), brun, 0.2, 0.6, 0);
         [[-0.6, -0.36], [-0.6, 0.36], [1.0, -0.36], [1.0, 0.36]].forEach(([x, z]) => add(B(0.06, 0.58, 0.06), brun, 0.2 + x, 0.29, z));
         [[-0.4, -0.8, 0], [0.2, -0.8, 0], [0.8, -0.8, 0], [-0.4, 0.8, Math.PI], [0.2, 0.8, Math.PI], [0.8, 0.8, Math.PI]].forEach(([x, z, r]) => {
-            const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
+            const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; kit.add(g);
             add(B(0.4, 0.04, 0.38), chaise, 0, 0.36, 0, g); add(B(0.4, 0.42, 0.04), chaise, 0, 0.58, -0.18, g);
             [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([a, b]) => add(B(0.035, 0.36, 0.035), chaise, a, 0.18, b, g)); });
         [-2.25, 2.25].forEach(z => { add(new THREE.CylinderGeometry(0.2, 0.15, 0.45, 16), std({ color: 0x8db7d6, roughness: 0.5 }), -2.45, 0.22, z);
@@ -97,9 +85,9 @@
         const NMAX = 700, gouttes = [];
         const pluie = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.022, 0.32, 5),
             new THREE.MeshBasicMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.85 }), NMAX);
-        pluie.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pluie.count = 0; scene.add(pluie);
+        pluie.instanceMatrix.setUsage(THREE.DynamicDrawUsage); pluie.count = 0; kit.add(pluie);
         const NE = 80, gEcl = new THREE.RingGeometry(0.02, 0.06, 12); gEcl.rotateX(-Math.PI / 2);
-        const ecl = new THREE.InstancedMesh(gEcl, new THREE.MeshBasicMaterial({ color: 0xd8efff, transparent: true, opacity: 0.6, side: THREE.DoubleSide }), NE); scene.add(ecl);
+        const ecl = new THREE.InstancedMesh(gEcl, new THREE.MeshBasicMaterial({ color: 0xd8efff, transparent: true, opacity: 0.6, side: THREE.DoubleSide }), NE); kit.add(ecl);
         const vieEcl = new Array(NE).fill(0), posEcl = Array.from({ length: NE }, () => [0, -5, 0]); let iEcl = 0;
         const nouv = (g, haut) => { g.x = Math.random() * 6.4 - 2.7; g.y = haut ? 6 + Math.random() * 1.5 : Math.random() * 6; g.z = Math.random() * 5.6 - 2.8; g.v = 0.75 + Math.random() * 0.5; };
         for (let i = 0; i < NMAX; i++) { const g = {}; nouv(g, false); gouttes.push(g); }
@@ -119,10 +107,8 @@
         }
         appliquerLeds();
 
-        let actif = false, idAnim = 0;
-        function image() {
-            idAnim = 0;
-            if (!actif) return;
+        // Une image : lames, bielle, pluie et eclaboussures (coordonnees du groupe)
+        function etape() {
             angle += (angleCible - angle) * (reduit ? 1 : 0.08); const r = angle * Math.PI / 180;
             lames.forEach(l => { l.rotation.z = -r; }); palonnier.rotation.z = -r; bielle.position.x = -0.1 + Math.sin(r) * 0.12;
             const n = Math.round(NMAX * Math.min(1, niveauPluie / 900)), ferme = angle < 25, vit = reduit ? 0.04 : 0.11 + niveauPluie / 9000;
@@ -140,6 +126,44 @@
                 tmp.position.set(posEcl[i][0], posEcl[i][1], posEcl[i][2]); tmp.rotation.set(0, 0, 0); tmp.scale.set(s, s, s); tmp.updateMatrix(); ecl.setMatrixAt(i, tmp.matrix);
                 vieEcl[i] = Math.max(0, v - 0.06); }
             tmp.scale.set(1, 1, 1); ecl.instanceMatrix.needsUpdate = true;
+        }
+        const inst = { groupe: kit, etape, appliquerLeds };
+        instances.push(inst);
+        return inst;
+    }
+
+    function construire(box) {
+        const v = creerVue(box, { cam: [8.2, 5.4, 6.4], cible: [-0.2, 1.3, 0], dmin: 5, dmax: 16, hemi: 0.6, soleil: [6, 9, 3, 1.05] });
+        const k = fabriquer(window.THREE); v.scene.add(k.groupe);
+        v.surImage(k.etape);
+        return { demarrer: v.demarrer, rendu: () => v.R.info.render.calls };
+    }
+
+    // Vue 3D commune (renderer, camera, commandes, lumieres, cadrage, boucle) : vues seules et scene commune.
+    function creerVue(box, o) {
+        const THREE = window.THREE;
+        const W = () => Math.max(1, box.clientWidth), H = () => Math.max(1, box.clientHeight);
+        const R = new THREE.WebGLRenderer({ antialias: true });
+        R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(W(), H()); R.shadowMap.enabled = true;
+        R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
+        R.domElement.setAttribute('aria-hidden', 'true');
+        box.appendChild(R.domElement);
+        const scene = new THREE.Scene(); scene.background = new THREE.Color(o.fond || 0x1b1e24);
+        const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.1, 200); cam.position.set(o.cam[0], o.cam[1], o.cam[2]);
+        const ctl = new THREE.OrbitControls(cam, R.domElement); ctl.target.set(o.cible[0], o.cible[1], o.cible[2]); ctl.enableDamping = true;
+        ctl.maxPolarAngle = 1.5; ctl.minDistance = o.dmin; ctl.maxDistance = o.dmax; ctl.enablePan = false; ctl.update();
+        scene.add(new THREE.HemisphereLight(0xe6eeff, 0x4a3c2c, o.hemi));
+        const sun = new THREE.DirectionalLight(0xfff1d6, o.soleil[3]); sun.position.set(o.soleil[0], o.soleil[1], o.soleil[2]); sun.castShadow = true;
+        const e = o.ombre || 5;
+        sun.shadow.mapSize.set(o.ombre ? 2048 : 1024, o.ombre ? 2048 : 1024); Object.assign(sun.shadow.camera, { left: -e, right: e, top: e, bottom: -e, far: 60 });
+        if (o.cibleSoleil) { sun.target.position.set(o.cibleSoleil[0], o.cibleSoleil[1], o.cibleSoleil[2]); scene.add(sun.target); }
+        scene.add(sun);
+        const appels = [];
+        let actif = false, idAnim = 0;
+        function image() {
+            idAnim = 0;
+            if (!actif) return;
+            appels.forEach(f => f());
             ctl.update(); R.render(scene, cam);
             idAnim = requestAnimationFrame(image);
         }
@@ -153,7 +177,7 @@
             cam.updateProjectionMatrix(); };
         cadrer();
         new ResizeObserver(() => { if (!box.clientWidth) return; R.setSize(W(), H()); cadrer(); }).observe(box);
-        return { appliquerLeds, demarrer, rendu: () => R.info.render.calls };
+        return { THREE, R, scene, cam, ctl, sun, demarrer, surImage: f => appels.push(f) };
     }
 
     /** Construit la vue dans #grove-pergola-3d a la premiere apparition de la section, puis anime seulement quand elle est visible. */
@@ -163,8 +187,10 @@
         if (!box) return;
         if (!window.THREE || !window.THREE.OrbitControls || !webglDisponible() || !window.IntersectionObserver) { echec = true; return; }
         let visible = false;
-        const obs = new IntersectionObserver(entrees => {
-            visible = entrees.some(e => e.isIntersecting);
+        const section = box.closest('.grove-bloc');
+        const remplacee = () => !!(section && section.classList.contains('vue3d-commune'));
+        const evaluer = () => {
+            if (remplacee()) { if (api) api.demarrer(false); return; }
             if (visible && !api && !echec) {
                 try {
                     api = construire(box);
@@ -176,10 +202,12 @@
                 } catch (e) { echec = true; console.warn('Vue 3D de la pergola indisponible :', e); box.hidden = true; if (svg) svg.style.display = ''; return; }
             }
             if (api) api.demarrer(visible);
-        });
+        };
+        const obs = new IntersectionObserver(entrees => { visible = entrees.some(e => e.isIntersecting); evaluer(); });
         // La boite est cachee tant que la scene n'existe pas : on observe la section entiere.
-        obs.observe(box.closest('.grove-bloc') || box);
-        document.addEventListener('visibilitychange', () => { if (api) api.demarrer(visible); });
+        obs.observe(section || box);
+        document.addEventListener('visibilitychange', evaluer);
+        window.pergola3D.reevaluer = evaluer;
     }
 
     // ---- Agrandir la vue (variante C validee, dec. 2026) : poignee de hauteur (memorisee) + bouton plein cadre ----
@@ -254,16 +282,19 @@
         box.appendChild(bouton);
         return basculer;
     }
-    window.EB_vue3D = { preparerAgrandissement, webglDisponible };
+    window.EB_vue3D = { preparerAgrandissement, webglDisponible, creerVue };
+    window.EB_kits = window.EB_kits || {};
+    window.EB_kits.pergola = fabriquer;
 
     window.pergola3D = {
         maj(angle, leds) {
             angleCible = Math.max(0, Math.min(180, Number(angle) || 0));
             if (leds) ledsCible = leds.slice(0, 10);
-            if (api) api.appliquerLeds();
+            instances.forEach(k => k.appliquerLeds());
         },
         pluie(niveau) { niveauPluie = Math.max(0, Math.min(1023, Number(niveau) || 0)); },
         actif: () => !!api,
+        reevaluer() {},
         appelsRendu: () => (api ? api.rendu() : 0),
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparer); else preparer();

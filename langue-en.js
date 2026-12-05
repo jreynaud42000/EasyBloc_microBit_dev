@@ -2441,4 +2441,12 @@ window.DICO_EN = {
   "Commence par observer : appuie sur A puis sur B dans le simulateur et note ce que fait le portail.": "Start by observing: press A then B in the simulator and note what the gate does.",
   "Compare le programme à celui du premier exercice : regarde ce que fait chaque bouton.": "Compare the program with the one from the first exercise: look at what each button does.",
   "Les deux boutons sont inversés : sous A, choisis « ouvrir » dans le menu du bloc ; sous B, choisis « fermer ».": "The two buttons are swapped: under A, choose “open” in the block menu; under B, choose “close”.",
+  // ── Scène 3D commune des kits Technologie Services (déc. 2026) ──
+  "Maquettes": "Models",
+  "Table": "Table",
+  "Jardin": "Garden",
+  "Décor de la scène": "Scene setting",
+  "Les deux kits sur une table": "Both kits on a table",
+  "Le portail à l'entrée du jardin": "The gate at the garden entrance",
+  "Vue 3D commune : la pergola et le portail dans la même scène": "Shared 3D view: the pergola and the gate in the same scene",
 };

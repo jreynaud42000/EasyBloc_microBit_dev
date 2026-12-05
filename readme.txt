@@ -2138,3 +2138,23 @@ relie par deux pattes a l'axe de la charniere (tenon carre dessus) ; logo TS et 
 plaque. Bras, biellette, vantail et plaques forment un parallelogramme : le vantail tourne exactement comme le bras
 (90 deg pour 175 deg au servomoteur, rapport des rayons 90 / 175). Camera recentree pour voir le vantail ouvert.
 Verifie dans l'apercu : ferme, mi-course, ouvert.
+
+71. SCENE 3D COMMUNE PERGOLA + PORTAIL (dec. 2026, demande de l'utilisateur : les deux variantes au choix)
+Quand le programme utilise la pergola ET le portail, une section "Maquettes" (index.html, avant la section Pergola)
+remplace leurs deux vues 3D par une seule scene (maquettes-3d.js) ; les legendes et le curseur "Pluie" restent dans
+les sections Pergola et Portail, dont seule la vue 3D est masquee (classe .vue3d-commune posee par un.js,
+rafraichirPanneauGrove). Avec un seul des deux kits, sa vue d'origine revient.
+Deux decors, au choix par les boutons "Table" / "Jardin" en bas a gauche de la vue (choix memorise, localStorage
+maquettes3dDecor) : "Table" (variante A) pose les deux kits cote a cote sur un plan de travail, le portail a 0,62 fois
+la taille de la pergola ; "Jardin" (variante B) met la pergola sur une pelouse et le portail, agrandi (1,1) et tourne
+d'un demi-tour, dans l'ouverture d'une haie : son boitier sert de pilier cote exterieur et le vantail s'ouvre vers le
+jardin ; allee de gravier, buissons et fleurs, ciel bleu. Boutons "Boitier opaque", poignee de hauteur (localStorage
+maquettes3dHauteur) et plein cadre comme les autres vues.
+Code : chaque kit se construit dans un groupe (pergola-3d.js et portail-3d.js : fabriquer, window.EB_kits) ; la creation
+d'une vue (renderer, camera, commandes, lumieres, cadrage, boucle) est commune (window.EB_vue3D.creerVue). Les vues
+seules ne se construisent ni ne s'animent quand la scene commune les remplace (reevaluer). Montage : la section
+"Maquettes" est rangee avec les extensions (montage.js : SECTIONS_EXTENSIONS). Exe : maquettes-3d.js ajoute a app.spec.
+Verifie dans l'apercu : les deux decors (lames ouvertes, pluie, portail ouvert), le bouton de decor, le retour a la vue
+du portail seul, aucune erreur. Pas verifie : un poste sans WebGL (les vues separees et leurs dessins de secours restent).
+Remarque : avec les deux kits sur leurs broches par defaut, capteur de pluie de la pergola et servomoteur du portail sont
+tous deux sur P0 ; le bandeau rouge du montage le signale et propose "Cabler automatiquement".

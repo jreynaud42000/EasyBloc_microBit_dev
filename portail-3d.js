@@ -13,27 +13,14 @@
     // Rayons primitifs : le secteur tourne de 90 deg quand le pignon tourne de 175 deg (rapport 90 / 175)
     const R_SECTEUR = 1.05, R_PIGNON = R_SECTEUR * OUVERTURE_VANTAIL / 175;
 
-    function construire(box) {
-        const THREE = window.THREE;
-        const W = () => Math.max(1, box.clientWidth), H = () => Math.max(1, box.clientHeight);
-        const R = new THREE.WebGLRenderer({ antialias: true });
-        R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(W(), H()); R.shadowMap.enabled = true;
-        R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping;
-        R.domElement.setAttribute('aria-hidden', 'true');
-        box.appendChild(R.domElement);
-        const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1e24);
-        const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.1, 100); cam.position.set(2.0, 7.6, 7.6);
-        const ctl = new THREE.OrbitControls(cam, R.domElement); ctl.target.set(1.1, 0.8, 0.3); ctl.enableDamping = true;
-        ctl.maxPolarAngle = 1.5; ctl.minDistance = 4; ctl.maxDistance = 16; ctl.enablePan = false; ctl.update();
-        scene.add(new THREE.HemisphereLight(0xe6eeff, 0x4a3c2c, 0.65));
-        const sun = new THREE.DirectionalLight(0xfff1d6, 1.0); sun.position.set(5, 9, 4); sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(sun);
-
+    // Maquette du portail construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
+    function fabriquer(THREE) {
+        const kit = new THREE.Group();
         let graine = 11;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
         function tex(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
         const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8 }, o));
-        const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || scene).add(o); return o; };
+        const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || kit).add(o); return o; };
         const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
         const boisTex = tex(256, 256, (g, w, h) => { g.fillStyle = '#e2bf8c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(160,110,60,.35)'; for (let i = 0; i < 26; i++) { g.beginPath(); const y = alea() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 3); g.stroke(); } });
         const bois = std({ map: boisTex, roughness: 0.75 });
@@ -44,9 +31,6 @@
         const acier = std({ color: 0xc8ccd2, metalness: 0.8, roughness: 0.3 });
         const blanc = std({ color: 0xf2f2f2, roughness: 0.5 });
 
-        // Sol
-        const sol = new THREE.Mesh(new THREE.CircleGeometry(6, 48), std({ color: 0x101216, roughness: 1 }));
-        sol.rotation.x = -Math.PI / 2; sol.position.y = -0.02; sol.receiveShadow = true; scene.add(sol);
 
         // Deux plaques en bois avec leur languette (cote vantail), entretoises en laiton
         const Y_BAS = 0.05, Y_HAUT = 0.6, EP = 0.06;
@@ -89,14 +73,14 @@
         add(B(0.62, 0.3, 0.3), bleu, PIGNON.x + 0.16, Y_HAUT - 0.17, PIGNON.z);
         add(B(0.82, 0.04, 0.3), bleu, PIGNON.x + 0.16, Y_HAUT - 0.03, PIGNON.z);
         add(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 10), blanc, PIGNON.x, yDessus, PIGNON.z);
-        const pignon = new THREE.Group(); pignon.position.set(PIGNON.x, Y_PIECES, PIGNON.z); scene.add(pignon);
+        const pignon = new THREE.Group(); pignon.position.set(PIGNON.x, Y_PIECES, PIGNON.z); kit.add(pignon);
         pignon.add(engrenage(profilDents(R_PIGNON - 0.05, 18, 0.09, 0, Math.PI * 2), boisMobile, 0.06));
         add(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 20), boisMobile, 0, 0.085, 0, pignon);   // moyeu
         add(B(0.36, 0.02, 0.05), blanc, 0, 0.12, 0, pignon); add(B(0.05, 0.02, 0.36), blanc, 0, 0.12, 0, pignon);   // palonnier
 
         // Secteur dente, une seule piece avec son bras (rotation 0 : bras vers +x). Dents a l'oppose du bras,
         // meme pas que le pignon ; l'arc couvre toute la course (contact de 125 a 215 deg dans le repere du secteur).
-        const secteur = new THREE.Group(); secteur.position.set(PIVOT.x, Y_PIECES, PIVOT.z); scene.add(secteur);
+        const secteur = new THREE.Group(); secteur.position.set(PIVOT.x, Y_PIECES, PIVOT.z); kit.add(secteur);
         const nDents = 15, demiArc = nDents * (2 * Math.PI / 18) * R_PIGNON / R_SECTEUR / 2;
         const ptsSect = profilDents(R_SECTEUR - 0.05, nDents, 0.09, A_PIGNON - Math.PI / 4 - demiArc, A_PIGNON - Math.PI / 4 + demiArc);
         ptsSect.push(new THREE.Vector2(0.15, -0.3), new THREE.Vector2(0.15, 0.3));   // bords droits vers le moyeu
@@ -125,13 +109,13 @@
             g.fillText('Technologie', 160, 52); g.fillText('Services', 160, 112);
         });
         const plaqueGrav = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({ map: grav, transparent: true, roughness: 0.8 }));
-        plaqueGrav.rotation.x = -Math.PI / 2; plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); scene.add(plaqueGrav);
+        plaqueGrav.rotation.x = -Math.PI / 2; plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); kit.add(plaqueGrav);
 
         // Charniere : axe vertical dans les languettes des deux plaques, tenon carre dessus
         add(new THREE.CylinderGeometry(0.07, 0.07, yDessus - Y_BAS + 0.12, 12), boisFonce, CHARNIERE.x, (Y_BAS + yDessus) / 2 + 0.06, CHARNIERE.z);
         add(B(0.16, 0.12, 0.16), boisFonce, CHARNIERE.x, yDessus + 0.1, CHARNIERE.z);
         // Vantail (porte a barreaux, panneau plein en bas, traverse arrondie), relie a l'axe par deux pattes
-        const vantail = new THREE.Group(); vantail.position.set(CHARNIERE.x, Y_BAS, CHARNIERE.z); scene.add(vantail);
+        const vantail = new THREE.Group(); vantail.position.set(CHARNIERE.x, Y_BAS, CHARNIERE.z); kit.add(vantail);
         const X0 = 0.5, LV = 1.75;
         const fv = new THREE.Shape();
         fv.moveTo(X0, 0); fv.lineTo(X0 + LV, 0); fv.lineTo(X0 + LV, 1.3); fv.quadraticCurveTo(X0 + LV / 2, 1.8, X0, 1.3); fv.closePath();
@@ -148,7 +132,7 @@
         add(B(0.24, 0.07, Math.abs(DECALE) + 0.04), boisFonce, LONG_BRAS, Y_BIEL - Y_BAS - 0.07, DECALE / 2, vantail);
         // Biellette : barre plate de longueur fixe (parallelogramme), bouts arrondis, vis a tete bleu clair
         const VEC_BIEL = CHARNIERE.clone().sub(PIVOT); const L_BIEL = VEC_BIEL.length();
-        const biellette = new THREE.Group(); scene.add(biellette);
+        const biellette = new THREE.Group(); kit.add(biellette);
         biellette.rotation.y = Math.atan2(-VEC_BIEL.z, VEC_BIEL.x);
         add(B(L_BIEL, 0.05, 0.2), boisMobile, 0, 0, 0, biellette);
         [-L_BIEL / 2, L_BIEL / 2].forEach(x => add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 16), boisMobile, x, 0, 0, biellette));
@@ -157,7 +141,7 @@
         add(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 6), acier, L_BIEL / 2, 0.05, 0, biellette);
         // Boitier rouge semi-transparent (variante B) avec la carte Grove et la micro:bit sur le dessus
         const rougeMat = std({ color: 0xa31f1f, roughness: 0.6, transparent: true, opacity: 0.28, depthWrite: false });
-        const boitier = new THREE.Group(); scene.add(boitier);
+        const boitier = new THREE.Group(); kit.add(boitier);
         add(B(3.2, 1.0, 3.2), rougeMat, -0.3, yDessus + 2.0, -0.1, boitier);
         add(B(0.08, 1.5, 3.2), rougeMat, -1.86, yDessus + 0.75, -0.1, boitier);
         add(B(3.2, 1.5, 0.08), rougeMat, -0.3, yDessus + 0.75, -1.66, boitier);
@@ -185,34 +169,30 @@
         }
         poser();
 
-        let actif = false, idAnim = 0;
-        function image() {
-            idAnim = 0;
-            if (!actif) return;
+        function etape() {
             // Vitesse d'un SG90 : environ 60 deg en 0,1 s ; ralentie ici pour que le mouvement se voie (~1 s pour 175 deg)
             const pas = reduit ? 999 : 3;
             angle += Math.max(-pas, Math.min(pas, angleCible - angle));
             poser();
-            ctl.update(); R.render(scene, cam);
-            idAnim = requestAnimationFrame(image);
-        }
-        function demarrer(oui) {
-            actif = !!oui && !document.hidden;
-            if (actif && !idAnim) idAnim = requestAnimationFrame(image);
         }
         function boitierOpaque(oui) {
             rougeMat.opacity = oui ? 1 : 0.28; rougeMat.transparent = !oui; rougeMat.depthWrite = !!oui; rougeMat.needsUpdate = true;
         }
-        // Vue etroite et haute (panneau reduit) : on elargit l'angle vertical pour garder toute la maquette en largeur.
-        const cadrer = () => { cam.aspect = W() / H(); const A0 = 1.4;
-            cam.fov = cam.aspect < A0 ? 2 * Math.atan(Math.tan(19 * Math.PI / 180) * A0 / cam.aspect) * 180 / Math.PI : 38;
-            cam.updateProjectionMatrix(); };
-        cadrer();
-        new ResizeObserver(() => { if (!box.clientWidth) return; R.setSize(W(), H()); cadrer(); }).observe(box);
-        return { demarrer, boitierOpaque, angle: () => angle };
+        return { groupe: kit, etape, boitierOpaque, angle: () => angle };
     }
 
-    function boutonBoitier(box) {
+    function construire(box) {
+        const v = window.EB_vue3D.creerVue(box, { cam: [2.0, 7.6, 7.6], cible: [1.1, 0.8, 0.3], dmin: 4, dmax: 16, hemi: 0.65, soleil: [5, 9, 4, 1.0] });
+        const THREE = v.THREE;
+        const sol = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 1 }));
+        sol.rotation.x = -Math.PI / 2; sol.position.y = -0.02; sol.receiveShadow = true; v.scene.add(sol);
+        const k = fabriquer(THREE); v.scene.add(k.groupe);
+        v.surImage(k.etape);
+        return { demarrer: v.demarrer, boitierOpaque: k.boitierOpaque, angle: k.angle };
+    }
+
+    // Bouton « Boitier opaque » / « Voir le mecanisme » ; appliquer(opaque) agit sur la maquette de la vue.
+    function boutonBoitier(box, appliquer) {
         const tr = t => (window.tr ? window.tr(t) : t);
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'vue3d-bouton vue3d-second';
@@ -222,7 +202,7 @@
             b.textContent = tr(opaque ? 'Voir le mécanisme' : 'Boîtier opaque');
             b.title = t; b.setAttribute('aria-pressed', opaque ? 'true' : 'false');
         };
-        b.addEventListener('click', () => { opaque = !opaque; if (api) api.boitierOpaque(opaque); etiqueter(); });
+        b.addEventListener('click', () => { opaque = !opaque; appliquer(opaque); etiqueter(); });
         etiqueter();
         box.appendChild(b);
     }
@@ -232,28 +212,36 @@
         if (!box) return;
         if (!window.THREE || !window.THREE.OrbitControls || !window.EB_vue3D || !window.EB_vue3D.webglDisponible() || !window.IntersectionObserver) { echec = true; return; }
         let visible = false;
-        const obs = new IntersectionObserver(entrees => {
-            visible = entrees.some(e => e.isIntersecting);
+        const section = box.closest('.grove-bloc');
+        const remplacee = () => !!(section && section.classList.contains('vue3d-commune'));
+        const evaluer = () => {
+            if (remplacee()) { if (api) api.demarrer(false); return; }
             if (visible && !api && !echec) {
                 try {
                     api = construire(box);
                     box.hidden = false;
                     const aide = document.getElementById('grove-portail-3d-aide'); if (aide) aide.hidden = false;
-                    boutonBoitier(box);
+                    boutonBoitier(box, o => api.boitierOpaque(o));
                     window.portail3D.agrandir = window.EB_vue3D.preparerAgrandissement(box, {
                         poignee: document.getElementById('grove-portail-3d-poignee'), cle: 'portail3dHauteur' });
                 } catch (e) { echec = true; console.warn('Vue 3D du portail indisponible :', e); box.hidden = true; return; }
             }
             if (api) api.demarrer(visible);
-        });
-        obs.observe(box.closest('.grove-bloc') || box);
-        document.addEventListener('visibilitychange', () => { if (api) api.demarrer(visible); });
+        };
+        const obs = new IntersectionObserver(entrees => { visible = entrees.some(e => e.isIntersecting); evaluer(); });
+        obs.observe(section || box);
+        document.addEventListener('visibilitychange', evaluer);
+        window.portail3D.reevaluer = evaluer;
     }
 
     window.portail3D = {
         maj(angle) { angleCible = Math.max(0, Math.min(180, Number(angle) || 0)); },
         actif: () => !!api,
         angleAffiche: () => (api ? api.angle() : 0),
+        reevaluer() {},
     };
+    window.EB_kits = window.EB_kits || {};
+    window.EB_kits.portail = fabriquer;
+    window.EB_kits.boutonBoitier = boutonBoitier;
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preparer); else preparer();
 })();

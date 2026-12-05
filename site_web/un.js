@@ -12131,6 +12131,14 @@ try {
         }
         const panneau = document.getElementById('grove-panneau');
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
+        // Pergola ET portail : une seule scene 3D (section « Maquettes », maquettes-3d.js) remplace leurs deux vues ;
+        // leurs legendes et le curseur Pluie restent dans leurs sections.
+        const commune = types.some(t => /^pergola_/.test(t)) && types.some(t => /^portail_/.test(t))
+            && !!(window.maquettes3D && window.maquettes3D.disponible());
+        const secMaquettes = document.getElementById('grove-sec-maquettes');
+        if (secMaquettes) secMaquettes.classList.toggle('replie', !commune);
+        ['grove-sec-pergola', 'grove-sec-portail'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
+        [window.maquettes3D, window.pergola3D, window.portail3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
 
         // Montrer ou masquer ces sections change la hauteur de la colonne de
         // droite, donc celle du canevas. Sans cet avertissement, Blockly garde

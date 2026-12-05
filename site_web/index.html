@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1667,6 +1667,16 @@
     .grove-bloc.vue3d-agrandie .vue3d-poignee { display: none; }
     .grove-bloc.vue3d-agrandie .grove-titre { font-size: 16px; }
     .portail-legende { font-size: 13px; line-height: 1.5; }
+    /* Scene commune (maquettes-3d.js) : choix du decor en bas a gauche ; elle remplace les vues des sections Pergola et Portail */
+    .vue3d-decor { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; border: 1px solid rgba(255,255,255,.25);
+        border-radius: 6px; overflow: hidden; }
+    .vue3d-decor button { height: 32px; padding: 0 12px; border: 0; background: rgba(20,22,27,.75); color: #f1f1f1; font-size: 12px; cursor: pointer; }
+    .vue3d-decor button + button { border-left: 1px solid rgba(255,255,255,.25); }
+    .vue3d-decor button:hover { background: rgba(40,44,52,.95); }
+    .vue3d-decor button[aria-pressed="true"] { background: #f1f1f1; color: #1b1e24; font-weight: 600; }
+    .vue3d-decor button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .grove-bloc.vue3d-commune .vue3d, .grove-bloc.vue3d-commune .vue3d-poignee, .grove-bloc.vue3d-commune .vue3d-aide,
+    .grove-bloc.vue3d-commune #grove-pergola-visuel { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2642,6 +2652,16 @@
           </div>
         </div>
 
+        <!-- Scene commune des kits Technologie Services (dec. 2026) : maquettes-3d.js ; montree par un.js quand le programme
+             utilise la pergola ET le portail. Elle remplace leurs vues 3D ; legendes et curseur Pluie restent dans leurs sections. -->
+        <div class="grove-bloc replie" id="grove-sec-maquettes">
+          <span class="grove-titre">Maquettes</span>
+          <div id="grove-maquettes-3d" class="vue3d" hidden role="img" aria-label="Vue 3D commune : la pergola et le portail dans la même scène"></div>
+          <div id="grove-maquettes-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-maquettes-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+        </div>
+
         <!-- Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola (action « pergola » de la file) et simu_pergolaEau (curseur) -->
         <div class="grove-bloc" id="grove-sec-pergola">
           <span class="grove-titre">Pergola</span>
@@ -3060,6 +3080,7 @@
   <script src="lib/three/OrbitControls.js"></script>
   <script src="pergola-3d.js"></script>
   <script src="portail-3d.js"></script>
+  <script src="maquettes-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
