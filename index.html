@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-pergola):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1631,6 +1631,18 @@
     .accessbit-pivot { fill: #9aa0a6; }
     #grove-accessbit-bras { transition: transform 1s ease-in-out; }
     @media (prefers-reduced-motion: reduce) { .lampbit-ampoule, .lampbit-halo, #grove-accessbit-bras { transition: none; } }
+    /* Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola */
+    .pergola-mur { fill: #d9c49c; stroke: #9c8357; stroke-width: 1; }
+    .pergola-bois { fill: #a8743f; }
+    .pergola-lame { fill: #c58f52; stroke: #7a5228; stroke-width: .8; transform-box: fill-box; transform-origin: center;
+                    transition: transform .6s ease-in-out; }
+    .pergola-led { transition: fill .15s; }
+    .pergola-sol { stroke: #8a8a8a; stroke-width: 2; }
+    .pergola-capteur { fill: #1f5fbf; }
+    .pergola-piste { stroke: #e3e3e3; stroke-width: .8; }
+    #grove-pergola-gouttes line { stroke: #4f9fe0; stroke-width: 1.6; stroke-linecap: round; }
+    #grove-sec-pergola input[type=range] { width: 100%; }
+    @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
     .relais-marque { fill: #cfe0ff; font-size: 8px; font-family: sans-serif; }
@@ -2605,6 +2617,29 @@
           </div>
         </div>
 
+        <!-- Kit pergola Technologie Services (dec. 2026) : un.js, dessinerPergola (action « pergola » de la file) et simu_pergolaEau (curseur) -->
+        <div class="grove-bloc" id="grove-sec-pergola">
+          <span class="grove-titre">Pergola</span>
+          <div class="stopbit-module">
+            <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">
+              <g id="grove-pergola-gouttes" style="opacity:0"><line x1="44" y1="4" x2="42" y2="10"/><line x1="70" y1="9" x2="68" y2="15"/><line x1="96" y1="3" x2="94" y2="9"/><line x1="122" y1="8" x2="120" y2="14"/><line x1="140" y1="2" x2="138" y2="8"/><line x1="58" y1="40" x2="56" y2="46"/><line x1="110" y1="44" x2="108" y2="50"/><line x1="136" y1="56" x2="134" y2="62"/><line x1="84" y1="62" x2="82" y2="68"/></g>
+              <rect class="pergola-mur" x="4" y="12" width="18" height="92"/>
+              <rect class="pergola-bois" x="22" y="27" width="134" height="5"/>
+              <rect class="pergola-bois" x="149" y="27" width="7" height="77"/>
+              <rect class="pergola-lame" x="36" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="64" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="92" y="22" width="27" height="4" rx="1"/><rect class="pergola-lame" x="120" y="22" width="27" height="4" rx="1"/>
+              <circle class="pergola-led" cx="27" cy="36" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="43" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="50" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="57" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="64" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="71" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="78" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="85" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="92" r="2.6" fill="#3b3b3b"/><circle class="pergola-led" cx="27" cy="99" r="2.6" fill="#3b3b3b"/>
+              <rect class="pergola-capteur" x="112" y="90" width="18" height="12" rx="1"/>
+              <path class="pergola-piste" d="M115 92v8M118 92v8M121 92v8M124 92v8M127 92v8"/>
+              <line class="pergola-sol" x1="2" y1="104" x2="168" y2="104"/>
+            </svg>
+            <div class="stopbit-legende">
+              <div id="grove-pergola-etat" aria-live="polite">Lames (P2) : fermées</div>
+              <label for="grove-pergola-pluie"><span>Pluie</span> (<span id="grove-pergola-capteur">P0</span>) : <b id="grove-pergola-pluie-val">0</b></label>
+            </div>
+          </div>
+          <input type="range" id="grove-pergola-pluie" min="0" max="1023" value="0" aria-label="Niveau d'eau du capteur de pluie de la pergola (0 à 1023)">
+        </div>
+
         <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
         <div class="grove-bloc" id="grove-sec-stopbit">
           <span class="grove-titre">Feu STOP:bit</span>
@@ -3514,6 +3549,12 @@
         for _ in range(max(1, min(10, int(nombre)))):
             window.simu_jouerNote(1025, int(duree))
             sleep(int(duree))
+    # Kit pergola Technologie Services (dec. 2026) : lames, 10 LED et capteur de pluie dessines (un.js : simu_pergola*)
+    def _pergola_lames(angle): window.simu_pergola('lames', max(0, min(180, int(angle))), 0)
+    def _pergola_eclairage(couleur): window.simu_pergola('tout', int(couleur) & 0xFFFFFF, 0)
+    def _pergola_led(numero, couleur): window.simu_pergola('led', int(numero), int(couleur) & 0xFFFFFF)
+    def _pergola_eteindre(): window.simu_pergola('tout', 0, 0)
+    def _pergola_eau(): return int(window.simu_pergolaEau())
     # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
     # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
     # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
@@ -3968,6 +4009,8 @@
             '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,
             '_iot_abonner': _iot_abonner, '_iot_publier': _iot_publier, '_iot_message': _iot_message,
             '_accessbit_barriere': _accessbit_barriere, '_accessbit_bip': _accessbit_bip,
+            '_pergola_lames': _pergola_lames, '_pergola_eclairage': _pergola_eclairage, '_pergola_led': _pergola_led,
+            '_pergola_eteindre': _pergola_eteindre, '_pergola_eau': _pergola_eau,
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,
             '_BarreLED': _BarreLEDMock, '_grove_barre': _grove_barre,

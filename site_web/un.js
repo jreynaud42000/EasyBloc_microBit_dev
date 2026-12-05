@@ -3093,6 +3093,159 @@ try {
         return '_accessbit_bip(' + block.getFieldValue('DUREE') + ', ' + nombre + ')\n';
     };
 
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT PERGOLA MICRO:BIT (dec. 2026, ref. 277922 / 277925)
+    // ======================================================================
+    // Pergola en bois a 4 lames orientables (servomoteur SG90), ruban de 10 LED (WS2812, sur le mur de la maison) et
+    // capteur d'eau (pistes, sortie analogique), sur une carte d'extension a prises Grove. Brochage par defaut, choisi
+    // avec l'utilisateur : servomoteur P2 et ruban P1 comme le programme MakeCode du kit (la notice, elle, branche le
+    // servo sur P0), capteur de pluie P0 (broche non indiquee dans la notice). Lames : fermees a 0 deg, ouvertes a 85 deg
+    // (valeurs du programme du kit). Le mode « RGB » de neopixel dans MakeCode est l'ordre GRB habituel : le module
+    // neopixel de MicroPython convient tel quel. Un bloc « cabler », facultatif, change les broches.
+    // Le simulateur remplace les fonctions du pilote (index.html, _pergola_*) et dessine la pergola (dessinerPergola).
+    const COULEUR_PERGOLA = '#C2410C';
+    const CABLAGE_PERGOLA_DEFAUT = ['pin2', 'pin1', 'pin0'];   // servomoteur, ruban de LED, capteur de pluie
+    const SEUIL_PLUIE_PERGOLA = 300;                            // « il pleut » : niveau d'eau au-dessus de ce seuil
+    /** Broches du kit pergola : bloc « Pergola : câbler » s'il est pose (et actif), sinon brochage par defaut. */
+    function cablagePergola() {
+        const bloc = window.workspace && window.workspace.getAllBlocks(false)
+            .find(b => b.type === 'pergola_cablage' && b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled()));
+        return bloc ? ['SERVO', 'LED', 'PLUIE'].map(c => bloc.getFieldValue(c)) : CABLAGE_PERGOLA_DEFAUT.slice();
+    }
+    window.cablagePergola = cablagePergola;
+    window.simu_pergolaBroche = i => String(cablagePergola()[Number(i)] || 'pin0').replace('pin', '');
+    function pilotePergola() {
+        importerMicrobit();
+        importerModule('neopixel');
+        const [servo, led, pluie] = cablagePergola();
+        matriceKitronik([servo, led, pluie]);
+        pilote('pergola', [
+            '# Kit pergola Technologie Services : servomoteur ' + servo.replace('pin', 'P') + ', ruban de 10 LED ' +
+                led.replace('pin', 'P') + ', capteur de pluie ' + pluie.replace('pin', 'P'),
+            '_pergola_ruban = neopixel.NeoPixel(' + led + ', 10)',
+            '',
+            'def _pergola_lames(angle):',
+            '    angle = max(0, min(180, int(angle)))',
+            '    ' + servo + '.set_analog_period(20)',
+            '    ' + servo + '.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+            '',
+            'def _pergola_rvb(couleur):',
+            '    return ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
+            '',
+            'def _pergola_eclairage(couleur):',
+            '    _pergola_ruban.fill(_pergola_rvb(couleur))',
+            '    _pergola_ruban.show()',
+            '',
+            'def _pergola_led(numero, couleur):',
+            '    n = int(numero) - 1',
+            '    if 0 <= n < 10:',
+            '        _pergola_ruban[n] = _pergola_rvb(couleur)',
+            '        _pergola_ruban.show()',
+            '',
+            'def _pergola_eteindre():',
+            '    _pergola_ruban.clear()',
+            '',
+            'def _pergola_eau():',
+            '    return ' + pluie + '.read_analog()',
+        ]);
+    }
+    Blockly.Blocks['pergola_lames'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola :")
+            .appendField(new Blockly.FieldDropdown([["ouvrir", "85"], ["fermer", "0"]]), "POSITION")
+            .appendField("les lames");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Ouvre (85°) ou ferme (0°) les lames de la pergola, actionnées par le servomoteur (P2).");
+    }};
+    P.forBlock['pergola_lames'] = function(block) {
+        pilotePergola();
+        return '_pergola_lames(' + block.getFieldValue('POSITION') + ')\n';
+    };
+    Blockly.Blocks['pergola_angle'] = { init: function() {
+        this.appendValueInput("ANGLE").setCheck("Number").appendField("Pergola : orienter les lames à");
+        this.appendDummyInput().appendField("°");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Incline les lames de 0° (fermées) à 85° (ouvertes) ; le servomoteur accepte 0 à 180°.");
+    }};
+    P.forBlock['pergola_angle'] = function(block) {
+        pilotePergola();
+        return '_pergola_lames(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + ')\n';
+    };
+    Blockly.Blocks['pergola_eclairage'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : éclairage en").appendField(menuCouleur(), "COULEUR");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Allume les 10 LED du ruban (P1) dans la couleur choisie.");
+    }};
+    P.forBlock['pergola_eclairage'] = function(block) {
+        pilotePergola();
+        return '_pergola_eclairage(' + block.getFieldValue('COULEUR') + ')\n';
+    };
+    Blockly.Blocks['pergola_led'] = { init: function() {
+        this.appendValueInput("NUMERO").setCheck("Number").appendField("Pergola : LED n°");
+        this.appendDummyInput().appendField("en").appendField(menuCouleur(), "COULEUR");
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Allume une seule LED du ruban, numérotée de 1 à 10 ; les autres gardent leur couleur.");
+    }};
+    P.forBlock['pergola_led'] = function(block) {
+        pilotePergola();
+        return '_pergola_led(' + (P.valueToCode(block, 'NUMERO', P.ORDER_NONE) || '1') + ', ' + block.getFieldValue('COULEUR') + ')\n';
+    };
+    Blockly.Blocks['pergola_eteindre'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : éteindre l'éclairage");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Éteint les 10 LED du ruban.");
+    }};
+    P.forBlock['pergola_eteindre'] = function() {
+        pilotePergola();
+        return '_pergola_eteindre()\n';
+    };
+    Blockly.Blocks['pergola_pluie'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : il pleut");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Vrai quand le capteur de pluie (P0) est mouillé : niveau d'eau au-dessus de " + SEUIL_PLUIE_PERGOLA + ".");
+    }};
+    P.forBlock['pergola_pluie'] = function() {
+        pilotePergola();
+        return ['_pergola_eau() > ' + SEUIL_PLUIE_PERGOLA, P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['pergola_eau'] = { init: function() {
+        this.appendDummyInput().appendField("Pergola : niveau d'eau");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Mesure du capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).");
+    }};
+    P.forBlock['pergola_eau'] = function() {
+        pilotePergola();
+        return ['_pergola_eau()', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['pergola_cablage'] = { init: function() {
+        const menu = (liste, defaut) => { const m = new Blockly.FieldDropdown(liste); m.setValue(defaut); return m; };
+        this.appendDummyInput().appendField("Pergola : câbler").appendField("servomoteur sur").appendField(menu(BROCHES_KITRONIK, 'pin2'), 'SERVO')
+            .appendField(" LED sur").appendField(menu(BROCHES_KITRONIK, 'pin1'), 'LED')
+            .appendField(" capteur de pluie sur").appendField(menu(BROCHES_ANALOGIQUES_KITRONIK, 'pin0'), 'PLUIE');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PERGOLA);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
+            "Le capteur a besoin d'une entrée analogique (P0, P1, P2, P3, P4 ou P10).");
+    }};
+    P.forBlock['pergola_cablage'] = function(block) {
+        const p = c => 'P' + block.getFieldValue(c).slice(3);
+        return 'pass  # Pergola : servomoteur ' + p('SERVO') + ', LED ' + p('LED') + ', capteur de pluie ' + p('PLUIE') + '\n';
+    };
+
     // --- Ecran OLED 0,96" 128x64 (Grove OLED Display 0.96", SSD1315 / SSD1306, I2C 0x3C) ---
     //
     // Mode texte, sans memoire d'image (la carte V1 n'a que 16 Ko) : chaque caractere est
@@ -4840,6 +4993,8 @@ try {
         'Listes': '#88009B',
         'Graphique': '#8E1B3A',   // bordeaux, variante A choisie par l'utilisateur (nov. 2026)
         'Kitronik': '#6B7280',
+        'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
+        'Pergola': '#C2410C',
         'STOP:bit': '#6B7280',
         'LAMP:bit': '#6B7280',
         'IoT:bit': '#5C5C1E',       // tiroir de Cartes d'extension : meme olive (variante A choisie par l'utilisateur)
@@ -4875,7 +5030,7 @@ try {
     // a la suite, dans leur ordre d'origine. « Communication » est renommee « Radio ». « Graphique » n'existe pas encore.
     // Graphique puis IA en dernier, apres Listes ; Logique juste apres Boucles ; Radio entre Actionneurs (Audio) et
     // Servos (demandes de l'utilisateur, nov. 2026).
-    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik',
+    const ORDRE_CATEGORIES = ['Boucles', 'Logique', 'Temps', 'Matrice LED', 'Entrées/Sorties', 'Capteurs', 'Actionneurs (Audio)', 'Radio', 'Servos', 'Cartes d\'extension', 'Grove', 'Kitronik', 'Technologie Services',
                               'Variables', 'Maths', 'Texte', 'Fonctions', 'Listes', 'Graphique', 'IA'];
     const CATEGORIE_LISTES = {
         "kind": "category", "name": "Listes", "colour": "260",
@@ -5389,6 +5544,30 @@ try {
             ]
           },
           {
+            // Kits Technologie Services (dec. 2026) : une categorie « Technologie Services », un tiroir par kit (Pergola).
+            // Absente tant qu'aucun kit n'est ajoute (Fichier > Extensions), comme « Kitronik » (construireToolbox).
+            "kind": "category", "name": "Technologie Services", "colour": "#C2410C",
+            "contents": [
+            {
+              "kind": "category", "name": "Pergola", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Lames orientables (servomoteur P2)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_lames" },
+                { "kind": "block", "type": "pergola_angle", "inputs": { "ANGLE": { "shadow": { "type": "math_number", "fields": { "NUM": "45" } } } } },
+                { "kind": "label", "text": "Éclairage (ruban de 10 LED sur P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_eclairage" },
+                { "kind": "block", "type": "pergola_led", "inputs": { "NUMERO": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
+                { "kind": "block", "type": "pergola_eteindre" },
+                { "kind": "label", "text": "Capteur de pluie (P0)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_pluie" },
+                { "kind": "block", "type": "pergola_eau" },
+                { "kind": "label", "text": "Câblage (si les fils ne suivent pas ce brochage)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "pergola_cablage" }
+              ]
+            }
+            ]
+          },
+          {
             // 37 blocs dans un seul tiroir demandaient plus de deux ecrans de
             // defilement : les derniers etaient introuvables en pratique. Un
             // sous-menu par module, chacun tenant d'un coup d'oeil.
@@ -5789,6 +5968,7 @@ try {
         { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false },
         { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false },
         { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false },
+        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
@@ -8323,6 +8503,18 @@ try {
             "Le bloc attend 1 seconde, le temps du mouvement, puis cesse de tenir le servo.",
         accessbit_bip: "Fait sonner le buzzer de l'ACCESS:bit (P1, 1025 Hz) de 1 à 10 fois : bip court (0,2 s) ou long (0,8 s), " +
             "avec un silence de même durée après chaque bip.",
+        pergola_lames: "Ouvre (85°) ou ferme (0°) les 4 lames de la pergola, entraînées par le servomoteur (P2). " +
+            "Ce sont les angles du programme fourni avec le kit.",
+        pergola_angle: "Incline les lames à l'angle voulu : 0° les ferme, 85° les ouvre, entre les deux elles laissent passer " +
+            "une partie du soleil. Le servomoteur accepte 0 à 180°.",
+        pergola_eclairage: "Allume les 10 LED du ruban fixé sur le mur de la maison (P1), toutes dans la même couleur.",
+        pergola_led: "Allume une seule LED du ruban, numérotée de 1 (première) à 10 ; les autres gardent leur couleur.",
+        pergola_eteindre: "Éteint les 10 LED du ruban de la pergola.",
+        pergola_pluie: "Vrai quand le capteur de pluie (P0) est mouillé (niveau d'eau au-dessus de 300). Dans le simulateur, " +
+            "le curseur « Pluie » de la section Pergola règle le niveau d'eau.",
+        pergola_eau: "Niveau d'eau mesuré par le capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).",
+        pergola_cablage: "Change les broches du kit pergola quand les fils ne suivent pas le brochage par défaut (servomoteur " +
+            "P2, LED P1, capteur de pluie P0). La notice du kit branche par exemple le servomoteur sur P0.",
         grove_relais: "Commande le relais Grove : fermé, l'appareil branché sur le relais (lampe, moteur, pompe…) fonctionne ; " +
             "ouvert, il s'arrête. Le relais permet de commander un circuit séparé de la carte. Dans le simulateur, le " +
             "contact dessiné se ferme ou s'ouvre.",
@@ -8727,6 +8919,15 @@ try {
         [exStart(exB('accessbit_barriere', { POSITION: '90' })),
          exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('accessbit_bip', { DUREE: '200' }, { NOMBRE: exN(2) }), exB('accessbit_barriere', { POSITION: '0' }), exWait(3),
                    exB('accessbit_bip', { DUREE: '800' }, { NOMBRE: exN(1) }), exB('accessbit_barriere', { POSITION: '90' }))]);
+    exemple(['pergola_lames', 'pergola_eclairage'], 'Le programme du kit pergola',
+        "Bouton A : les lames s'ouvrent et l'éclairage passe au rouge. Bouton B : les lames se ferment et l'éclairage passe au vert.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('pergola_lames', { POSITION: '85' }), exB('pergola_eclairage', { COULEUR: '0xFF0000' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('pergola_lames', { POSITION: '0' }), exB('pergola_eclairage', { COULEUR: '0x00FF00' }))]);
+    exemple(['pergola_pluie', 'pergola_eau', 'pergola_angle'], 'Pergola automatique',
+        "Les lames se ferment quand il pleut et s'ouvrent quand il fait sec.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('pergola_pluie')),
+                DO0: exDans(exB('pergola_lames', { POSITION: '0' })), ELSE: exDans(exB('pergola_lames', { POSITION: '85' })) }),
+                { extraState: { hasElse: true } }))]);
     exemple(['stopbit_cablage', 'lampbit_cablage', 'accessbit_cablage'], 'Trois cartes Kitronik sur la Motor:bit',
         "Câblage par fils sur la Motor:bit, moteurs libres : barrière P13, buzzer P14, lampe P15, capteur de lumière P3, " +
         "feu sur P4, P6, P7 (la matrice de LED s'éteint). Bouton A : le feu passe au vert, la barrière se lève 3 secondes, " +
@@ -11648,6 +11849,42 @@ try {
     window.simu_iotRecevoir = function() { const m = messageIotEnAttente; messageIotEnAttente = ''; return m; };
     window.iotTest = { etat: () => etatIot };
 
+    // ---- Kit pergola Technologie Services (dec. 2026) : lames inclinees, 10 LED, curseur « Pluie » ----
+    let anglePergola = 0;
+    let ledsPergola = new Array(10).fill(0);
+    function dessinerPergola() {
+        const svg = document.getElementById('grove-pergola-visuel');
+        if (!svg) return;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        svg.querySelectorAll('.pergola-lame').forEach(l => { l.style.transform = 'rotate(' + (-anglePergola) + 'deg)'; });
+        svg.querySelectorAll('.pergola-led').forEach((c, i) => {
+            const v = ledsPergola[i] || 0, hex = '#' + v.toString(16).padStart(6, '0');
+            c.setAttribute('fill', v ? hex : '#3b3b3b');
+            c.style.filter = v ? 'drop-shadow(0 0 2.5px ' + hex + ')' : '';
+        });
+        const servo = window.simu_pergolaBroche(0), led = window.simu_pergolaBroche(1);
+        const capteur = document.getElementById('grove-pergola-capteur');
+        if (capteur) capteur.textContent = 'P' + window.simu_pergolaBroche(2);
+        const lames = anglePergola <= 5 ? tr('fermées') : (anglePergola >= 80 && anglePergola <= 95) ? tr('ouvertes') : tr('inclinées à') + ' ' + anglePergola + '°';
+        const allumees = ledsPergola.filter(v => v).length;
+        const zone = document.getElementById('grove-pergola-etat');
+        if (zone) zone.innerHTML = '<div><b>' + tr('Lames') + '</b> (P' + servo + ') : ' + lames + '</div>' +
+            '<div><b>' + tr('Éclairage') + '</b> (P' + led + ') : ' + (allumees ? allumees + ' LED ' + tr('allumée(s)') : tr('éteint')) + '</div>';
+    }
+    const curseurPergola = document.getElementById('grove-pergola-pluie');
+    function afficherPluiePergola() {
+        const v = document.getElementById('grove-pergola-pluie-val');
+        if (v && curseurPergola) v.textContent = curseurPergola.value;
+        const gouttes = document.getElementById('grove-pergola-gouttes');
+        if (gouttes && curseurPergola) gouttes.style.opacity = String(Math.min(1, Number(curseurPergola.value) / 600));
+    }
+    if (curseurPergola) { curseurPergola.addEventListener('input', afficherPluiePergola); afficherPluiePergola(); }
+    window.simu_pergolaEau = () => (curseurPergola ? Number(curseurPergola.value) : 0);
+    window.simu_pergola = function(action, a, b) {
+        window.simuQueue.push({ type: 'pergola', action: String(action), a: Number(a), b: Number(b) });
+    };
+    window.pergolaTest = { etat: () => ({ angle: anglePergola, leds: ledsPergola.slice() }) };
+
     window.simu_accessbit = function(angle) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle) }); };
 
     function dessinerLeds() {
@@ -11695,6 +11932,7 @@ try {
         ['grove-sec-stopbit',  /^stopbit_/],
         ['grove-sec-lampbit',  /^lampbit_/],
         ['grove-sec-accessbit', /^accessbit_/],
+        ['grove-sec-pergola',  /^pergola_/],
         ['grove-sec-iotbit',   /^iotbit_/],
         ['grove-sec-oled',     /^grove_oled_/],
         ['grove-sec-gestes',   /^grove_gestes_/],
@@ -11718,6 +11956,7 @@ try {
     function rafraichirPanneauGrove() {
         // Legendes des cartes Kitronik : broches du bloc « cabler », a jour des qu'il change (sans attendre la simulation).
         dessinerStopbit();
+        dessinerPergola();
         dessinerLampbit();
         const types = window.workspace.getAllBlocks(false).map(b => b.type);
         let auMoinsUne = false;
@@ -11964,6 +12203,9 @@ try {
         dessinerLeds();
         angleAccessbit = 90;
         dessinerAccessbit();
+        anglePergola = 0;
+        ledsPergola = new Array(10).fill(0);
+        dessinerPergola();
         etatIot = null;
         dessinerIot();
         etatServos = {};
@@ -12392,6 +12634,13 @@ try {
         else if (action.type === 'accessbit') {
             angleAccessbit = action.angle;
             dessinerAccessbit();
+            window.simu_playQueue();
+        }
+        else if (action.type === 'pergola') {
+            if (action.action === 'lames') anglePergola = Math.max(0, Math.min(180, Math.round(action.a)));
+            else if (action.action === 'tout') ledsPergola = ledsPergola.map(() => action.a);
+            else if (action.action === 'led' && action.a >= 1 && action.a <= 10) ledsPergola[Math.floor(action.a) - 1] = action.b;
+            dessinerPergola();
             window.simu_playQueue();
         }
         else if (action.type === 'led') {

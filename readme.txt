@@ -2041,3 +2041,28 @@ ping, web, sans_conflit, carte_associee, page_sauf) et sur ce qui s'est vraiment
 "eb-reseau-change") ; depart_reseau, solution_reseau, ouvrir_reseau comme dans Galaxia. Verifie dans l'apercu : plan
 de depart jamais valide, solution valide (ou valide apres l'action demandee), R3.5 avec deux cartes, R4.3 corrige a la
 main dans l'interface. Consignes en francais seulement.
+
+69. EXTENSION "PERGOLA" : KIT PERGOLA MICRO:BIT TECHNOLOGIE SERVICES (dec. 2026, maquette validee par l'utilisateur)
+Kit TS ref. 277922 / 277925 (notice et programme MakeCode du site Technologie Services) : pergola en bois a 4 lames
+orientables (servomoteur SG90), ruban de 10 LED (WS2812) sur le mur de la maison, capteur d'eau (module a pistes),
+carte d'extension a prises Grove.
+Brochage par defaut, valide par l'utilisateur : servomoteur P2 et ruban P1 comme le programme du kit (la notice
+branche le servo sur P0), capteur de pluie P0 (broche non indiquee). Lames fermees a 0 deg, ouvertes a 85 deg (angles
+du programme du kit). Le mode "RGB" de neopixel dans MakeCode est l'ordre GRB habituel : module neopixel tel quel.
+Colonne : categorie "Technologie Services" (orange brique #C2410C), tiroir "Pergola", absente tant que l'extension
+"Pergola" n'est pas ajoutee (Fichier > Extensions), comme "Kitronik". Blocs (un.js) : ouvrir / fermer les lames,
+orienter les lames a ... deg, eclairage en (couleur), LED n deg 1 a 10 en (couleur), eteindre l'eclairage, il pleut
+(niveau d'eau > 300), niveau d'eau (0 a 1023), "Pergola : cabler" (facultatif, change les trois broches ; broche de la
+matrice de LED -> display.off() comme pour Kitronik). Pilote MicroPython "pergola" (_pergola_lames, _pergola_eclairage,
+_pergola_led, _pergola_eteindre, _pergola_eau). Fiches d'aide et deux exemples (programme du kit, pergola automatique).
+Simulateur : section "Pergola" de "Peripheriques" (index.html) : mur, poutre, 4 lames qui pivotent selon l'angle,
+10 LED colorees, capteur bleu, pluie dessinee et curseur "Pluie" (0 a 1023) ; substituts Brython _pergola_* et file
+d'actions "pergola" (un.js : dessinerPergola, simu_pergola, simu_pergolaEau). Montage (montage.js) : servomoteur,
+ruban RGB de 10 LED et capteur de pluie branches sur les broches du kit ; ils ne s'animent pas pendant la simulation
+(la section "Pergola" de "Peripheriques", si).
+Exercices (exercices.json, niveau "ts1" "Technologie Services — Pergola", extension "Pergola", independant) :
+P1 Ouvrir la pergola, P2 A ouvre, B ferme (le programme du kit), P3 Trois LED de couleur, P4 Fermer quand il pleut,
+P5 La pergola automatique. Textes traduits en anglais (langue-en.js).
+Verifie dans l'apercu : categorie et extension, code genere, programme du kit (bouton A : lames a 85 deg, 10 LED
+rouges), P5 avec le curseur Pluie (lames fermees, eclairage bleu), les 5 solutions validees, un espace vide refuse.
+Pas verifie : le vrai kit (sens du servomoteur, seuil du capteur d'eau), l'import d'un .py contenant le pilote pergola.

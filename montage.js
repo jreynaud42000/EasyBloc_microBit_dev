@@ -71,7 +71,7 @@ const MODULES = [
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
-const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|(stopbit|lampbit|accessbit)_cablage$)/;
+const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
@@ -333,6 +333,21 @@ function lireMontage() {
         // LED de la BitMaker (blocs bitmaker_led...) : soudees sur la carte, pas de module ni de cable (comme un ruban sur P13).
         if (/^bitmaker_led/.test(b.type)) {
             if (bitmaker) ajouter('ruban-carte', { nom: 'LED RGB', etiquette: 'LED de la carte (P13)', fils: [], surCarte: true, note: '' });
+            continue;
+        }
+        // Kit pergola Technologie Services (dec. 2026) : servomoteur des lames, ruban de 10 LED et capteur de pluie, sur
+        // les broches du kit (un.js : window.cablagePergola), branches comme des modules ordinaires.
+        if (/^pergola_/.test(b.type)) {
+            if (modules.has('pergola-servo')) continue;
+            const [servo, led, pluie] = window.cablagePergola ? window.cablagePergola() : ['pin2', 'pin1', 'pin0'];
+            const brancher = (pins, estServo) => iotbit ? branchementIotbit(pins, estServo) : dfr ? branchementDfr(pins, estServo) :
+                motorbit ? branchementMotorbit(pins, estServo) : bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
+            ajouter('pergola-servo', Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true,
+                note: 'lames de la pergola' }, brancher([servo], true)));
+            ajouter('pergola-ruban', Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10,
+                note: 'éclairage de la pergola' }, brancher([led], false)));
+            ajouter('pergola-pluie', Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
+                brancher([pluie], false)));
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));
@@ -1089,6 +1104,9 @@ function dessinModule(m, cx, cy) {
                          `<g class="mv-pot" style="transform-origin: ${cx}px ${cy}px">` + r(cx - 2, cy - 12, 4, 10, 'fill="#555"') + '</g>'; break;
         // Manette du joystick : deplacee selon X et Y (512 au centre).
         case 'joystick': s += cercle(cx, cy, 24, 'fill="#262626"') + cercle(cx, cy, 13, 'class="mv-manette" fill="#4a4a4a" stroke="#777"'); break;
+        // Capteur de pluie du kit pergola : carte bleue a pistes argentees
+        case 'pluie': s += r(cx - 30, cy - 22, 60, 44, 'rx="3" fill="#1f5fbf"') +
+                           [0, 1, 2, 3, 4, 5].map(i => r(cx - 24 + i * 9, cy - 18, 3, 36, 'fill="#d9d9d9"')).join(''); break;
         case 'lumiere': s += cercle(cx, cy, 13, 'fill="#e8913a" stroke="#a65d18"') + `<path d="M${cx - 8} ${cy - 3} h4 v6 h4 v-6 h4 v6 h4" stroke="#7a3f0a" stroke-width="2" fill="none"/>`; break;
         case 'pir': s += cercle(cx, cy, 24, 'class="mv-pir" fill="#f4f4f4" stroke="#c9c9c9"') + cercle(cx, cy, 14, 'fill="none" stroke="#dcdcdc"'); break;
         case 'buzzer': s += cercle(cx, cy, 20, 'fill="#1e1e1e"') + cercle(cx, cy, 4, 'fill="#555"') +
@@ -2470,7 +2488,7 @@ const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-se
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).
-const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-iotbit'];
+const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-pergola', 'grove-sec-iotbit'];
 const CLE_REGLAGES = 'montageReglagesReplies';
 let basculeReglages = null;
 function reglagesReplies() { try { return localStorage.getItem(CLE_REGLAGES) === '1'; } catch (erreur) { return false; } }
