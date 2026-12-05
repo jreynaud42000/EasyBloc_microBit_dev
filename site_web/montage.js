@@ -344,13 +344,20 @@ function lireMontage() {
                 motorbit ? branchementMotorbit(pins, estServo) : bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
             // Cablage automatique (carte d'extension sans place pour P2, P1, P0) : signale sous chaque module.
             const auto = window.modeCablagePergola && window.modeCablagePergola() === 'auto';
-            const noter = m => { if (auto) m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique'; return m; };
+            // Bloc « Pergola : câbler » pose : chaque module est relie a son menu (SERVO, LED, PLUIE), pour que « Cabler
+            // automatiquement » (cablerTout) puisse le deplacer, comme les cartes Kitronik cablees par un bloc.
+            const blocCablage = !auto && blocs.find(x => x.type === 'pergola_cablage');
+            const noter = (m, champ) => {
+                if (auto) m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique';
+                if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: [champ] });
+                return m;
+            };
             ajouter('pergola-servo', noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true },
-                brancher([servo], true))));
+                brancher([servo], true)), 'SERVO'));
             ajouter('pergola-ruban', noter(Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10 },
-                brancher([led], false))));
+                brancher([led], false)), 'LED'));
             ajouter('pergola-pluie', noter(Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
-                brancher([pluie], false))));
+                brancher([pluie], false)), 'PLUIE'));
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));

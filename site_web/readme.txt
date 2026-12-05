@@ -2072,3 +2072,6 @@ P1 / P2 = moteurs ; IoT:bit, DFR0548...), la pergola passe en cablage automatiqu
 (un.js : CABLAGE_KITRONIK.pergola, calculerCablageKitronik) : sur Motor:bit, servomoteur P13, LED P14, capteur de pluie
 P3 (seule entree analogique libre : la matrice de LED s'eteint). Pilote, simulateur et montage suivent ces broches,
 notees "cablage automatique". Grove Shield et BitMaker gardent P2, P1, P0. Un bloc "Pergola : cabler" fige les broches.
+Second correctif (capture de l'utilisateur : bloc "Pergola : cabler" sur P2, P1, P0 avec la Motor:bit) : les trois
+modules de la pergola sont relies a leur menu du bloc (SERVO, LED, PLUIE ; montage.js) ; le bandeau rouge et son
+bouton "Cabler automatiquement" (cablerTout) apparaissent et changent le bloc (P13, P14, P3 sur Motor:bit).
