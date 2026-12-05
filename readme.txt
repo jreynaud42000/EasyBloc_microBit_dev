@@ -2130,3 +2130,11 @@ long du bord des plaques, comme sur la notice ; ouvert (175 deg), il a pivote de
 Correctif (capture de l'utilisateur : panneau etroit et vue haute, plaques coupees a gauche et a droite) : quand la vue
 est plus etroite que 1,4 fois sa hauteur, l'angle vertical de la camera s'elargit pour garder toute la maquette en
 largeur (portail-3d.js et pergola-3d.js : cadrer). Verifie dans l'apercu (vue de 185 x 420 px).
+Mecanisme refait d'apres la photo du kit (variante "parallelogramme" choisie par l'utilisateur) : pignon de 18 dents
+avec moyeu et palonnier sur le servomoteur bleu (entre les plaques) ; secteur dente d'une seule piece (eventail dente
+cote pignon, long bras effile au bout arrondi), vis filetee et ecrou au pivot ; biellette plate de longueur fixe, vis a
+tete bleu clair au bout du bras, patte en bas du vantail ; vantail a panneau plein, 6 barreaux et traverse arrondie,
+relie par deux pattes a l'axe de la charniere (tenon carre dessus) ; logo TS et "Technologie Services" graves sur la
+plaque. Bras, biellette, vantail et plaques forment un parallelogramme : le vantail tourne exactement comme le bras
+(90 deg pour 175 deg au servomoteur, rapport des rayons 90 / 175). Camera recentree pour voir le vantail ouvert.
+Verifie dans l'apercu : ferme, mi-course, ouvert.
