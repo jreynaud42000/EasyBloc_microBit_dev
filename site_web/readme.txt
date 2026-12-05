@@ -2066,3 +2066,9 @@ P5 La pergola automatique. Textes traduits en anglais (langue-en.js).
 Verifie dans l'apercu : categorie et extension, code genere, programme du kit (bouton A : lames a 85 deg, 10 LED
 rouges), P5 avec le curseur Pluie (lames fermees, eclairage bleu), les 5 solutions validees, un espace vide refuse.
 Pas verifie : le vrai kit (sens du servomoteur, seuil du capteur d'eau), l'import d'un .py contenant le pilote pergola.
+Correctif (capture de l'utilisateur, montage sur Motor:bit V1.6 sans aucun fil) : la carte du kit est remplacee par la
+carte d'extension choisie dans le montage ; quand celle-ci n'a pas de place pour P2, P1, P0 (Motor:bit : P0 = buzzer,
+P1 / P2 = moteurs ; IoT:bit, DFR0548...), la pergola passe en cablage automatique comme les cartes Kitronik
+(un.js : CABLAGE_KITRONIK.pergola, calculerCablageKitronik) : sur Motor:bit, servomoteur P13, LED P14, capteur de pluie
+P3 (seule entree analogique libre : la matrice de LED s'eteint). Pilote, simulateur et montage suivent ces broches,
+notees "cablage automatique". Grove Shield et BitMaker gardent P2, P1, P0. Un bloc "Pergola : cabler" fige les broches.

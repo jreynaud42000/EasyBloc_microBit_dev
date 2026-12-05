@@ -342,12 +342,15 @@ function lireMontage() {
             const [servo, led, pluie] = window.cablagePergola ? window.cablagePergola() : ['pin2', 'pin1', 'pin0'];
             const brancher = (pins, estServo) => iotbit ? branchementIotbit(pins, estServo) : dfr ? branchementDfr(pins, estServo) :
                 motorbit ? branchementMotorbit(pins, estServo) : bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
-            ajouter('pergola-servo', Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true,
-                note: 'lames de la pergola' }, brancher([servo], true)));
-            ajouter('pergola-ruban', Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10,
-                note: 'éclairage de la pergola' }, brancher([led], false)));
-            ajouter('pergola-pluie', Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
-                brancher([pluie], false)));
+            // Cablage automatique (carte d'extension sans place pour P2, P1, P0) : signale sous chaque module.
+            const auto = window.modeCablagePergola && window.modeCablagePergola() === 'auto';
+            const noter = m => { if (auto) m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique'; return m; };
+            ajouter('pergola-servo', noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true },
+                brancher([servo], true))));
+            ajouter('pergola-ruban', noter(Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10 },
+                brancher([led], false))));
+            ajouter('pergola-pluie', noter(Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
+                brancher([pluie], false))));
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));

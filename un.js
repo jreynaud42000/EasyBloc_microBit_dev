@@ -2593,6 +2593,8 @@ try {
         stopbit:   { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'] },
         lampbit:   { bloc: 'lampbit_cablage',   champs: ['LAMPE', 'CAPTEUR'],        defaut: ['pin0', 'pin1'] },
         accessbit: { bloc: 'accessbit_cablage', champs: ['SERVO', 'BUZZER'],         defaut: ['pin0', 'pin1'] },
+        // Kit pergola Technologie Services (dec. 2026) : servomoteur, ruban de LED, capteur de pluie (analogique).
+        pergola:   { bloc: 'pergola_cablage',   champs: ['SERVO', 'LED', 'PLUIE'],   defaut: ['pin2', 'pin1', 'pin0'] },
     };
     // CABLAGE AUTOMATIQUE (nov. 2026) : des que deux ou trois cartes Kitronik sont utilisees, ou une seule avec des
     // blocs Motor:bit, chaque carte SANS bloc « cabler » recoit des
@@ -2631,7 +2633,7 @@ try {
         const occuper = p => { occupees.add(p); if (grove && PARTENAIRE_GROVE[p]) occupees.add(PARTENAIRE_GROVE[p]); };
         if (motorbit) RESERVEES_MOTORBIT_KITRONIK.forEach(p => occupees.add(p));
         // Broches des autres blocs (Grove, servos, entrees/sorties...) : tout champ dont la valeur est « pinN ».
-        blocs.filter(b => !/^(stopbit|lampbit|accessbit)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
+        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
             entree.fieldRow.forEach(champ => { const v = champ.getValue && champ.getValue(); if (typeof v === 'string' && /^pin\d+$/.test(v)) occuper(v); })));
         const res = {};
         exts.forEach(e => {
@@ -2667,12 +2669,19 @@ try {
             }
             return meilleur;
         };
+        // Kit pergola (dec. 2026) : il arrive avec sa propre carte a prises Grove, que le montage remplace par la carte
+        // d'extension choisie. Sans bloc « cabler », son brochage (P2, P1, P0) reste tant que cette carte le permet ;
+        // sinon (Motor:bit : P0 = buzzer, P1 / P2 = moteurs ; BitMaker, IoT:bit, DFR0548...) cablage automatique.
+        const brochageImpossible = pins => !!regles && (!!regles.brancher(pins).alerte || !regles.valide(pins));
         // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
-        ['lampbit', 'accessbit', 'stopbit'].forEach(e => {
+        ['lampbit', 'pergola', 'accessbit', 'stopbit'].forEach(e => {
             if (res[e]) return;
             const c = CABLAGE_KITRONIK[e];
-            if (!auto || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
-            const listes = e === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK] : c.defaut.map(() => ORDRE_AUTO_KITRONIK);
+            const autoCarte = auto || (e === 'pergola' && brochageImpossible(c.defaut));
+            if (!autoCarte || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
+            const listes = e === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+                         : e === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+                         : c.defaut.map(() => ORDRE_AUTO_KITRONIK);
             const meilleur = regles && choisir(listes);
             let pins;
             if (meilleur) {
@@ -2683,6 +2692,9 @@ try {
                 // Sans montage (ou sans solution) : attribution simple dans l'ordre de preference.
                 pins = e === 'lampbit'
                     ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin1'); return [prendre(ORDRE_AUTO_KITRONIK, 'pin0'), capteur]; })()
+                    : e === 'pergola'
+                    ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin0');
+                               return [prendre(ORDRE_AUTO_KITRONIK, 'pin2'), prendre(ORDRE_AUTO_KITRONIK, 'pin1'), capteur]; })()
                     : c.defaut.map(d => prendre(ORDRE_AUTO_KITRONIK, d));
                 finirCarte();
             }
@@ -2701,12 +2713,12 @@ try {
         fixees a la carte, sans fils. */
     window.kitronikVissees = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => res[e].mode === 'kitronik' && res[e].utilisee);
+        return Object.keys(res).filter(e => e !== 'pergola' && res[e].mode === 'kitronik' && res[e].utilisee);   // pergola : montage.js
     };
     /** Cartes reliees par des fils (bloc « cabler » ou cablage automatique) : le montage les dessine. */
     window.kitronikCables = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
+        return Object.keys(res).filter(e => e !== 'pergola' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
     };
     function matriceKitronik(broches) {
         if (broches.some(p => BROCHES_MATRICE.includes(p))) {
@@ -3106,13 +3118,13 @@ try {
     const COULEUR_PERGOLA = '#C2410C';
     const CABLAGE_PERGOLA_DEFAUT = ['pin2', 'pin1', 'pin0'];   // servomoteur, ruban de LED, capteur de pluie
     const SEUIL_PLUIE_PERGOLA = 300;                            // « il pleut » : niveau d'eau au-dessus de ce seuil
-    /** Broches du kit pergola : bloc « Pergola : câbler » s'il est pose (et actif), sinon brochage par defaut. */
+    /** Broches du kit pergola : bloc « Pergola : câbler », sinon brochage du kit (P2, P1, P0), sinon cablage automatique
+        quand la carte d'extension du montage ne le permet pas (calculerCablageKitronik). */
     function cablagePergola() {
-        const bloc = window.workspace && window.workspace.getAllBlocks(false)
-            .find(b => b.type === 'pergola_cablage' && b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled()));
-        return bloc ? ['SERVO', 'LED', 'PLUIE'].map(c => bloc.getFieldValue(c)) : CABLAGE_PERGOLA_DEFAUT.slice();
+        try { return cablageKitronik('pergola'); } catch (erreur) { return CABLAGE_PERGOLA_DEFAUT.slice(); }
     }
     window.cablagePergola = cablagePergola;
+    window.modeCablagePergola = () => modeCablageKitronik('pergola');
     window.simu_pergolaBroche = i => String(cablagePergola()[Number(i)] || 'pin0').replace('pin', '');
     function pilotePergola() {
         importerMicrobit();
@@ -3121,7 +3133,8 @@ try {
         matriceKitronik([servo, led, pluie]);
         pilote('pergola', [
             '# Kit pergola Technologie Services : servomoteur ' + servo.replace('pin', 'P') + ', ruban de 10 LED ' +
-                led.replace('pin', 'P') + ', capteur de pluie ' + pluie.replace('pin', 'P'),
+                led.replace('pin', 'P') + ', capteur de pluie ' + pluie.replace('pin', 'P') +
+                (modeCablageKitronik('pergola') === 'auto' ? ' (cablage automatique)' : ''),
             '_pergola_ruban = neopixel.NeoPixel(' + led + ', 10)',
             '',
             'def _pergola_lames(angle):',
