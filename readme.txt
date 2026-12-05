@@ -2088,3 +2088,7 @@ Exe : pergola-3d.js ajoute aux fichiers de app.spec ; reseau-vue.js et reseau.cs
 ne pouvait pas se charger dans l'exe), ajoutes aussi.
 Verifie dans l'apercu : P5 avec Pluie 700 (lames fermees, 10 LED bleues, pluie arretee par le toit), Pluie 0 (lames
 a 85 deg, eclairage eteint), aucune erreur. Pas verifie : un poste sans WebGL (dessin SVG de secours).
+Agrandir la vue 3D (variante C validee par l'utilisateur) : poignee sous la vue (glisser, fleches haut / bas, Maj = pas
+de 80 px ; double-clic = hauteur d'origine 220 px), de 160 a 720 px, hauteur memorisee (localStorage pergola3dHauteur) ;
+bouton en haut a droite de la vue : la section Pergola s'ouvre en grand par-dessus l'application (voile sombre), avec la
+legende et le curseur Pluie ; Echap, clic sur le voile ou le bouton "Reduire" referment. Verifie dans l'apercu.

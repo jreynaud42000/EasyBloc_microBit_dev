@@ -1647,6 +1647,25 @@
     #grove-pergola-3d:active { cursor: grabbing; }
     #grove-pergola-3d canvas { display: block; }
     #grove-pergola-3d-aide { font-size: 12px; opacity: .75; margin: 2px 0 6px; }
+    /* Agrandir la vue 3D (variante C validee, dec. 2026) : poignee de hauteur + bouton plein cadre */
+    #grove-pergola-3d { position: relative; margin-bottom: 0; border-radius: 8px 8px 0 0; }
+    #grove-pergola-3d-agrandir { position: absolute; top: 6px; right: 6px; z-index: 2; width: 32px; height: 32px; padding: 0;
+        display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+        background: rgba(20,22,27,.75); color: #f1f1f1; cursor: pointer; }
+    #grove-pergola-3d-agrandir:hover { background: rgba(40,44,52,.95); }
+    #grove-pergola-3d-agrandir:focus-visible, #grove-pergola-3d-poignee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #grove-pergola-3d-agrandir svg { width: 18px; height: 18px; }
+    #grove-pergola-3d-poignee { height: 12px; margin-bottom: 6px; background: #3a3f48; border-radius: 0 0 8px 8px; cursor: ns-resize;
+        display: flex; align-items: center; justify-content: center; touch-action: none; }
+    #grove-pergola-3d-poignee[hidden] { display: none; }
+    #grove-pergola-3d-poignee::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: #a9b0bc; }
+    #grove-pergola-3d-poignee:hover { background: #4a505b; }
+    #grove-pergola-voile { position: fixed; inset: 0; z-index: 8990; background: rgba(0,0,0,.6); }
+    #grove-sec-pergola.pergola-agrandie { position: fixed; z-index: 8995; inset: 4vh 4vw; display: flex; flex-direction: column;
+        box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: #24272e; color: #e8e8e8; overflow: auto; }
+    #grove-sec-pergola.pergola-agrandie #grove-pergola-3d { flex: 1 1 auto; height: auto !important; min-height: 240px; border-radius: 8px; margin-bottom: 6px; }
+    #grove-sec-pergola.pergola-agrandie #grove-pergola-3d-poignee { display: none; }
+    #grove-sec-pergola.pergola-agrandie .grove-titre { font-size: 16px; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2626,6 +2645,8 @@
         <div class="grove-bloc" id="grove-sec-pergola">
           <span class="grove-titre">Pergola</span>
           <div id="grove-pergola-3d" hidden role="img" aria-label="Vue 3D de la pergola : lames, éclairage et pluie"></div>
+          <div id="grove-pergola-3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
           <div id="grove-pergola-3d-aide" hidden>Glisser : tourner · molette : zoom</div>
           <div class="stopbit-module">
             <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">

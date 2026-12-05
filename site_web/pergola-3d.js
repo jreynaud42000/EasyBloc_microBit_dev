@@ -166,6 +166,7 @@
                     box.hidden = false;
                     if (svg) svg.style.display = 'none';
                     const aide = document.getElementById('grove-pergola-3d-aide'); if (aide) aide.hidden = false;
+                    preparerAgrandissement(box);
                 } catch (e) { echec = true; console.warn('Vue 3D de la pergola indisponible :', e); box.hidden = true; if (svg) svg.style.display = ''; return; }
             }
             if (api) api.demarrer(visible);
@@ -173,6 +174,78 @@
         // La boite est cachee tant que la scene n'existe pas : on observe la section entiere.
         obs.observe(box.closest('.grove-bloc') || box);
         document.addEventListener('visibilitychange', () => { if (api) api.demarrer(visible); });
+    }
+
+    // ---- Agrandir la vue (variante C validee, dec. 2026) : poignee de hauteur (memorisee) + bouton plein cadre ----
+    const HAUT_MIN = 160, HAUT_MAX = 720, CLE_HAUTEUR = 'pergola3dHauteur';
+    const ICONE_AGRANDIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg>';
+    const ICONE_REDUIRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v6h6M10 20v-6H4M14 10l6-6M10 14l-6 6"/></svg>';
+    function preparerAgrandissement(box) {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const section = box.closest('.grove-bloc');
+        const poignee = document.getElementById('grove-pergola-3d-poignee');
+        const limiter = h => Math.max(HAUT_MIN, Math.min(HAUT_MAX, Math.round(h)));
+        const fixer = (h, garder) => {
+            h = limiter(h); box.style.height = h + 'px';
+            if (poignee) poignee.setAttribute('aria-valuenow', String(h));
+            if (garder) { try { localStorage.setItem(CLE_HAUTEUR, String(h)); } catch (e) { /* stockage indisponible */ } }
+        };
+        let memo = 0; try { memo = Number(localStorage.getItem(CLE_HAUTEUR)) || 0; } catch (e) { memo = 0; }
+        if (memo) fixer(memo, false);
+        if (poignee) {
+            poignee.hidden = false;
+            poignee.setAttribute('aria-valuemin', String(HAUT_MIN)); poignee.setAttribute('aria-valuemax', String(HAUT_MAX));
+            poignee.setAttribute('aria-valuenow', String(box.clientHeight));
+            poignee.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                try { poignee.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+                const y0 = e.clientY, h0 = box.clientHeight;
+                const bouger = ev => fixer(h0 + ev.clientY - y0, false);
+                const lacher = () => {
+                    poignee.removeEventListener('pointermove', bouger); poignee.removeEventListener('pointerup', lacher);
+                    poignee.removeEventListener('pointercancel', lacher); fixer(box.clientHeight, true);
+                };
+                poignee.addEventListener('pointermove', bouger); poignee.addEventListener('pointerup', lacher); poignee.addEventListener('pointercancel', lacher);
+            });
+            // Double-clic : hauteur d'origine
+            poignee.addEventListener('dblclick', () => { box.style.height = ''; try { localStorage.removeItem(CLE_HAUTEUR); } catch (e) { /* rien */ } });
+            poignee.addEventListener('keydown', e => {
+                const pas = e.shiftKey ? 80 : 20;
+                if (e.key === 'ArrowDown') { e.preventDefault(); fixer(box.clientHeight + pas, true); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); fixer(box.clientHeight - pas, true); }
+            });
+        }
+        if (!section) return;
+        const bouton = document.createElement('button');
+        bouton.type = 'button'; bouton.id = 'grove-pergola-3d-agrandir';
+        let voile = null;
+        const etiqueter = grand => {
+            const t = tr(grand ? 'Réduire la vue 3D (Échap)' : 'Agrandir la vue 3D');
+            bouton.innerHTML = grand ? ICONE_REDUIRE : ICONE_AGRANDIR; bouton.title = t; bouton.setAttribute('aria-label', t);
+            bouton.setAttribute('aria-pressed', grand ? 'true' : 'false');
+        };
+        const clavier = e => { if (e.key === 'Escape') { e.stopPropagation(); basculer(false); } };
+        function basculer(grand) {
+            grand = !!grand;
+            if (grand === section.classList.contains('pergola-agrandie')) return;
+            section.classList.toggle('pergola-agrandie', grand);
+            if (grand) {
+                voile = document.createElement('div'); voile.id = 'grove-pergola-voile';
+                voile.addEventListener('click', () => basculer(false));
+                document.body.appendChild(voile);
+                document.addEventListener('keydown', clavier, true);
+            } else {
+                if (voile) voile.remove();
+                voile = null;
+                document.removeEventListener('keydown', clavier, true);
+            }
+            etiqueter(grand);
+            bouton.focus();
+        }
+        bouton.addEventListener('click', () => basculer(!section.classList.contains('pergola-agrandie')));
+        etiqueter(false);
+        box.appendChild(bouton);
+        window.pergola3D.agrandir = basculer;
     }
 
     window.pergola3D = {
