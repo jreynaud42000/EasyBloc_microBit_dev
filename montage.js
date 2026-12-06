@@ -352,7 +352,7 @@ function lireMontage() {
                 if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: [champ] });
                 return m;
             };
-            ajouter('pergola-servo', noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true },
+            ajouter('pergola-servo', noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPergola' },
                 brancher([servo], true)), 'SERVO'));
             ajouter('pergola-ruban', noter(Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10 },
                 brancher([led], false)), 'LED'));
@@ -368,7 +368,7 @@ function lireMontage() {
                 motorbit ? branchementMotorbit([servo], true) : bitmaker ? branchementBitmaker([servo]) : branchementGrove([servo]);
             const auto = window.modeCablagePortail && window.modeCablagePortail() === 'auto';
             const blocCablage = !auto && blocs.find(x => x.type === 'portail_cablage');
-            const m = Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true }, branche);
+            const m = Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPortail' }, branche);
             m.note = ['portail', branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
             if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['SERVO'] });
             ajouter('portail-servo', m);
@@ -1408,7 +1408,7 @@ function dessinerScene(etat) {
     for (const m of etat.modules) {
         if (m.x === undefined) continue;
         const hMod = hauteurModule(m), cx = m.x + MODULE.l / 2, cy = m.y + MODULE.h / 2;
-        const vivant = VIVANT[m.nom] || m.picto;
+        const vivant = m.vivant || VIVANT[m.nom] || m.picto;
         // Bouton poussoir et joystick : on appuie directement dessus (meme effet que dans « Peripheriques »).
         // Detecteur PIR dessine : un clic sur la lentille bascule le mouvement (comme le modele).
         const pirDessine = vivant === 'pir' && DESSINS_MODULES[m.picto];
@@ -2484,6 +2484,15 @@ function etatKitronik(ext) {
     return trTexte(a && Number(a[1]) < -45 ? 'barrière levée' : 'barrière baissée');
 }
 // Cartes Kitronik cablees : leur etat s'ecrit sous le module, comme la valeur des autres modules (data-vivant).
+// Servomoteurs des kits pergola et portail (dec. 2026) : leur angle ne passe pas par le panneau des servos (blocs du kit,
+// simu_pergola / simu_portail) ; on le lit dans l'etat du kit (un.js : pergolaTest, portailTest).
+function servoKit(g, test) {
+    const etat = test && test.etat ? test.etat() : null;
+    const angle = etat ? Math.max(0, Math.min(180, Number(etat.angle) || 0)) : 0;
+    allumerServo(g, { angle, tourne: false, duree: '0.6s' });
+    return etat ? Math.round(angle) + '°' : '';
+}
+Object.assign(LECTEURS, { servoPergola: g => servoKit(g, window.pergolaTest), servoPortail: g => servoKit(g, window.portailTest) });
 Object.assign(LECTEURS, { stopbit: () => etatKitronik('stopbit'), lampbit: () => etatKitronik('lampbit'), accessbit: () => etatKitronik('accessbit') });
 
 function majVivant() {

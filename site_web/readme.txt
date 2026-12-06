@@ -2211,3 +2211,8 @@ Correctif (capture de l'utilisateur) : dans le Jardin, la porte d'entree est rem
 Elle repose sur une dalle claire de 2,3 x 3,25 (dessus en y = 0) qui porte le kit et ses volets, sert de seuil devant la
 porte et touche la terrasse ; elle remplace le seuil de gravier et n'apparait qu'avec ce kit. Verifie dans l'apercu
 (porte ouverte, vues avant et arriere) : le vantail et le kit sont poses sur la dalle, au ras du plancher de la terrasse.
+Correctif (capture de l'utilisateur) : dans le tableau des modules, les servomoteurs des kits pergola et portail ne
+bougeaient pas. Leur angle ne passe pas par le panneau des servos (blocs du kit : simu_pergola, simu_portail), que le
+montage lisait seul. montage.js : lecteurs servoPergola et servoPortail (champ vivant du module), qui lisent l'angle dans
+pergolaTest et portailTest, tournent la croix du servo et ecrivent l'angle sous le module. Verifie dans l'apercu :
+lames a 85 degres et portail a 175 degres recopies sur les deux servos du montage.
