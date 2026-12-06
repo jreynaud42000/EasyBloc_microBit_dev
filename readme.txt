@@ -2163,5 +2163,9 @@ Correctif (capture de l'utilisateur : piece du secteur incorrecte, deux formes s
 pointe) : secteur et bras ne forment plus qu'un contour (portail-3d.js) : arc dente, bord droit jusqu'a la racine du
 bras, bras effile, bout arrondi, retour par l'autre bord. Verifie dans l'apercu : secteur d'une seule piece (vue du
 portail seul), decor Jardin ferme, aucune erreur.
+Correctif (capture de l'utilisateur : dans le Jardin, le portail ouvert rentrait dans la terrasse de la pergola) :
+ouvert, le bout du vantail arrive vers x = -0,5 alors que le socle de la pergola allait jusqu'a x = +0,2. Pergola reculee
+(x = -4,2 au lieu de -3,0), allee allongee jusqu'a la terrasse, un massif decale, camera recentree. Verifie dans
+l'apercu : portail ouvert (171 deg) devant la terrasse, sans la toucher.
 Remarque : avec les deux kits sur leurs broches par defaut, capteur de pluie de la pergola et servomoteur du portail sont
 tous deux sur P0 ; le bandeau rouge du montage le signale et propose "Cabler automatiquement".
