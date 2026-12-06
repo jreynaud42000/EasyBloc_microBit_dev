@@ -71,7 +71,7 @@ const MODULES = [
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
-const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|(stopbit|lampbit|accessbit)_cablage$)/;
+const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|porte_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
     'Capteur de pression': 'pression', 'Capteur COV': 'cov', 'Capteur de gestes': 'gestes', 'Température, humidité': 'th',
@@ -372,6 +372,21 @@ function lireMontage() {
             m.note = ['portail', branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
             if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['SERVO'] });
             ajouter('portail-servo', m);
+            continue;
+        }
+        // Kit porte d'entree (dec. 2026) : son detecteur de mouvement PIR Grove (un.js : window.cablagePorte). L'aimant de
+        // la porte n'est pas un module : la boussole de la micro:bit le mesure.
+        if (/^porte_/.test(b.type)) {
+            if (modules.has('porte-pir')) continue;
+            const [pir] = window.cablagePorte ? window.cablagePorte() : ['pin1'];
+            const branche = iotbit ? branchementIotbit([pir], false) : dfr ? branchementDfr([pir], false) :
+                motorbit ? branchementMotorbit([pir], false) : bitmaker ? branchementBitmaker([pir]) : branchementGrove([pir]);
+            const auto = window.modeCablagePorte && window.modeCablagePorte() === 'auto';
+            const blocCablage = !auto && blocs.find(x => x.type === 'porte_cablage');
+            const m = Object.assign({ nom: 'Détecteur de mouvement', picto: 'pir', pins: [pir], cle: 'P' + pir.slice(3) }, branche);
+            m.note = ["porte d'entrée", branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
+            if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['PIR'] });
+            ajouter('porte-pir', m);
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));
@@ -2512,7 +2527,7 @@ const SECTIONS_REGLAGES = ['grove-sec-ultrason', 'grove-sec-joystick', 'grove-se
     'grove-sec-lumiere', 'grove-sec-pir', 'grove-sec-pression', 'grove-sec-cov', 'grove-sec-gestes', 'grove-sec-th',
     'grove-sec-co2', 'grove-sec-couleur', 'grove-sec-radio'];
 // Extensions Kitronik : hors du volet repliable, toujours visibles (index.html les place avant le volet).
-const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-maquettes', 'grove-sec-pergola', 'grove-sec-portail', 'grove-sec-iotbit'];
+const SECTIONS_EXTENSIONS = ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit', 'grove-sec-maquettes', 'grove-sec-pergola', 'grove-sec-portail', 'grove-sec-porte', 'grove-sec-iotbit'];
 const CLE_REGLAGES = 'montageReglagesReplies';
 let basculeReglages = null;
 function reglagesReplies() { try { return localStorage.getItem(CLE_REGLAGES) === '1'; } catch (erreur) { return false; } }

@@ -2169,3 +2169,22 @@ ouvert, le bout du vantail arrive vers x = -0,5 alors que le socle de la pergola
 l'apercu : portail ouvert (171 deg) devant la terrasse, sans la toucher.
 Remarque : avec les deux kits sur leurs broches par defaut, capteur de pluie de la pergola et servomoteur du portail sont
 tous deux sur P0 ; le bandeau rouge du montage le signale et propose "Cabler automatiquement".
+
+72. EXTENSION "PORTE D'ENTREE" : KIT SYSTEME DOMOTIQUE PORTE D'ENTREE TECHNOLOGIE SERVICES (dec. 2026, ref. 277864 / 277867)
+Demande de l'utilisateur (page produit du kit). Sources : notice de montage et programme MakeCode du kit (telecharges avec
+l'accord de l'utilisateur ; le .hex contient la source "Domotique Bordas"). Mur et porte imprimes en 3D, Shield Grove
+micro:bit V2, capteur de mouvement PIR Grove, aimant 5 x 2 mm colle dans le coin de la porte. Pas d'ILS : la boussole de la
+micro:bit mesure le champ de l'aimant (programme du kit : input.magneticForce(Dimension.X) > 100, porte fermee).
+Blocs (Technologie Services > Porte d'entree, un.js) : "Porte : fermee" (champ > 100 uT sur l'axe x), "Porte : mouvement
+detecte", "Porte : champ de l'aimant (uT)", "Porte : cabler detecteur de mouvement sur ...". Pilote MicroPython :
+pinN.read_digital() == 1 et compass.get_x() / 1000 (MicroPython donne des nanoteslas).
+Broche du PIR : P1 par defaut (prise P1/P15 de la notice, choix de l'utilisateur) ; le programme du kit lit P0, d'ou le
+bloc "cabler". Cablage automatique et montage comme les autres kits (CABLAGE_KITRONIK.porte, montage.js : module
+"Detecteur de mouvement" ; l'aimant n'est pas un module).
+Simulateur (Peripheriques > Porte d'entree, vue 3D + boutons, choix de l'utilisateur) : porte-3d.js (mur noir, volets,
+carte Grove et micro:bit, PIR, cable, porte sur charniere qui s'ouvre de 100 deg, dome du PIR qui s'allume) ; boutons
+"Fermee / Ouverte" (aimant : 150 uT fermee, 30 uT ouverte, champ terrestre) et "Passage devant le detecteur" (PIR actif
+3 secondes). La position de la porte reste celle choisie entre deux simulations. Exemple d'aide : le programme du kit
+(visage heureux / triste, fantome au passage ; le kit affiche l'icone "en colere", absente des blocs). Traductions anglaises.
+Verifie dans l'apercu : code Python genere, boutons et legende (force, mouvement), vue 3D fermee, ouverte et pendant un
+passage, montage (detecteur sur P1/P15), aucune erreur. Pas fait : exercices du kit, place dans la scene commune "Maquettes".

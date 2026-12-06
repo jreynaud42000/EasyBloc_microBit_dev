@@ -2597,6 +2597,8 @@ try {
         pergola:   { bloc: 'pergola_cablage',   champs: ['SERVO', 'LED', 'PLUIE'],   defaut: ['pin2', 'pin1', 'pin0'] },
         // Kit portail a bras articule Technologie Services (dec. 2026) : un servomoteur Grove (P0 sur la notice).
         portail:   { bloc: 'portail_cablage',   champs: ['SERVO'],                   defaut: ['pin0'] },
+        // Kit porte d'entree Technologie Services (dec. 2026) : detecteur de mouvement PIR Grove (prise P1/P15 sur la notice).
+        porte:     { bloc: 'porte_cablage',     champs: ['PIR'],                     defaut: ['pin1'] },
     };
     // CABLAGE AUTOMATIQUE (nov. 2026) : des que deux ou trois cartes Kitronik sont utilisees, ou une seule avec des
     // blocs Motor:bit, chaque carte SANS bloc « cabler » recoit des
@@ -2635,7 +2637,7 @@ try {
         const occuper = p => { occupees.add(p); if (grove && PARTENAIRE_GROVE[p]) occupees.add(PARTENAIRE_GROVE[p]); };
         if (motorbit) RESERVEES_MOTORBIT_KITRONIK.forEach(p => occupees.add(p));
         // Broches des autres blocs (Grove, servos, entrees/sorties...) : tout champ dont la valeur est « pinN ».
-        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola|portail)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
+        blocs.filter(b => !/^(stopbit|lampbit|accessbit|pergola|portail|porte)_/.test(b.type)).forEach(b => b.inputList.forEach(entree =>
             entree.fieldRow.forEach(champ => { const v = champ.getValue && champ.getValue(); if (typeof v === 'string' && /^pin\d+$/.test(v)) occuper(v); })));
         const res = {};
         exts.forEach(e => {
@@ -2677,10 +2679,11 @@ try {
         const brochageImpossible = pins => !!regles && (!!regles.brancher(pins).alerte || !regles.valide(pins));
         // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
         // Kit portail (dec. 2026) : meme regle que la pergola (sa carte Grove est remplacee par celle du montage).
-        ['lampbit', 'pergola', 'portail', 'accessbit', 'stopbit'].forEach(e => {
+        // Kit porte d'entree (dec. 2026) : meme regle (une entree numerique).
+        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit'].forEach(e => {
             if (res[e]) return;
             const c = CABLAGE_KITRONIK[e];
-            const autoCarte = auto || ((e === 'pergola' || e === 'portail') && brochageImpossible(c.defaut));
+            const autoCarte = auto || ((e === 'pergola' || e === 'portail' || e === 'porte') && brochageImpossible(c.defaut));
             if (!autoCarte || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
             const listes = e === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
                          : e === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
@@ -2716,12 +2719,12 @@ try {
         fixees a la carte, sans fils. */
     window.kitronikVissees = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
+        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && e !== 'porte' && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
     };
     /** Cartes reliees par des fils (bloc « cabler » ou cablage automatique) : le montage les dessine. */
     window.kitronikCables = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
+        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && e !== 'porte' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
     };
     function matriceKitronik(broches) {
         if (broches.some(p => BROCHES_MATRICE.includes(p))) {
@@ -3354,6 +3357,79 @@ try {
     }};
     P.forBlock['portail_cablage'] = function(block) {
         return 'pass  # Portail : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
+    };
+
+    // ======================================================================
+    // EXTENSION TECHNOLOGIE SERVICES : KIT SYSTEME DOMOTIQUE PORTE D'ENTREE (dec. 2026, ref. 277864 / 277867)
+    // ======================================================================
+    // Mur et porte imprimes en 3D, Shield Grove micro:bit V2, capteur de mouvement PIR Grove (prise P1/P15 sur la notice ;
+    // le programme MakeCode du kit lit P0, d'ou le bloc « cabler »), aimant colle dans le coin de la porte. Il n'y a pas
+    // d'ILS : la boussole de la micro:bit mesure le champ de l'aimant, porte fermee quand il depasse 100 µT sur l'axe x
+    // (programme du kit : input.magneticForce(Dimension.X) > 100). MicroPython donne compass.get_x() en nanotesla.
+    // Le simulateur remplace les fonctions du pilote (index.html, _porte_*) : boutons Fermee / Ouverte et Passage.
+    const COULEUR_PORTE = '#C2410C';
+    const CABLAGE_PORTE_DEFAUT = ['pin1'];
+    const SEUIL_AIMANT_PORTE = 100;
+    function cablagePorte() {
+        try { return cablageKitronik('porte'); } catch (erreur) { return CABLAGE_PORTE_DEFAUT.slice(); }
+    }
+    window.cablagePorte = cablagePorte;
+    window.modeCablagePorte = () => modeCablageKitronik('porte');
+    window.simu_porteBroche = () => String(cablagePorte()[0] || 'pin1').replace('pin', '');
+    function pilotePorte() {
+        importerMicrobit();
+        const [pir] = cablagePorte();
+        matriceKitronik([pir]);
+        pilote('porte', [
+            "# Kit porte d'entree Technologie Services : detecteur de mouvement " + pir.replace('pin', 'P') +
+                (modeCablageKitronik('porte') === 'auto' ? ' (cablage automatique)' : '') + ", aimant mesure par la boussole",
+            'def _porte_mouvement():',
+            '    return ' + pir + '.read_digital() == 1',
+            '',
+            'def _porte_force():',
+            '    return compass.get_x() / 1000',
+        ]);
+    }
+    Blockly.Blocks['porte_fermee'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : fermée");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Vrai quand l'aimant de la porte est contre la micro:bit : champ magnétique de plus de 100 µT sur l'axe x.");
+    }};
+    P.forBlock['porte_fermee'] = function() {
+        pilotePorte();
+        return ['_porte_force() > ' + SEUIL_AIMANT_PORTE, P.ORDER_RELATIONAL];
+    };
+    Blockly.Blocks['porte_force'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : champ de l'aimant (µT)");
+        this.setOutput(true, "Number");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Champ magnétique mesuré par la boussole de la micro:bit sur l'axe x, en microteslas (µT).");
+    }};
+    P.forBlock['porte_force'] = function() {
+        pilotePorte();
+        return ['_porte_force()', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['porte_mouvement'] = { init: function() {
+        this.appendDummyInput().appendField("Porte : mouvement détecté");
+        this.setOutput(true, "Boolean");
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Vrai quand le détecteur de mouvement PIR voit passer quelqu'un devant la porte.");
+    }};
+    P.forBlock['porte_mouvement'] = function() {
+        pilotePorte();
+        return ['_porte_mouvement()', P.ORDER_FUNCTION_CALL];
+    };
+    Blockly.Blocks['porte_cablage'] = { init: function() {
+        const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin1');
+        this.appendDummyInput().appendField("Porte : câbler").appendField("détecteur de mouvement sur").appendField(m, 'PIR');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_PORTE);
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
+    }};
+    P.forBlock['porte_cablage'] = function(block) {
+        return 'pass  # Porte : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
     };
 
     // --- Ecran OLED 0,96" 128x64 (Grove OLED Display 0.96", SSD1315 / SSD1306, I2C 0x3C) ---
@@ -5106,6 +5182,7 @@ try {
         'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
         'Pergola': '#C2410C',
         'Portail': '#C2410C',
+        "Porte d'entrée": '#C2410C',
         'STOP:bit': '#6B7280',
         'LAMP:bit': '#6B7280',
         'IoT:bit': '#5C5C1E',       // tiroir de Cartes d'extension : meme olive (variante A choisie par l'utilisateur)
@@ -5687,6 +5764,17 @@ try {
                 { "kind": "label", "text": "Câblage (si le fil n'est pas sur P0)", "web-class": "groupe-flyout" },
                 { "kind": "block", "type": "portail_cablage" }
               ]
+            },
+            {
+              "kind": "category", "name": "Porte d'entrée", "colour": "#C2410C",
+              "contents": [
+                { "kind": "label", "text": "Porte d'entrée (aimant, détecteur de mouvement P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "porte_fermee" },
+                { "kind": "block", "type": "porte_mouvement" },
+                { "kind": "block", "type": "porte_force" },
+                { "kind": "label", "text": "Câblage (si le détecteur n'est pas sur P1)", "web-class": "groupe-flyout" },
+                { "kind": "block", "type": "porte_cablage" }
+              ]
             }
             ]
           },
@@ -6093,6 +6181,7 @@ try {
         { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false },
         { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false },
         { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false },
+        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
@@ -8648,6 +8737,14 @@ try {
             "moins 90°. Le servomoteur ne renvoie pas sa position : c'est l'angle demandé par le programme qui compte.",
         portail_angle_valeur: "Dernier angle demandé au servomoteur du portail, de 0 à 180°.",
         portail_cablage: "Change la broche du servomoteur du portail quand le fil n'est pas sur P0 (brochage de la notice).",
+        porte_fermee: "Vrai quand la porte d'entrée est fermée. Un aimant est collé dans le coin de la porte : fermée, il est " +
+            "tout près de la micro:bit, dont la boussole mesure alors plus de 100 µT sur l'axe x. Le kit n'a pas d'autre capteur.",
+        porte_force: "Champ magnétique mesuré par la boussole de la micro:bit sur l'axe x, en microteslas (µT). Porte fermée, " +
+            "l'aimant donne plus de 100 µT ; porte ouverte, il ne reste que le champ de la Terre (quelques dizaines de µT).",
+        porte_mouvement: "Vrai quand le détecteur de mouvement PIR (P1) voit passer une personne devant la porte. Il reste " +
+            "actif quelques secondes après le passage.",
+        porte_cablage: "Change la broche du détecteur de mouvement quand le fil n'est pas sur P1 (prise P1/P15 de la notice). " +
+            "Le programme fourni avec le kit lit P0 : choisir P0 pour l'utiliser tel quel.",
         grove_relais: "Commande le relais Grove : fermé, l'appareil branché sur le relais (lampe, moteur, pompe…) fonctionne ; " +
             "ouvert, il s'arrête. Le relais permet de commander un circuit séparé de la carte. Dans le simulateur, le " +
             "contact dessiné se ferme ou s'ouvre.",
@@ -9071,6 +9168,12 @@ try {
          exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('portail_ouvert')),
                 DO0: exDans(exB('afficher_icone', { ICONE: 'HAPPY' })), ELSE: exDans(exB('afficher_icone', { ICONE: 'SAD' })) }),
                 { extraState: { hasElse: true } }))]);
+    exemple(['porte_fermee', 'porte_mouvement', 'porte_force', 'porte_cablage'], "Le programme du kit porte d'entrée",
+        "Sans fin : visage heureux quand la porte est fermée, triste quand elle est ouverte, fantôme quand quelqu'un passe.",
+        [exLoop(Object.assign(exB('controls_if', null, { IF0: exV(exB('porte_fermee')),
+                DO0: exDans(exB('afficher_icone', { ICONE: 'HAPPY' })), ELSE: exDans(exB('afficher_icone', { ICONE: 'SAD' })) }),
+                { extraState: { hasElse: true } }),
+                exB('controls_if', null, { IF0: exV(exB('porte_mouvement')), DO0: exDans(exB('afficher_icone', { ICONE: 'GHOST' })) }))]);
     exemple(['stopbit_cablage', 'lampbit_cablage', 'accessbit_cablage'], 'Trois cartes Kitronik sur la Motor:bit',
         "Câblage par fils sur la Motor:bit, moteurs libres : barrière P13, buzzer P14, lampe P15, capteur de lumière P3, " +
         "feu sur P4, P6, P7 (la matrice de LED s'éteint). Bouton A : le feu passe au vert, la barrière se lève 3 secondes, " +
@@ -12045,6 +12148,41 @@ try {
     window.simu_portailAngle = () => anglePortail;
     window.portailTest = { etat: () => ({ angle: anglePortail }) };
 
+    // ---- Kit porte d'entree (dec. 2026) : porte ouverte ou fermee (aimant), passage devant le PIR, vue 3D (porte-3d.js) ----
+    // Fermee, l'aimant donne 150 µT sur l'axe x ; ouverte, il ne reste que le champ terrestre (30 µT). Un passage garde le
+    // detecteur actif 3 secondes, comme le PIR Grove.
+    const FORCE_PORTE_FERMEE = 150, FORCE_PORTE_OUVERTE = 30, DUREE_PASSAGE_PORTE = 3000;
+    let porteOuverte = false, passagePorteJusqua = 0, minuteurPorte = null;
+    const mouvementPorte = () => Date.now() < passagePorteJusqua;
+    function dessinerPorte() {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const mouvement = mouvementPorte();
+        if (window.porte3D) window.porte3D.maj({ ouverte: porteOuverte, mouvement });
+        const dp = window.LANGUE === 'en' ? ': ' : ' : ';
+        const zone = document.getElementById('grove-porte-etat');
+        if (zone) zone.innerHTML = '<div><b>' + tr('Porte') + '</b>' + dp + tr(porteOuverte ? 'ouverte' : 'fermée') + ' (' + tr('aimant') + dp +
+            (porteOuverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE) + ' µT)</div>' +
+            '<div><b>' + tr('Mouvement') + '</b> (P' + window.simu_porteBroche() + ')' + dp + tr(mouvement ? 'oui' : 'non') + '</div>';
+        [['grove-porte-fermee', !porteOuverte], ['grove-porte-ouverte', porteOuverte]].forEach(([id, oui]) => {
+            const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
+        const passage = document.getElementById('grove-porte-passage');
+        if (passage) passage.classList.toggle('actif', mouvement);
+    }
+    [['grove-porte-fermee', false], ['grove-porte-ouverte', true]].forEach(([id, ouverte]) => {
+        const b = document.getElementById(id);
+        if (b) b.addEventListener('click', () => { porteOuverte = ouverte; dessinerPorte(); });
+    });
+    const boutonPassagePorte = document.getElementById('grove-porte-passage');
+    if (boutonPassagePorte) boutonPassagePorte.addEventListener('click', () => {
+        passagePorteJusqua = Date.now() + DUREE_PASSAGE_PORTE;
+        dessinerPorte();
+        clearTimeout(minuteurPorte);
+        minuteurPorte = setTimeout(dessinerPorte, DUREE_PASSAGE_PORTE + 50);
+    });
+    window.simu_porteForce = () => (porteOuverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE);
+    window.simu_porteMouvement = () => mouvementPorte();
+    window.porteTest = { etat: () => ({ ouverte: porteOuverte, mouvement: mouvementPorte(), force: window.simu_porteForce() }) };
+
     window.simu_accessbit = function(angle) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle) }); };
 
     function dessinerLeds() {
@@ -12094,6 +12232,7 @@ try {
         ['grove-sec-accessbit', /^accessbit_/],
         ['grove-sec-pergola',  /^pergola_/],
         ['grove-sec-portail',  /^portail_/],
+        ['grove-sec-porte',    /^porte_/],
         ['grove-sec-iotbit',   /^iotbit_/],
         ['grove-sec-oled',     /^grove_oled_/],
         ['grove-sec-gestes',   /^grove_gestes_/],
@@ -12119,6 +12258,7 @@ try {
         dessinerStopbit();
         dessinerPergola();
         dessinerPortail();
+        dessinerPorte();
         dessinerLampbit();
         const types = window.workspace.getAllBlocks(false).map(b => b.type);
         let auMoinsUne = false;
@@ -12138,7 +12278,7 @@ try {
         const secMaquettes = document.getElementById('grove-sec-maquettes');
         if (secMaquettes) secMaquettes.classList.toggle('replie', !commune);
         ['grove-sec-pergola', 'grove-sec-portail'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
-        [window.maquettes3D, window.pergola3D, window.portail3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
+        [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
 
         // Montrer ou masquer ces sections change la hauteur de la colonne de
         // droite, donc celle du canevas. Sans cet avertissement, Blockly garde
@@ -12378,6 +12518,8 @@ try {
         dessinerPergola();
         anglePortail = 0;
         dessinerPortail();
+        passagePorteJusqua = 0;   // la position de la porte reste celle choisie par l'utilisateur
+        dessinerPorte();
         etatIot = null;
         dessinerIot();
         etatServos = {};

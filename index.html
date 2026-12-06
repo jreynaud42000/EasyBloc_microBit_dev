@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1667,6 +1667,16 @@
     .grove-bloc.vue3d-agrandie .vue3d-poignee { display: none; }
     .grove-bloc.vue3d-agrandie .grove-titre { font-size: 16px; }
     .portail-legende { font-size: 13px; line-height: 1.5; }
+    /* Kit porte d'entree (dec. 2026) : choix Fermee / Ouverte (boutons a bascule) et bouton Passage, sous la vue 3D */
+    .porte-commandes { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
+    .porte-choix { display: flex; border: 1px solid var(--bordure, #555); border-radius: 6px; overflow: hidden; }
+    .porte-choix button, .porte-passage { min-height: 32px; padding: 0 12px; border: 0; background: transparent; color: inherit;
+        font-size: 13px; cursor: pointer; }
+    .porte-choix button + button { border-left: 1px solid var(--bordure, #555); }
+    .porte-choix button[aria-pressed="true"] { background: #C2410C; color: #fff; font-weight: 600; }
+    .porte-passage { border: 1px solid var(--bordure, #555); border-radius: 6px; }
+    .porte-passage.actif { background: #e8661e; color: #fff; border-color: #e8661e; }
+    .porte-choix button:focus-visible, .porte-passage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* Scene commune (maquettes-3d.js) : choix du decor en bas a gauche ; elle remplace les vues des sections Pergola et Portail */
     .vue3d-decor { position: absolute; left: 6px; bottom: 6px; z-index: 2; display: flex; border: 1px solid rgba(255,255,255,.25);
         border-radius: 6px; overflow: hidden; }
@@ -2699,6 +2709,23 @@
           <div class="portail-legende" id="grove-portail-etat" aria-live="polite">Portail : fermé</div>
         </div>
 
+        <!-- Kit systeme domotique porte d'entree Technologie Services (dec. 2026) : un.js, dessinerPorte ; vue 3D porte-3d.js -->
+        <div class="grove-bloc" id="grove-sec-porte">
+          <span class="grove-titre">Porte d'entrée</span>
+          <div id="grove-porte-3d" class="vue3d" hidden role="img" aria-label="Vue 3D de la porte d'entrée : mur, micro:bit, détecteur de mouvement et porte avec son aimant"></div>
+          <div id="grove-porte-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-porte-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <div class="porte-commandes">
+            <div class="porte-choix" role="group" aria-label="Position de la porte">
+              <button type="button" id="grove-porte-fermee" aria-pressed="true">Fermée</button>
+              <button type="button" id="grove-porte-ouverte" aria-pressed="false">Ouverte</button>
+            </div>
+            <button type="button" class="porte-passage" id="grove-porte-passage" title="Le détecteur reste actif 3 secondes">Passage devant le détecteur</button>
+          </div>
+          <div class="portail-legende" id="grove-porte-etat" aria-live="polite">Porte : fermée</div>
+        </div>
+
         <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
         <div class="grove-bloc" id="grove-sec-stopbit">
           <span class="grove-titre">Feu STOP:bit</span>
@@ -3080,6 +3107,7 @@
   <script src="lib/three/OrbitControls.js"></script>
   <script src="pergola-3d.js"></script>
   <script src="portail-3d.js"></script>
+  <script src="porte-3d.js"></script>
   <script src="maquettes-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
@@ -3623,6 +3651,9 @@
     # Kit portail a bras articule (dec. 2026) : angle du servomoteur (un.js : simu_portail ; vue 3D portail-3d.js)
     def _portail_servo(angle): window.simu_portail(max(0, min(180, int(angle))))
     def _portail_angle(): return int(window.simu_portailAngle())
+    # Kit porte d'entree (dec. 2026) : boutons Fermee / Ouverte et Passage de « Peripheriques » (un.js : simu_porte*)
+    def _porte_mouvement(): return bool(window.simu_porteMouvement())
+    def _porte_force(): return int(window.simu_porteForce())
     # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
     # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui
     # revient ; le champ « message a recevoir » de « Peripheriques » simule une arrivee (un.js : simu_iot*).
@@ -4080,6 +4111,7 @@
             '_pergola_lames': _pergola_lames, '_pergola_eclairage': _pergola_eclairage, '_pergola_led': _pergola_led,
             '_pergola_eteindre': _pergola_eteindre, '_pergola_eau': _pergola_eau,
             '_portail_servo': _portail_servo, '_portail_angle': _portail_angle,
+            '_porte_mouvement': _porte_mouvement, '_porte_force': _porte_force,
             '_mp3_ordre': _mp3_ordre, '_mp3_piste': _mp3_piste, '_mp3_volume': _mp3_volume, '_mp3_mode': _mp3_mode,
             '_EcranOLED': _EcranOLEDMock, '_grove_oled': _grove_oled,
             '_BarreLED': _BarreLEDMock, '_grove_barre': _grove_barre,
