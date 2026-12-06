@@ -2201,3 +2201,8 @@ jusqu'a la porte, haie raccourcie et reliee a la facade, un massif deplace.
 Verifie dans l'apercu : trois kits (Table et Jardin, portail et porte ouverts), deux kits (porte + portail), porte seule
 (retour a sa vue), aucune erreur. Remarque : le haut de la facade passe derriere le toit de la pergola depuis la camera
 de depart ; tourner la vue la degage.
+Correctif (capture de l'utilisateur, vue du dessus) : dans le Jardin, la porte d'entree est tournee de 90 deg et placee
+dans le prolongement du mur rouge de la pergola (x = -7,05 ; son mur de z = -6,75 a -3,55, micro:bit cote maison), face
+au jardin, avec un seuil de gravier devant la porte. Haie d'origine remise (ouverture de z = -3,7 a 0,6), embranchement
+d'allee et bout de haie retires, un massif deplace. Verifie dans l'apercu (vue du dessus, porte ouverte). Depuis la
+camera de depart, la porte est derriere la maison : tourner la vue pour la voir.

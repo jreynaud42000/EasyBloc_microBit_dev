@@ -2,8 +2,8 @@
 // Des que le programme utilise au moins deux des trois kits (pergola, portail, porte d'entree ; choix de l'utilisateur),
 // la section « Maquettes » de Peripheriques remplace leurs vues ; seuls les kits utilises y apparaissent :
 //   - decor « Table »  : les kits poses cote a cote sur un plan de travail, chacun a sa taille (variante A) ;
-//   - decor « Jardin » : le portail agrandi a l'entree, la porte d'entree en facade de la maison au bout d'une allee
-//     (variante A choisie par l'utilisateur), la pergola sur sa terrasse.
+//   - decor « Jardin » : le portail agrandi a l'entree, la pergola sur sa terrasse, la porte d'entree dans le
+//     prolongement du mur rouge de la maison (demande de l'utilisateur).
 // Les legendes et les commandes (curseur Pluie, boutons de la porte) restent dans les sections des kits.
 // Les maquettes viennent de pergola-3d.js, portail-3d.js et porte-3d.js (window.EB_kits) ; leur etat suit les vues seules.
 // API : window.maquettes3D.kits({ pergola, portail, porte }) puis .reevaluer()  (un.js, rafraichirPanneauGrove)
@@ -25,10 +25,9 @@
         // Variante B : le portail, agrandi, ferme l'ouverture de la haie ; son boitier sert de pilier cote exterieur et le
         // vantail s'ouvre vers le jardin (groupe tourne d'un demi-tour). Ouvert, son bout arrive vers x = -0,5 : la pergola
         // est reculee (socle de x = -7,3 a -1,0) pour qu'il ne rentre pas dans la terrasse (capture de l'utilisateur).
-        // Porte d'entree : facade de la maison (mur de x = -3,6 a -0,4, en z = -4,6), face a l'allee, derriere la terrasse.
-        // Assez loin pour que la porte ouverte (jusqu'a z = -3,7) ne touche pas le vantail du portail ouvert (z = -3,2) ;
-        // sa porte (x = -1,5 a -0,5) reste a gauche de ce vantail, qui la cacherait depuis la camera.
-        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -2.0, z: -4.6, r: 0, e: 0.5 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
+        // Porte d'entree (capture de l'utilisateur) : tournee de 90 deg, dans le prolongement du mur rouge de la pergola
+        // (x = -7,05, de z = -3,5 a 1,9) ; son mur va de z = -6,75 a -3,55, la micro:bit cote maison, face au jardin (+x).
+        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -7.05, z: -5.15, r: Math.PI / 2, e: 0.5 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
                   cam: [0.9, 10.5, 14.5], cible: [-1.0, 0.2, -1.6] },
     };
 
@@ -66,16 +65,14 @@
         gravier.wrapS = gravier.wrapT = THREE.RepeatWrapping; gravier.repeat.set(1, 1);
         const allee = add(new THREE.PlaneGeometry(3.1, 1.8), std({ map: gravier, roughness: 1 }), 0.55, Y_SOL, -1.7, jardin);
         allee.rotation.x = -Math.PI / 2; allee.castShadow = false;
-        // Embranchement de l'allee jusqu'a la porte d'entree (visible avec le kit porte)
-        const alleePorte = add(new THREE.PlaneGeometry(0.6, 1.95), std({ map: gravier, roughness: 1 }), -0.7, Y_SOL + 0.002, -3.58, jardin);   // a cote de la terrasse
+        // Seuil de gravier devant la porte d'entree (visible avec le kit porte)
+        const alleePorte = add(new THREE.PlaneGeometry(1.4, 1.2), std({ map: gravier, roughness: 1 }), -6.29, Y_SOL + 0.002, -6.09, jardin);   // seuil devant la porte
         alleePorte.rotation.x = -Math.PI / 2; alleePorte.castShadow = false;
         const haie = std({ color: 0x2f5e2c, roughness: 0.95 });
-        // Haie le long de x = 1,6, ouverte entre z = -4,3 et 0,6 : le vantail du portail ferme cette ouverture ; un bout de
-        // haie relie la facade de la porte d'entree (visible avec ce kit) a la haie
-        add(new THREE.BoxGeometry(0.6, 0.7, 2.7), haie, 1.55, Y_SOL + 0.35, -5.65, jardin);
-        const haiePorte = add(new THREE.BoxGeometry(1.25, 0.7, 0.5), haie, 0.63, Y_SOL + 0.35, -4.6, jardin);   // libre du volet droit de la porte
+        // Haie le long de x = 1,6, ouverte entre z = -3,7 et 0,6 : le vantail ferme cette ouverture
+        add(new THREE.BoxGeometry(0.6, 0.7, 3.3), haie, 1.55, Y_SOL + 0.35, -5.35, jardin);
         add(new THREE.BoxGeometry(0.6, 0.7, 5.4), haie, 1.55, Y_SOL + 0.35, 3.3, jardin);
-        [[-6.5, 3.5], [-6.8, -4.7], [-0.5, 3.8], [-3.4, -6.6], [0.4, 5.2]].forEach(([x, z]) => {
+        [[-6.5, 3.5], [-5.0, -7.8], [-0.5, 3.8], [-3.4, -6.6], [0.4, 5.2]].forEach(([x, z]) => {
             const b = add(new THREE.SphereGeometry(0.55 + alea() * 0.3, 14, 10), haie, x, Y_SOL + 0.35, z, jardin); b.scale.y = 0.75; });
         [[0.6, 3.0, 0xe0607e], [-0.6, 4.6, 0xf2c14e], [-6.0, 2.6, 0xe0607e]].forEach(([x, z, c]) => {
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.09, 8, 6), std({ color: c, roughness: 0.6 }), x + (alea() - 0.5) * 0.7, Y_SOL + 0.62, z + (alea() - 0.5) * 0.5, jardin); });
@@ -96,7 +93,7 @@
         // Seuls les kits du programme sont montres ; le bouton du boitier n'a de sens qu'avec le portail
         function montrer() {
             pergola.groupe.visible = kitsVisibles.pergola; portail.groupe.visible = kitsVisibles.portail; porte.groupe.visible = kitsVisibles.porte;
-            alleePorte.visible = haiePorte.visible = kitsVisibles.porte;
+            alleePorte.visible = kitsVisibles.porte;
             const b = box.querySelector('.vue3d-second'); if (b) b.hidden = !kitsVisibles.portail;
         }
         choisir(decor, false);
