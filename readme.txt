@@ -2206,3 +2206,8 @@ dans le prolongement du mur rouge de la pergola (x = -7,05 ; son mur de z = -6,7
 au jardin, avec un seuil de gravier devant la porte. Haie d'origine remise (ouverture de z = -3,7 a 0,6), embranchement
 d'allee et bout de haie retires, un massif deplace. Verifie dans l'apercu (vue du dessus, porte ouverte). Depuis la
 camera de depart, la porte est derriere la maison : tourner la vue pour la voir.
+
+Correctif (capture de l'utilisateur) : dans le Jardin, la porte d'entree est remontee au niveau de la terrasse (y = 0).
+Elle repose sur une dalle claire de 2,3 x 3,25 (dessus en y = 0) qui porte le kit et ses volets, sert de seuil devant la
+porte et touche la terrasse ; elle remplace le seuil de gravier et n'apparait qu'avec ce kit. Verifie dans l'apercu
+(porte ouverte, vues avant et arriere) : le vantail et le kit sont poses sur la dalle, au ras du plancher de la terrasse.

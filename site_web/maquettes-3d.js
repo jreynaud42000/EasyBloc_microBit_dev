@@ -27,7 +27,8 @@
         // est reculee (socle de x = -7,3 a -1,0) pour qu'il ne rentre pas dans la terrasse (capture de l'utilisateur).
         // Porte d'entree (capture de l'utilisateur) : tournee de 90 deg, dans le prolongement du mur rouge de la pergola
         // (x = -7,05, de z = -3,5 a 1,9) ; son mur va de z = -6,75 a -3,55, la micro:bit cote maison, face au jardin (+x).
-        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -7.05, z: -5.15, r: Math.PI / 2, e: 0.5 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
+        // y = 0 : posee sur une dalle au niveau de la terrasse (demande de l'utilisateur), qui sert aussi de seuil.
+        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -7.05, z: -5.15, r: Math.PI / 2, e: 0.5, y: 0 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
                   cam: [0.9, 10.5, 14.5], cible: [-1.0, 0.2, -1.6] },
     };
 
@@ -65,9 +66,9 @@
         gravier.wrapS = gravier.wrapT = THREE.RepeatWrapping; gravier.repeat.set(1, 1);
         const allee = add(new THREE.PlaneGeometry(3.1, 1.8), std({ map: gravier, roughness: 1 }), 0.55, Y_SOL, -1.7, jardin);
         allee.rotation.x = -Math.PI / 2; allee.castShadow = false;
-        // Seuil de gravier devant la porte d'entree (visible avec le kit porte)
-        const alleePorte = add(new THREE.PlaneGeometry(1.4, 1.2), std({ map: gravier, roughness: 1 }), -6.29, Y_SOL + 0.002, -6.09, jardin);   // seuil devant la porte
-        alleePorte.rotation.x = -Math.PI / 2; alleePorte.castShadow = false;
+        // Dalle de la porte d'entree (visible avec ce kit) : au niveau de la terrasse (dessus en y = 0), sous le kit et ses
+        // volets, et devant la porte en guise de seuil ; elle touche la terrasse (z = -3,6)
+        const alleePorte = add(new THREE.BoxGeometry(2.3, -Y_SOL, 3.25), std({ color: 0xdedad2, roughness: 0.9 }), -6.8, Y_SOL / 2, -5.225, jardin);
         const haie = std({ color: 0x2f5e2c, roughness: 0.95 });
         // Haie le long de x = 1,6, ouverte entre z = -3,7 et 0,6 : le vantail ferme cette ouverture
         add(new THREE.BoxGeometry(0.6, 0.7, 3.3), haie, 1.55, Y_SOL + 0.35, -5.35, jardin);
@@ -86,7 +87,7 @@
             placer(pergola, D.pergola, 0);
             // Le dessous des plaques du portail (y = 0,05 dans son groupe) pose sur le plan de travail ou la pelouse
             placer(portail, D.portail, Y_SOL - 0.05 * D.portail.e);
-            placer(porte, D.porte, Y_SOL);
+            placer(porte, D.porte, D.porte.y !== undefined ? D.porte.y : Y_SOL);
             montrer();
             if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
         }
