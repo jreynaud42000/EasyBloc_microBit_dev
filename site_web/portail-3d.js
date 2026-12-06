@@ -14,11 +14,7 @@
     const R_SECTEUR = 1.05, R_PIGNON = R_SECTEUR * OUVERTURE_VANTAIL / 175;
 
     // Maquette du portail construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
-    // options.reel (decor « Jardin », choix de l'utilisateur) : comme un vrai portail, le vantail ferme part de la charniere
-    // a l'oppose du boitier (dans l'alignement de la haie) et s'ouvre de 90 deg ; bras, biellette et engrenages tournent
-    // dans l'autre sens. Sans l'option : mouvement du kit (ferme = vantail replie le long des plaques).
-    function fabriquer(THREE, options) {
-        const REEL = !!(options && options.reel);
+    function fabriquer(THREE) {
         const kit = new THREE.Group();
         let graine = 11;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
@@ -66,8 +62,7 @@
         // Reperes (vue de dessus) : pivot du secteur P, charniere du vantail H. Angle a d'une piece : direction
         // (cos a, -sin a) dans le plan x / z ; 90 deg = vers l'arriere (ferme), 0 deg = vers +x (ouvert).
         const PIVOT = new THREE.Vector3(0.3, 0, 0.1), CHARNIERE = new THREE.Vector3(2.4, 0, 1.45);
-        // Bout du bras (et patte du vantail) : 1,5 le long de la piece, 0,1 sur le cote interieur (vers les plaques)
-        const LONG_BRAS = 1.5, DECALE = REEL ? 0.1 : -0.1;
+        const LONG_BRAS = 1.5, DECALE = -0.1;   // bout du bras (et patte du vantail) : 1,5 le long de la piece, 0,1 sur le cote
         const Y_PIECES = yDessus + 0.05;          // pignon et secteur, poses sur la plaque du haut
         const dirA = a => new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
         // Pignon : a l'oppose du bras (vers l'avant gauche, hors des parois du boitier), a la distance d'engrenement
@@ -86,18 +81,17 @@
         // Secteur dente, une seule piece avec son bras (rotation 0 : bras vers +x). Dents a l'oppose du bras,
         // meme pas que le pignon ; l'arc couvre toute la course (contact de 125 a 215 deg dans le repere du secteur).
         const secteur = new THREE.Group(); secteur.position.set(PIVOT.x, Y_PIECES, PIVOT.z); kit.add(secteur);
-        // Mode reel : le secteur tourne de -90 a 0 deg, le contact va de 215 a 305 deg (arc centre de l'autre cote)
-        const nDents = REEL ? 12 : 15, demiArc = nDents * (2 * Math.PI / 18) * R_PIGNON / R_SECTEUR / 2;
-        const centreArc = A_PIGNON + (REEL ? 1 : -1) * Math.PI / 4;
-        const ptsSect = profilDents(R_SECTEUR - 0.05, nDents, 0.09, centreArc - demiArc, centreArc + demiArc);
-        ptsSect.push(new THREE.Vector2(0.15, -0.3), new THREE.Vector2(0.15, 0.3));   // bords droits vers le moyeu
+        const nDents = 15, demiArc = nDents * (2 * Math.PI / 18) * R_PIGNON / R_SECTEUR / 2;
+        // Contour d'une seule piece (remarque de l'utilisateur, capture du secteur) : arc dente, bord droit jusqu'a la
+        // racine du bras, bras effile, bout arrondi, retour par l'autre bord du bras. Forme : y = -z du monde, d'ou -DECALE.
+        const ptsSect = profilDents(R_SECTEUR - 0.05, nDents, 0.09, A_PIGNON - Math.PI / 4 - demiArc, A_PIGNON - Math.PI / 4 + demiArc);
+        const yb = -DECALE, LARG_RACINE = 0.34, LARG_BOUT = 0.12;
+        ptsSect.push(new THREE.Vector2(0.28, yb - LARG_RACINE));
+        ptsSect.push(new THREE.Vector2(LONG_BRAS, yb - LARG_BOUT));
+        for (let i = 1; i < 12; i++) { const a = -Math.PI / 2 + i * Math.PI / 12; ptsSect.push(new THREE.Vector2(LONG_BRAS + Math.cos(a) * LARG_BOUT, yb + Math.sin(a) * LARG_BOUT)); }
+        ptsSect.push(new THREE.Vector2(LONG_BRAS, yb + LARG_BOUT));
+        ptsSect.push(new THREE.Vector2(0.28, yb + LARG_RACINE));
         secteur.add(engrenage(ptsSect, boisMobile, 0.06));
-        // Bras effile termine par un bout arrondi (forme : y = -z du monde, d'ou -DECALE)
-        const fb = new THREE.Shape(), yb = -DECALE;
-        fb.moveTo(-0.1, 0.32); fb.lineTo(LONG_BRAS, yb + 0.12);
-        fb.absarc(LONG_BRAS, yb, 0.12, Math.PI / 2, -Math.PI / 2, true);
-        fb.lineTo(-0.1, -0.32); fb.closePath();
-        secteur.add(engrenage(fb.getPoints(12), boisMobile, 0.06));
         // Vis filetee du pivot et son ecrou
         add(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 10), acier, 0, 0.3, 0, secteur);
         for (let i = 0; i < 9; i++) add(new THREE.TorusGeometry(0.05, 0.012, 4, 12), acier, 0, 0.16 + i * 0.06, 0, secteur).rotation.x = Math.PI / 2;
@@ -116,8 +110,7 @@
             g.fillText('Technologie', 160, 52); g.fillText('Services', 160, 112);
         });
         const plaqueGrav = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshStandardMaterial({ map: grav, transparent: true, roughness: 0.8 }));
-        // Mode reel (portail tourne d'un demi-tour dans le jardin) : gravure retournee pour rester lisible depuis la camera
-        plaqueGrav.rotation.set(-Math.PI / 2, 0, REEL ? Math.PI : 0); plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); kit.add(plaqueGrav);
+        plaqueGrav.rotation.x = -Math.PI / 2; plaqueGrav.position.set(0.7, yDessus + 0.002, 1.4); kit.add(plaqueGrav);
 
         // Charniere : axe vertical dans les languettes des deux plaques, tenon carre dessus
         add(new THREE.CylinderGeometry(0.07, 0.07, yDessus - Y_BAS + 0.12, 12), boisFonce, CHARNIERE.x, (Y_BAS + yDessus) / 2 + 0.06, CHARNIERE.z);
@@ -165,10 +158,10 @@
         const tmpA = new THREE.Vector3(), AXE_Y = new THREE.Vector3(0, 1, 0);
         function poser() {
             const r = angle * Math.PI / 180;
-            pignon.rotation.y = REEL ? -r : r;
+            pignon.rotation.y = r;
             // Ferme (0 deg) : vantail replie le long des plaques (90 deg) ; ouvert (175 deg) : vers l'exterieur (0 deg).
             // Le secteur tourne en sens inverse du pignon (rapport R_PIGNON / R_SECTEUR) ; le vantail suit le bras.
-            const g = REEL ? -Math.PI / 2 + r * R_PIGNON / R_SECTEUR : Math.PI / 2 - r * R_PIGNON / R_SECTEUR;
+            const g = Math.PI / 2 - r * R_PIGNON / R_SECTEUR;
             secteur.rotation.y = g;
             vantail.rotation.y = g;
             // Biellette : du bout du bras (P + d) a la patte du vantail (H + d), d tourne avec le bras
