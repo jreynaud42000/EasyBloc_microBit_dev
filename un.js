@@ -12271,13 +12271,16 @@ try {
         }
         const panneau = document.getElementById('grove-panneau');
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
-        // Pergola ET portail : une seule scene 3D (section « Maquettes », maquettes-3d.js) remplace leurs deux vues ;
-        // leurs legendes et le curseur Pluie restent dans leurs sections.
-        const commune = types.some(t => /^pergola_/.test(t)) && types.some(t => /^portail_/.test(t))
+        // Au moins deux des trois kits (pergola, portail, porte d'entree) : une seule scene 3D (section « Maquettes »,
+        // maquettes-3d.js) remplace leurs vues et ne montre que les kits utilises ; legendes et commandes restent.
+        const kitsUtilises = { pergola: types.some(t => /^pergola_/.test(t)), portail: types.some(t => /^portail_/.test(t)),
+            porte: types.some(t => /^porte_/.test(t)) };
+        const commune = Object.values(kitsUtilises).filter(Boolean).length >= 2
             && !!(window.maquettes3D && window.maquettes3D.disponible());
+        if (commune) window.maquettes3D.kits(kitsUtilises);
         const secMaquettes = document.getElementById('grove-sec-maquettes');
         if (secMaquettes) secMaquettes.classList.toggle('replie', !commune);
-        ['grove-sec-pergola', 'grove-sec-portail'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
+        ['grove-sec-pergola', 'grove-sec-portail', 'grove-sec-porte'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
         [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
 
         // Montrer ou masquer ces sections change la hauteur de la colonne de

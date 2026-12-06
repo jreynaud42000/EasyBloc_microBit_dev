@@ -2483,4 +2483,8 @@ window.DICO_EN = {
   "oui": "yes",
   "non": "no",
   "porte d'entrée": "front door",
+  // ── Scène commune à trois kits (déc. 2026) ──
+  "Les kits sur une table": "The kits on a table",
+  "Les kits dans le jardin": "The kits in the garden",
+  "Vue 3D commune : les kits Technologie Services du programme dans la même scène": "Shared 3D view: the program's Technologie Services kits in the same scene",
 };

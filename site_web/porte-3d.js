@@ -3,7 +3,7 @@
 // D'apres la notice : mur noir imprime en 3D, deux volets sur charnieres replies vers l'arriere, carte Grove et micro:bit
 // a gauche, capteur de mouvement PIR Grove en haut a droite, porte sous le PIR (charniere a droite) avec l'aimant colle
 // dans son coin haut gauche, juste a cote de la micro:bit (sa boussole mesure le champ de l'aimant : porte fermee).
-// API : window.porte3D.maj({ ouverte, mouvement })
+// API : window.porte3D.maj({ ouverte, mouvement }). Maquette aussi dans la scene commune (window.EB_kits.porte).
 // La scene n'est construite qu'a la premiere apparition de la section ; l'animation tourne seulement quand elle est visible.
 (function () {
     'use strict';
@@ -120,7 +120,10 @@
         if (!window.THREE || !window.THREE.OrbitControls || !window.EB_vue3D || !window.EB_vue3D.webglDisponible() || !window.IntersectionObserver) { echec = true; return; }
         let visible = false;
         const section = box.closest('.grove-bloc');
+        // Scene commune (maquettes-3d.js) : la vue seule ne se construit ni ne s'anime
+        const remplacee = () => !!(section && section.classList.contains('vue3d-commune'));
         const evaluer = () => {
+            if (remplacee()) { if (api) api.demarrer(false); return; }
             if (visible && !api && !echec) {
                 try {
                     api = construire(box);

@@ -2187,4 +2187,17 @@ carte Grove et micro:bit, PIR, cable, porte sur charniere qui s'ouvre de 100 deg
 3 secondes). La position de la porte reste celle choisie entre deux simulations. Exemple d'aide : le programme du kit
 (visage heureux / triste, fantome au passage ; le kit affiche l'icone "en colere", absente des blocs). Traductions anglaises.
 Verifie dans l'apercu : code Python genere, boutons et legende (force, mouvement), vue 3D fermee, ouverte et pendant un
-passage, montage (detecteur sur P1/P15), aucune erreur. Pas fait : exercices du kit, place dans la scene commune "Maquettes".
+passage, montage (detecteur sur P1/P15), aucune erreur. Pas fait : exercices du kit.
+
+73. SCENE 3D COMMUNE A TROIS KITS : PERGOLA, PORTAIL, PORTE D'ENTREE (dec. 2026, demande de l'utilisateur)
+Choix de l'utilisateur : la scene "Maquettes" remplace les vues separees des que le programme utilise au moins deux des
+trois kits, et ne montre que les kits utilises (un.js : kitsUtilises, maquettes3D.kits) ; dans le Jardin, la porte
+d'entree sert de facade a la maison, au bout d'une allee (variante A). La vue seule de la porte s'efface comme les autres
+(classe vue3d-commune) ; le bouton "Boitier opaque" n'apparait qu'avec le portail.
+Table : pergola (x = -3,4), porte reduite (e = 0,45) au milieu, portail (x = 5,6). Jardin : facade en z = -4,6, de x = -3,6
+a -0,4, derriere la terrasse ; sa porte ouverte (jusqu'a z = -3,7) ne touche pas le vantail du portail ouvert (z = -3,2)
+et reste a gauche de ce vantail, qui la cachait depuis la camera dans les essais plus a droite. Embranchement d'allee
+jusqu'a la porte, haie raccourcie et reliee a la facade, un massif deplace.
+Verifie dans l'apercu : trois kits (Table et Jardin, portail et porte ouverts), deux kits (porte + portail), porte seule
+(retour a sa vue), aucune erreur. Remarque : le haut de la facade passe derriere le toit de la pergola depuis la camera
+de depart ; tourner la vue la degage.
