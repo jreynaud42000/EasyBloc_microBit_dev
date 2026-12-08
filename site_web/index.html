@@ -1233,6 +1233,21 @@
        Sans cela, la section prend la largeur de son canevas, qui se regle sur elle : la vue debordait a droite. */
     #grove-panneau .tab-extensions > #grove-sec-kitronik, #grove-panneau .tab-extensions > #grove-sec-maquettes { flex: 1 1 100%; min-width: 0; }
     .vue3d canvas { max-width: 100%; }
+    /* Poignee d'angle des vues 3D (pergola-3d.js : preparerAngle) : largeur et hauteur au glisser. Vue elargie : sa
+       section prend la largeur de la vue et sa colonne s'elargit (les autres colonnes se resserrent). */
+    .vue3d { max-width: 100%; }
+    .vue3d-angle { position: absolute; right: 0; bottom: 0; z-index: 2; width: 24px; height: 24px; display: flex;
+                   align-items: flex-end; justify-content: flex-end; cursor: nwse-resize; touch-action: none; color: #f1f1f1;
+                   background: linear-gradient(135deg, transparent 50%, rgba(20,22,27,.55) 50%); border-radius: 0 0 8px 0; }
+    .vue3d-angle svg { width: 14px; height: 14px; margin: 0 3px 3px 0; filter: drop-shadow(0 0 1px rgba(0,0,0,.9)); }
+    .vue3d-angle:hover { background: linear-gradient(135deg, transparent 50%, rgba(40,44,52,.95) 50%); }
+    .vue3d-angle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .grove-bloc.vue3d-largeur-fixe { width: min-content; max-width: 100%; }
+    #grove-panneau .tab-extensions > #grove-sec-kitronik.vue3d-largeur-fixe, #grove-panneau .tab-extensions > #grove-sec-maquettes.vue3d-largeur-fixe { flex: 0 1 auto; }
+    #grove-panneau .tab-col:has(> .vue3d-largeur-fixe:not(.replie):not(.vue3d-commune)) { flex: 0 0 auto; max-width: 100%; }
+    .grove-bloc.vue3d-agrandie .vue3d-angle { display: none; }
+    .grove-bloc.vue3d-agrandie .vue3d { width: auto !important; }
+    .grove-bloc.vue3d-agrandie.vue3d-largeur-fixe { width: auto; max-width: none; }
     #grove-panneau.montage-reglages.reglages-vides { display: none !important; }
     .montage-appui { cursor: pointer; touch-action: none; }
     .montage-appui:focus { outline: none; }

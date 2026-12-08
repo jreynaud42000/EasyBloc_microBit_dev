@@ -2247,3 +2247,12 @@ section prenait la largeur de son canevas, qui se regle sur elle. index.html : l
 kits Technologie Services) occupent une rangee entiere a la largeur du panneau (flex 1 1 100%, min-width 0), canevas
 borne a 100%. Verifie dans l'apercu : vue a la largeur du panneau (242 px pour 268), puis panneau elargi et retreci
 (618 px pour 643, 278 px pour 303), sans debordement.
+Ajout (demande de l'utilisateur) : taille des vues 3D au glisser. Poignee d'angle en bas a droite de chaque vue 3D
+(pergola-3d.js : preparerAngle, appelee par preparerAgrandissement ; donc scenes communes et vues seules) : glisser regle
+la largeur et la hauteur. Largeur bornee a celle de Peripheriques (pas de debordement) ; une fois choisie, la section
+prend la largeur de la vue et les legendes des cartes peuvent se placer a cote (rangee des extensions), ou sa colonne
+s'elargit (colonnes, :has). Taille memorisee (cle de hauteur + "Largeur") ; double-clic : taille d'origine ; clavier :
+fleches gauche / droite pour la largeur, haut / bas pour la hauteur (Maj : 80 px). Plein cadre : poignee masquee et
+largeur libre. Audit ui-ux-pro-max (dragging movements) : clavier et bouton plein cadre comme alternatives au glisser.
+Verifie dans l'apercu : glisser a la souris (vue retrecie et allongee, legende du lampadaire a cote), largeur bornee
+a 678 px dans un panneau de 703 sans debordement, memorisation, clavier, double-clic, plein cadre.

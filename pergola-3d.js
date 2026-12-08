@@ -215,6 +215,59 @@
     const HAUT_MIN = 160, HAUT_MAX = 720;
     const ICONE_AGRANDIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></svg>';
     const ICONE_REDUIRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v6h6M10 20v-6H4M14 10l6-6M10 14l-6 6"/></svg>';
+    // ---- Poignee d'angle (dec. 2026, demande de l'utilisateur) : largeur et hauteur de la vue au glisser ----
+    // En bas a droite de la vue. Largeur bornee a celle de « Peripheriques » ; la colonne de la section s'elargit avec
+    // elle (CSS : .vue3d-largeur-fixe). Taille memorisee (cle + « Largeur ») ; double-clic : taille d'origine. Clavier :
+    // fleches gauche / droite pour la largeur, haut / bas pour la hauteur (Maj : pas de 80 px) ; le bouton plein cadre
+    // reste l'autre moyen d'agrandir sans glisser (audit ui-ux-pro-max : dragging movements).
+    const LARG_MIN = 200;
+    const ICONE_ANGLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 6L6 14M14 10l-4 4M14 2L2 14"/></svg>';
+    function preparerAngle(box, section, fixerHauteur, cleHauteur) {
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const CLE_LARGEUR = cleHauteur + 'Largeur';
+        const panneau = box.closest('#grove-panneau');
+        const largeurMax = () => Math.max(LARG_MIN, (panneau ? panneau.clientWidth : (section && section.parentElement ? section.parentElement.clientWidth : 1200)) - 16);
+        const fixerLargeur = (w, garder, borner) => {
+            w = Math.max(LARG_MIN, Math.round(w)); if (borner) w = Math.min(largeurMax(), w);
+            box.style.width = w + 'px';
+            if (section) section.classList.add('vue3d-largeur-fixe');
+            if (garder) { try { localStorage.setItem(CLE_LARGEUR, String(w)); } catch (e) { /* stockage indisponible */ } }
+        };
+        let memo = 0; try { memo = Number(localStorage.getItem(CLE_LARGEUR)) || 0; } catch (e) { memo = 0; }
+        if (memo) fixerLargeur(memo, false, false);
+        const angle = document.createElement('div');
+        angle.className = 'vue3d-angle'; angle.tabIndex = 0; angle.setAttribute('role', 'button');
+        const texte = tr('Taille de la vue 3D : glisser (double-clic : taille d\'origine ; flèches : largeur et hauteur)');
+        angle.title = texte; angle.setAttribute('aria-label', texte);
+        angle.innerHTML = ICONE_ANGLE;
+        angle.addEventListener('pointerdown', e => {
+            e.preventDefault(); e.stopPropagation();
+            try { angle.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+            const x0 = e.clientX, y0 = e.clientY, w0 = box.clientWidth, h0 = box.clientHeight;
+            const bouger = ev => { fixerLargeur(w0 + ev.clientX - x0, false, true); fixerHauteur(h0 + ev.clientY - y0, false); };
+            const lacher = () => {
+                angle.removeEventListener('pointermove', bouger); angle.removeEventListener('pointerup', lacher);
+                angle.removeEventListener('pointercancel', lacher);
+                fixerLargeur(box.clientWidth, true, true); fixerHauteur(box.clientHeight, true);
+            };
+            angle.addEventListener('pointermove', bouger); angle.addEventListener('pointerup', lacher); angle.addEventListener('pointercancel', lacher);
+        });
+        angle.addEventListener('dblclick', e => {
+            e.stopPropagation();
+            box.style.width = ''; box.style.height = '';
+            if (section) section.classList.remove('vue3d-largeur-fixe');
+            try { localStorage.removeItem(CLE_LARGEUR); localStorage.removeItem(cleHauteur); } catch (err) { /* rien */ }
+        });
+        angle.addEventListener('keydown', e => {
+            const pas = e.shiftKey ? 80 : 20;
+            if (e.key === 'ArrowRight') { e.preventDefault(); fixerLargeur(box.clientWidth + pas, true, true); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); fixerLargeur(box.clientWidth - pas, true, true); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); fixerHauteur(box.clientHeight + pas, true); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); fixerHauteur(box.clientHeight - pas, true); }
+        });
+        box.appendChild(angle);
+    }
+
     function preparerAgrandissement(box, options) {
         const tr = t => (window.tr ? window.tr(t) : t);
         const section = box.closest('.grove-bloc');
@@ -250,6 +303,7 @@
                 else if (e.key === 'ArrowUp') { e.preventDefault(); fixer(box.clientHeight - pas, true); }
             });
         }
+        preparerAngle(box, section, fixer, CLE_HAUTEUR);
         if (!section) return () => {};
         const bouton = document.createElement('button');
         bouton.type = 'button'; bouton.className = 'vue3d-bouton vue3d-agrandir';

@@ -2494,4 +2494,5 @@ window.DICO_EN = {
   "Les cartes Kitronik autour d'un passage piéton": "The Kitronik boards around a pedestrian crossing",
   "Les cartes Kitronik sur une table": "The Kitronik boards on a table",
   "Vue 3D commune : les cartes Kitronik du programme dans la même scène": "Shared 3D view: the program's Kitronik boards in the same scene",
+  "Taille de la vue 3D : glisser (double-clic : taille d'origine ; flèches : largeur et hauteur)": "3D view size: drag (double-click: original size; arrow keys: width and height)",
 };
