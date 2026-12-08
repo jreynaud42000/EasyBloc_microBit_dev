@@ -1229,6 +1229,10 @@
        capteurs » (montage.js, rangerTableau : rangee .tab-extensions) ; le montage ne les dessine pas, les replier
        les faisait disparaitre. */
     #grove-panneau .tab-extensions { display: flex; flex-wrap: wrap; gap: 0 18px; }
+    /* Scenes 3D communes (cartes Kitronik, kits Technologie Services) : une rangee entiere, a la largeur du panneau.
+       Sans cela, la section prend la largeur de son canevas, qui se regle sur elle : la vue debordait a droite. */
+    #grove-panneau .tab-extensions > #grove-sec-kitronik, #grove-panneau .tab-extensions > #grove-sec-maquettes { flex: 1 1 100%; min-width: 0; }
+    .vue3d canvas { max-width: 100%; }
     #grove-panneau.montage-reglages.reglages-vides { display: none !important; }
     .montage-appui { cursor: pointer; touch-action: none; }
     .montage-appui:focus { outline: none; }

@@ -2240,3 +2240,10 @@ et pour la scene des kits Technologie Services. index.html : section, CSS (dessi
 tableau des modules), script. montage.js : SECTIONS_EXTENSIONS. langue-en.js : traductions. Exe : kitronik-3d.js ajoute
 a app.spec. Verifie dans l'apercu : trois decors, feu rouge, lampe allumee de jour et de nuit, barriere levee et
 baissee, retour au dessin 2D avec une seule carte.
+
+Correctif (capture de l'utilisateur) : dans le tableau des modules, la scene "Cartes Kitronik" debordait a droite du
+panneau (vue coupee, barre de defilement horizontale). La rangee des extensions (.tab-extensions) est en flex : la
+section prenait la largeur de son canevas, qui se regle sur elle. index.html : les deux scenes communes (cartes Kitronik,
+kits Technologie Services) occupent une rangee entiere a la largeur du panneau (flex 1 1 100%, min-width 0), canevas
+borne a 100%. Verifie dans l'apercu : vue a la largeur du panneau (242 px pour 268), puis panneau elargi et retreci
+(618 px pour 643, 278 px pour 303), sans debordement.
