@@ -336,7 +336,131 @@
         box.appendChild(bouton);
         return basculer;
     }
-    window.EB_vue3D = { preparerAgrandissement, webglDisponible, creerVue };
+    // ---- Disposer les modules d'une scene commune (dec. 2026, demande de l'utilisateur) ----
+    // Bouton « Disposer » en haut a gauche de la vue : en mode disposition, un clic sur un module le selectionne (cadre
+    // jaune) et le glisser le deplace sur le sol ; ⟲ ⟳ le font pivoter de 15 deg (Maj : 90 deg) ; « Positions d'origine »
+    // remet la disposition du decor. Clavier (focus dans la vue) : fleches pour deplacer (Maj : plus loin). Hors des
+    // modules, le glisser fait toujours tourner la vue. Disposition retenue sur ce poste, pour chaque decor (o.cle).
+    // o : { cle, decor() -> nom du decor, modules() -> [{ id, nom, groupe }] visibles, replacer() -> remet le decor }
+    // Rend { lire(decor, id) -> { x, z, r } memorise ou undefined }, a appliquer par la scene quand elle place ses modules.
+    const ICONE_TRIGO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+    const ICONE_HORAIRE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>';
+    function preparerDisposition(v, box, o) {
+        const THREE = v.THREE, tr = t => (window.tr ? window.tr(t) : t);
+        let memo = {};
+        try { memo = JSON.parse(localStorage.getItem(o.cle) || '{}') || {}; } catch (e) { memo = {}; }
+        const garder = () => { try { localStorage.setItem(o.cle, JSON.stringify(memo)); } catch (e) { /* stockage indisponible */ } };
+        const lire = (decor, id) => (memo[decor] && memo[decor][id]) || undefined;
+        let actif = false, choisi = null;
+        const cadre = new THREE.BoxHelper(undefined, 0xffd54a); cadre.visible = false; v.scene.add(cadre);
+        v.surImage(() => { if (cadre.visible && choisi) cadre.update(); });
+
+        // Barre d'outils
+        const barre = document.createElement('div'); barre.className = 'vue3d-dispo';
+        const bouton = (html, titre, classe) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html;
+            b.title = tr(titre); b.setAttribute('aria-label', tr(titre)); if (classe) b.className = classe; return b; };
+        const bDisposer = bouton(tr('Disposer'), 'Disposer les modules : cliquer sur un module puis le faire glisser');
+        bDisposer.setAttribute('aria-pressed', 'false');
+        const outils = document.createElement('div'); outils.className = 'vue3d-dispo-outils'; outils.hidden = true;
+        const liste = document.createElement('select'); liste.setAttribute('aria-label', tr('Module à déplacer')); liste.title = tr('Module à déplacer');
+        const bTrigo = bouton(ICONE_TRIGO, 'Tourner dans le sens trigonométrique (15°, Maj : 90°)', 'vue3d-dispo-icone');
+        const bHoraire = bouton(ICONE_HORAIRE, 'Tourner dans le sens horaire (15°, Maj : 90°)', 'vue3d-dispo-icone');
+        const bOrigine = bouton(tr('Positions d\'origine'), 'Remettre les modules de ce décor à leur place d\'origine');
+        outils.append(liste, bTrigo, bHoraire, bOrigine); barre.append(bDisposer, outils); box.appendChild(barre);
+
+        function majListe() {
+            const mods = o.modules();
+            liste.innerHTML = '';
+            mods.forEach(m => { const op = document.createElement('option'); op.value = m.id; op.textContent = tr(m.nom); liste.appendChild(op); });
+            if (!choisi || !mods.some(m => m.id === choisi.id)) choisir(mods[0] || null);
+            else liste.value = choisi.id;
+        }
+        function choisir(m) {
+            choisi = m;
+            cadre.visible = !!(actif && m);
+            if (m) { cadre.setFromObject(m.groupe); liste.value = m.id; }
+            [bTrigo, bHoraire].forEach(b => { b.disabled = !m; });
+        }
+        function noter(m) {
+            const d = o.decor(), g = m.groupe;
+            memo[d] = memo[d] || {};
+            memo[d][m.id] = { x: +g.position.x.toFixed(3), z: +g.position.z.toFixed(3), r: +g.rotation.y.toFixed(4) };
+            garder();
+        }
+        const LIMITE = 16;
+        const borner = val => Math.max(-LIMITE, Math.min(LIMITE, val));
+        function basculer(oui) {
+            actif = !!oui;
+            bDisposer.setAttribute('aria-pressed', actif ? 'true' : 'false');
+            outils.hidden = !actif;
+            box.classList.toggle('vue3d-disposer', actif);
+            if (actif) majListe(); else { cadre.visible = false; v.ctl.enabled = true; }
+            if (actif && choisi) cadre.visible = true;
+        }
+        bDisposer.addEventListener('click', () => basculer(!actif));
+        liste.addEventListener('change', () => choisir(o.modules().find(m => m.id === liste.value) || null));
+        const tourner = (sens, e) => {
+            if (!choisi) return;
+            choisi.groupe.rotation.y += sens * (e.shiftKey ? Math.PI / 2 : Math.PI / 12);
+            noter(choisi);
+        };
+        bTrigo.addEventListener('click', e => tourner(1, e));
+        bHoraire.addEventListener('click', e => tourner(-1, e));
+        bOrigine.addEventListener('click', () => { delete memo[o.decor()]; garder(); o.replacer(); if (choisi) cadre.setFromObject(choisi.groupe); });
+
+        // Glisser un module sur le sol : rayon de la souris vers un plan horizontal a la hauteur du module
+        const rayon = new THREE.Raycaster(), souris = new THREE.Vector2(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
+        const viser = e => { const r = v.R.domElement.getBoundingClientRect();
+            souris.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); rayon.setFromCamera(souris, v.cam); };
+        function toucher(e) {
+            viser(e);
+            let meilleur = null, dist = Infinity;
+            o.modules().forEach(m => { const t = rayon.intersectObject(m.groupe, true).filter(i => i.object.visible);
+                if (t.length && t[0].distance < dist) { dist = t[0].distance; meilleur = m; } });
+            return meilleur;
+        }
+        box.addEventListener('pointerdown', e => {
+            if (!actif || e.target !== v.R.domElement || e.button !== 0) return;
+            const m = toucher(e);
+            if (!m) return;   // a cote d'un module : la vue tourne comme d'habitude
+            e.stopPropagation(); e.preventDefault();
+            choisir(m);
+            v.ctl.enabled = false;
+            plan.constant = -m.groupe.position.y;
+            if (!rayon.ray.intersectPlane(plan, point)) { v.ctl.enabled = true; return; }
+            const dx = m.groupe.position.x - point.x, dz = m.groupe.position.z - point.z;
+            const cible = v.R.domElement;
+            try { cible.setPointerCapture(e.pointerId); } catch (err) { /* pointeur deja relache */ }
+            const bouger = ev => { viser(ev); if (rayon.ray.intersectPlane(plan, point)) {
+                m.groupe.position.x = borner(point.x + dx); m.groupe.position.z = borner(point.z + dz); } };
+            const lacher = () => {
+                cible.removeEventListener('pointermove', bouger, true); cible.removeEventListener('pointerup', lacher, true);
+                cible.removeEventListener('pointercancel', lacher, true);
+                v.ctl.enabled = true; noter(m);
+            };
+            cible.addEventListener('pointermove', bouger, true); cible.addEventListener('pointerup', lacher, true); cible.addEventListener('pointercancel', lacher, true);
+        }, true);
+        // Curseur : main sur un module, fleches de rotation ailleurs
+        box.addEventListener('pointermove', e => {
+            if (!actif || e.buttons || e.target !== v.R.domElement) return;
+            v.R.domElement.style.cursor = toucher(e) ? 'move' : '';
+        });
+        // Clavier : fleches pour deplacer le module choisi (le long des axes de la vue)
+        box.addEventListener('keydown', e => {
+            // Seulement depuis la barre d'outils (pas la liste, ni la poignee d'angle qui regle la taille de la vue)
+            if (!actif || !choisi || !/^Arrow/.test(e.key) || e.target === liste || !barre.contains(e.target)) return;
+            e.preventDefault();
+            const pas = e.shiftKey ? 1 : 0.25, avant = new THREE.Vector3();
+            v.cam.getWorldDirection(avant); avant.y = 0; avant.normalize();
+            const droite = new THREE.Vector3(-avant.z, 0, avant.x);
+            const d = e.key === 'ArrowUp' ? avant : e.key === 'ArrowDown' ? avant.clone().negate() : e.key === 'ArrowRight' ? droite : droite.clone().negate();
+            choisi.groupe.position.x = borner(choisi.groupe.position.x + d.x * pas);
+            choisi.groupe.position.z = borner(choisi.groupe.position.z + d.z * pas);
+            noter(choisi);
+        });
+        return { lire, majListe: () => { if (actif) majListe(); } };
+    }
+    window.EB_vue3D = { preparerAgrandissement, webglDisponible, creerVue, preparerDisposition };
     window.EB_kits = window.EB_kits || {};
     window.EB_kits.pergola = fabriquer;
 

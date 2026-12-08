@@ -25,10 +25,11 @@
         // Variante B : le portail, agrandi, ferme l'ouverture de la haie ; son boitier sert de pilier cote exterieur et le
         // vantail s'ouvre vers le jardin (groupe tourne d'un demi-tour). Ouvert, son bout arrive vers x = -0,5 : la pergola
         // est reculee (socle de x = -7,3 a -1,0) pour qu'il ne rentre pas dans la terrasse (capture de l'utilisateur).
+        // Portail pivote de 90 deg dans le sens trigonometrique, vu du dessus (capture de l'utilisateur) : r = 1,5 pi.
         // Porte d'entree (capture de l'utilisateur) : tournee de 90 deg, dans le prolongement du mur rouge de la pergola
         // (x = -7,05, de z = -3,5 a 1,9) ; son mur va de z = -6,75 a -3,55, la micro:bit cote maison, face au jardin (+x).
         // y = 0 : posee sur une dalle au niveau de la terrasse (demande de l'utilisateur), qui sert aussi de seuil.
-        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -7.05, z: -5.15, r: Math.PI / 2, e: 0.5, y: 0 }, portail: { x: 4.6, z: -1.6, r: Math.PI, e: 1.1 },
+        jardin: { pergola: { x: -4.2, z: -0.8, r: 0, e: 1 }, porte: { x: -7.05, z: -5.15, r: Math.PI / 2, e: 0.5, y: 0 }, portail: { x: 4.6, z: -1.6, r: Math.PI * 1.5, e: 1.1 },
                   cam: [0.9, 10.5, 14.5], cible: [-1.0, 0.2, -1.6] },
     };
 
@@ -70,24 +71,33 @@
         // volets, et devant la porte en guise de seuil ; elle touche la terrasse (z = -3,6)
         const alleePorte = add(new THREE.BoxGeometry(2.3, -Y_SOL, 3.25), std({ color: 0xdedad2, roughness: 0.9 }), -6.8, Y_SOL / 2, -5.225, jardin);
         const haie = std({ color: 0x2f5e2c, roughness: 0.95 });
-        // Haie le long de x = 1,6, ouverte entre z = -3,7 et 0,6 : le vantail ferme cette ouverture
-        add(new THREE.BoxGeometry(0.6, 0.7, 3.3), haie, 1.55, Y_SOL + 0.35, -5.35, jardin);
-        add(new THREE.BoxGeometry(0.6, 0.7, 5.4), haie, 1.55, Y_SOL + 0.35, 3.3, jardin);
+        // Haie le long de x = 1,6 ; elle va jusqu'aux bords de l'allee (z = -2,6 et -0,8, demande de l'utilisateur)
+        add(new THREE.BoxGeometry(0.6, 0.7, 4.4), haie, 1.55, Y_SOL + 0.35, -4.8, jardin);
+        add(new THREE.BoxGeometry(0.6, 0.7, 6.8), haie, 1.55, Y_SOL + 0.35, 2.6, jardin);
         [[-6.5, 3.5], [-5.0, -7.8], [-0.5, 3.8], [-3.4, -6.6], [0.4, 5.2]].forEach(([x, z]) => {
             const b = add(new THREE.SphereGeometry(0.55 + alea() * 0.3, 14, 10), haie, x, Y_SOL + 0.35, z, jardin); b.scale.y = 0.75; });
         [[0.6, 3.0, 0xe0607e], [-0.6, 4.6, 0xf2c14e], [-6.0, 2.6, 0xe0607e]].forEach(([x, z, c]) => {
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.09, 8, 6), std({ color: c, roughness: 0.6 }), x + (alea() - 0.5) * 0.7, Y_SOL + 0.62, z + (alea() - 0.5) * 0.5, jardin); });
 
-        function placer(k, p, yBas) { k.groupe.position.set(p.x, yBas, p.z); k.groupe.rotation.y = p.r; k.groupe.scale.setScalar(p.e); }
+        // Disposition choisie par l'utilisateur (bouton « Disposer », EB_vue3D.preparerDisposition) : x, z et r memorises
+        const kits = { pergola, portail, porte };
+        const dispo = window.EB_vue3D.preparerDisposition(v, box, { cle: 'maquettes3dDisposition', decor: () => decor,
+            modules: () => [['pergola', 'Pergola'], ['portail', 'Portail'], ['porte', "Porte d'entrée"]]
+                .filter(([id]) => kitsVisibles[id]).map(([id, nom]) => ({ id, nom, groupe: kits[id].groupe })),
+            replacer: () => choisir(decor, false) });
+        function placer(k, p, yBas, id) {
+            const m = Object.assign({}, p, dispo.lire(decor, id) || {});
+            k.groupe.position.set(m.x, yBas, m.z); k.groupe.rotation.y = m.r; k.groupe.scale.setScalar(p.e);
+        }
         function choisir(d, recadrer) {
             decor = d;
             const D = DECORS[d];
             table.visible = d === 'table'; jardin.visible = d === 'jardin';
             v.scene.background.setHex(d === 'jardin' ? 0x9fc3df : 0x1b1e24);
-            placer(pergola, D.pergola, 0);
+            placer(pergola, D.pergola, 0, 'pergola');
             // Le dessous des plaques du portail (y = 0,05 dans son groupe) pose sur le plan de travail ou la pelouse
-            placer(portail, D.portail, Y_SOL - 0.05 * D.portail.e);
-            placer(porte, D.porte, D.porte.y !== undefined ? D.porte.y : Y_SOL);
+            placer(portail, D.portail, Y_SOL - 0.05 * D.portail.e, 'portail');
+            placer(porte, D.porte, D.porte.y !== undefined ? D.porte.y : Y_SOL, 'porte');
             montrer();
             if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
         }
@@ -96,6 +106,7 @@
             pergola.groupe.visible = kitsVisibles.pergola; portail.groupe.visible = kitsVisibles.portail; porte.groupe.visible = kitsVisibles.porte;
             alleePorte.visible = kitsVisibles.porte;
             const b = box.querySelector('.vue3d-second'); if (b) b.hidden = !kitsVisibles.portail;
+            dispo.majListe();
         }
         choisir(decor, false);
         return { demarrer: v.demarrer, choisir, montrer, boitierOpaque: portail.boitierOpaque, anglePortail: portail.angle, anglePorte: porte.angle };

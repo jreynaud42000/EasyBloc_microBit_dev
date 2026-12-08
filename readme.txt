@@ -2256,3 +2256,19 @@ fleches gauche / droite pour la largeur, haut / bas pour la hauteur (Maj : 80 px
 largeur libre. Audit ui-ux-pro-max (dragging movements) : clavier et bouton plein cadre comme alternatives au glisser.
 Verifie dans l'apercu : glisser a la souris (vue retrecie et allongee, legende du lampadaire a cote), largeur bornee
 a 678 px dans un panneau de 703 sans debordement, memorisation, clavier, double-clic, plein cadre.
+Correctif (capture de l'utilisateur, vue du dessus) : dans le Jardin, le portail est pivote de 90 deg dans le sens
+trigonometrique (maquettes-3d.js : r = 1,5 pi au lieu de pi, meme position). Son vantail, qui fermait l'ouverture de la
+haie (cote x negatif du module), est maintenant du cote z positif. Verifie dans l'apercu (vue du dessus).
+Ajout (demande de l'utilisateur) : disposer les modules des scenes communes (kits Technologie Services et cartes
+Kitronik, tous decors). pergola-3d.js : EB_vue3D.preparerDisposition. Bouton "Disposer" en haut a gauche de la vue ; en
+mode disposition : clic sur un module = selection (cadre jaune, liste "Module a deplacer"), glisser = deplacement sur
+le sol (hors des modules, le glisser tourne toujours la vue) ; boutons sens trigonometrique / horaire : 15 deg par clic,
+90 deg avec Maj (choix de l'utilisateur) ; "Positions d'origine" remet le decor ; clavier depuis la barre : fleches
+pour deplacer (Maj : plus loin). Disposition retenue sur ce poste pour chaque decor (choix de l'utilisateur) :
+maquettes3dDisposition, kitronik3dDisposition (x, z, r). maquettes-3d.js et kitronik-3d.js appliquent la disposition
+memorisee en placant leurs modules. index.html : styles ; langue-en.js : traductions. Verifie dans l'apercu : portail
+glisse a la souris et tourne de 30 deg, disposition retrouvee apres rechargement, positions d'origine, lampadaire
+deplace au clavier et tourne de 90 deg (Maj) dans le decor Parking.
+Correctif (capture de l'utilisateur) : dans le Jardin, les deux haies (x = 1,55) vont jusqu'aux bords de l'allee de
+gravier (z = -2,6 et -0,8) au lieu de s'arreter a z = -3,7 et 0,6 : haie de z = -7,0 a -2,6 (longueur 4,4) et de -0,8 a
+6,0 (longueur 6,8). Verifie dans l'apercu (vue du dessus).

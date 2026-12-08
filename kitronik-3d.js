@@ -235,18 +235,26 @@
         buissons([[-6, -5.5], [-3, -6.5], [0.5, -5.2], [-9, -4.8], [11.5, -5.5], [-7, 5.5], [4, 5.8]], passage);
 
         const decorsGroupes = { table, parking, passage };
-        function placer(c, p, y) { c.groupe.position.set(p.x, y, p.z); c.groupe.rotation.y = p.r; c.groupe.scale.setScalar(p.e); }
+        // Disposition choisie par l'utilisateur (bouton « Disposer », EB_vue3D.preparerDisposition) : x, z et r memorises
+        const dispo = window.EB_vue3D.preparerDisposition(v, box, { cle: 'kitronik3dDisposition', decor: () => decor,
+            modules: () => [['stopbit', 'Feu STOP:bit'], ['lampbit', 'Lampadaire LAMP:bit'], ['accessbit', 'Barrière ACCESS:bit']]
+                .filter(([id]) => cartesVisibles[id]).map(([id, nom]) => ({ id, nom, groupe: cartes[id].groupe })),
+            replacer: () => choisir(decor, false) });
+        function placer(c, p, y, id) {
+            const m = Object.assign({}, p, dispo.lire(decor, id) || {});
+            c.groupe.position.set(m.x, y, m.z); c.groupe.rotation.y = m.r; c.groupe.scale.setScalar(p.e);
+        }
         function choisir(d, recadrer) {
             decor = d;
             const D = DECORS[d];
             Object.entries(decorsGroupes).forEach(([k, g]) => { g.visible = k === d; });
             // Dans la rue, les cartes du trottoir sont posees sur la bordure (0,16)
             const yTrottoir = d === 'passage' ? 0.16 : 0;
-            placer(cartes.stopbit, D.stopbit, yTrottoir); placer(cartes.lampbit, D.lampbit, yTrottoir); placer(cartes.accessbit, D.accessbit, yTrottoir);
+            placer(cartes.stopbit, D.stopbit, yTrottoir, 'stopbit'); placer(cartes.lampbit, D.lampbit, yTrottoir, 'lampbit'); placer(cartes.accessbit, D.accessbit, yTrottoir, 'accessbit');
             montrer();
             if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
         }
-        function montrer() { Object.keys(cartes).forEach(k => { cartes[k].groupe.visible = !!cartesVisibles[k]; }); }
+        function montrer() { Object.keys(cartes).forEach(k => { cartes[k].groupe.visible = !!cartesVisibles[k]; }); dispo.majListe(); }
 
         // Jour / nuit d'apres la lumiere ambiante du LAMP:bit (seulement s'il est dans le programme)
         const CIEL_JOUR = new THREE.Color(0x9fc3df), CIEL_NUIT = new THREE.Color(0x0d1626), SALLE = new THREE.Color(0x1b1e24);

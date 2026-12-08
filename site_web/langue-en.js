@@ -2495,4 +2495,11 @@ window.DICO_EN = {
   "Les cartes Kitronik sur une table": "The Kitronik boards on a table",
   "Vue 3D commune : les cartes Kitronik du programme dans la même scène": "Shared 3D view: the program's Kitronik boards in the same scene",
   "Taille de la vue 3D : glisser (double-clic : taille d'origine ; flèches : largeur et hauteur)": "3D view size: drag (double-click: original size; arrow keys: width and height)",
+  "Disposer": "Arrange",
+  "Disposer les modules : cliquer sur un module puis le faire glisser": "Arrange the models: click a model, then drag it",
+  "Module à déplacer": "Model to move",
+  "Tourner dans le sens trigonométrique (15°, Maj : 90°)": "Rotate anticlockwise (15°, Shift: 90°)",
+  "Tourner dans le sens horaire (15°, Maj : 90°)": "Rotate clockwise (15°, Shift: 90°)",
+  "Positions d'origine": "Original positions",
+  "Remettre les modules de ce décor à leur place d'origine": "Put this setting's models back in their original place",
 };

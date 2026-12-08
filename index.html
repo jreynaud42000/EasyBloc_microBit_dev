@@ -1246,6 +1246,19 @@
     #grove-panneau .tab-extensions > #grove-sec-kitronik.vue3d-largeur-fixe, #grove-panneau .tab-extensions > #grove-sec-maquettes.vue3d-largeur-fixe { flex: 0 1 auto; }
     #grove-panneau .tab-col:has(> .vue3d-largeur-fixe:not(.replie):not(.vue3d-commune)) { flex: 0 0 auto; max-width: 100%; }
     .grove-bloc.vue3d-agrandie .vue3d-angle { display: none; }
+    /* Disposer les modules d'une scene commune (pergola-3d.js : preparerDisposition) : barre en haut a gauche de la vue */
+    .vue3d-dispo { position: absolute; left: 6px; top: 6px; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 96px); }
+    .vue3d-dispo-outils { display: flex; flex-wrap: wrap; gap: 4px; }
+    .vue3d-dispo-outils[hidden] { display: none; }
+    .vue3d-dispo button, .vue3d-dispo select { height: 32px; padding: 0 10px; border: 1px solid rgba(255,255,255,.25); border-radius: 6px;
+        background: rgba(20,22,27,.75); color: #f1f1f1; font-size: 12px; cursor: pointer; }
+    .vue3d-dispo select { padding: 0 6px; max-width: 160px; }
+    .vue3d-dispo button.vue3d-dispo-icone { width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .vue3d-dispo button.vue3d-dispo-icone svg { width: 18px; height: 18px; }
+    .vue3d-dispo button:hover, .vue3d-dispo select:hover { background: rgba(40,44,52,.95); }
+    .vue3d-dispo button[aria-pressed="true"] { background: #ffd54a; color: #1b1e24; font-weight: 600; border-color: #ffd54a; }
+    .vue3d-dispo button:disabled { opacity: .45; cursor: default; }
+    .vue3d-dispo button:focus-visible, .vue3d-dispo select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .grove-bloc.vue3d-agrandie .vue3d { width: auto !important; }
     .grove-bloc.vue3d-agrandie.vue3d-largeur-fixe { width: auto; max-width: none; }
     #grove-panneau.montage-reglages.reglages-vides { display: none !important; }
