@@ -12280,8 +12280,22 @@ try {
         if (commune) window.maquettes3D.kits(kitsUtilises);
         const secMaquettes = document.getElementById('grove-sec-maquettes');
         if (secMaquettes) secMaquettes.classList.toggle('replie', !commune);
+        // Scene retiree pendant qu'elle est agrandie : on la reduit (sinon le plein cadre et son voile restent a l'ecran)
+        if (!commune && window.maquettes3D && window.maquettes3D.agrandir) window.maquettes3D.agrandir(false);
         ['grove-sec-pergola', 'grove-sec-portail', 'grove-sec-porte'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', commune); });
         [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
+        // Au moins deux cartes Kitronik (feu, lampadaire, barriere ; dec. 2026) : scene 3D commune (section « Cartes
+        // Kitronik », kitronik-3d.js) avec les cartes utilisees ; leurs petits dessins 2D sont masques, legendes et curseur restent.
+        const cartesKitronik = { stopbit: types.some(t => /^stopbit_/.test(t)), lampbit: types.some(t => /^lampbit_/.test(t)),
+            accessbit: types.some(t => /^accessbit_/.test(t)) };
+        const sceneKitronik = Object.values(cartesKitronik).filter(Boolean).length >= 2
+            && !!(window.kitronik3D && window.kitronik3D.disponible());
+        if (sceneKitronik) window.kitronik3D.cartes(cartesKitronik);
+        const secKitronik = document.getElementById('grove-sec-kitronik');
+        if (secKitronik) secKitronik.classList.toggle('replie', !sceneKitronik);
+        if (!sceneKitronik && window.kitronik3D && window.kitronik3D.agrandir) window.kitronik3D.agrandir(false);
+        ['grove-sec-stopbit', 'grove-sec-lampbit', 'grove-sec-accessbit'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('vue3d-commune', sceneKitronik); });
+        if (window.kitronik3D) window.kitronik3D.reevaluer();
 
         // Montrer ou masquer ces sections change la hauteur de la colonne de
         // droite, donc celle du canevas. Sans cet avertissement, Blockly garde

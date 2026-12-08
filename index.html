@@ -1221,7 +1221,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1687,6 +1687,9 @@
     .vue3d-decor button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .grove-bloc.vue3d-commune .vue3d, .grove-bloc.vue3d-commune .vue3d-poignee, .grove-bloc.vue3d-commune .vue3d-aide,
     .grove-bloc.vue3d-commune #grove-pergola-visuel { display: none !important; }
+    /* Scene des cartes Kitronik (kitronik-3d.js) : elle remplace les petits dessins du feu, du lampadaire et de la barriere */
+    .grove-bloc.vue3d-commune #grove-stopbit-visuel, .grove-bloc.vue3d-commune #grove-lampbit-visuel,
+    .grove-bloc.vue3d-commune #grove-accessbit-visuel { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2624,6 +2627,17 @@
           <div id="grove-relais"><span class="grove-vide">aucun</span></div>
         </div>
 
+        <!-- Scene commune des cartes Kitronik (dec. 2026) : kitronik-3d.js ; montree par un.js quand le programme utilise au
+             moins deux cartes (STOP:bit, LAMP:bit, ACCESS:bit). Trois decors au choix (parking, passage pieton, table) ;
+             legendes et curseur restent dans les sections des cartes, leurs dessins 2D sont masques. -->
+        <div class="grove-bloc replie" id="grove-sec-kitronik">
+          <span class="grove-titre">Cartes Kitronik</span>
+          <div id="grove-kitronik-3d" class="vue3d" hidden role="img" aria-label="Vue 3D commune : les cartes Kitronik du programme dans la même scène"></div>
+          <div id="grove-kitronik-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
+               aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
+          <div id="grove-kitronik-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+        </div>
+
         <!-- Extension Kitronik LAMP:bit (nov. 2026) : un.js, dessinerLampbit (P0) et simu_lampbitLumiere (curseur) -->
         <div class="grove-bloc" id="grove-sec-lampbit">
           <span class="grove-titre">Lampadaire LAMP:bit</span>
@@ -3110,6 +3124,7 @@
   <script src="portail-3d.js"></script>
   <script src="porte-3d.js"></script>
   <script src="maquettes-3d.js"></script>
+  <script src="kitronik-3d.js"></script>
   <script type="module" src="un.js"></script>
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>

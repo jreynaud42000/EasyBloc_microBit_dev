@@ -2216,3 +2216,27 @@ bougeaient pas. Leur angle ne passe pas par le panneau des servos (blocs du kit 
 montage lisait seul. montage.js : lecteurs servoPergola et servoPortail (champ vivant du module), qui lisent l'angle dans
 pergolaTest et portailTest, tournent la croix du servo et ecrivent l'angle sous le module. Verifie dans l'apercu :
 lames a 85 degres et portail a 175 degres recopies sur les deux servos du montage.
+
+74. SCENE 3D COMMUNE DES CARTES KITRONIK : STOP:bit, LAMP:bit, ACCESS:bit (dec. 2026, demande de l'utilisateur : les trois decors)
+Des que le programme utilise au moins deux des trois cartes Kitronik (feu STOP:bit, lampadaire LAMP:bit, barriere
+ACCESS:bit), la section "Cartes Kitronik" de Peripheriques (#grove-sec-kitronik) les montre dans une meme scene 3D
+(kitronik-3d.js, moteur commun EB_vue3D de pergola-3d.js) ; seules les cartes utilisees y apparaissent. Une seule carte :
+son petit dessin 2D habituel. Trois decors au choix (boutons en bas a gauche, choix memorise : kitronik3dDecor) :
+  - Parking : route qui entre dans un parking, barriere a l'entree (son bras traverse la route), feu avant la barriere,
+    lampadaire qui eclaire l'acces, voitures garees ;
+  - Passage pieton : rue avec passage pieton, feu et lampadaire sur le trottoir d'en face, barriere a la sortie d'un
+    parking voisin ;
+  - Table : les trois cartes posees cote a cote, a leur taille, comme en classe.
+Chaque carte est dessinee comme le produit (carte noire cerclee de blanc, pied en croix, micro:bit vissee ; LED de 10 mm
+sous leur visiere ; crosse et LED blanche du lampadaire, capteur transparent ; carte en T, buzzer, servomoteur bleu et
+bras rouge et blanc de la barriere). Elle est agrandie (x 1,4) dans les decors de rue.
+L'etat est lu a chaque image dans les sections des cartes (un.js : dessinerStopbit, dessinerLampbit, dessinerAccessbit) :
+feux allumes, lampe allumee (spot et cone de lumiere), angle de la barriere (mouvement adouci). Le curseur "Lumiere
+ambiante" du LAMP:bit fait passer la scene du jour a la nuit (ciel, soleil) : on voit la lampe eclairer la route quand
+il fait sombre. Les legendes et le curseur restent dans les sections des cartes ; leurs dessins 2D sont masques.
+un.js (rafraichirPanneauGrove) : window.kitronik3D.cartes(...), classes replie / vue3d-commune. Correctif commun : une
+scene retiree pendant qu'elle est agrandie est reduite (le plein cadre et son voile restaient a l'ecran), pour celle-ci
+et pour la scene des kits Technologie Services. index.html : section, CSS (dessins masques ; section admise dans le
+tableau des modules), script. montage.js : SECTIONS_EXTENSIONS. langue-en.js : traductions. Exe : kitronik-3d.js ajoute
+a app.spec. Verifie dans l'apercu : trois decors, feu rouge, lampe allumee de jour et de nuit, barriere levee et
+baissee, retour au dessin 2D avec une seule carte.

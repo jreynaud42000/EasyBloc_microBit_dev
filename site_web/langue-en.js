@@ -2486,5 +2486,12 @@ window.DICO_EN = {
   // ── Scène commune à trois kits (déc. 2026) ──
   "Les kits sur une table": "The kits on a table",
   "Les kits dans le jardin": "The kits in the garden",
-  "Vue 3D commune : les kits Technologie Services du programme dans la même scène": "Shared 3D view: the program's Technologie Services kits in the same scene",
+  "Vue 3D commune : les kits Technologie Services du programme dans la même scène": "Shared 3D view: the program's Technologie Services kits in the same scene",  // ── Scène 3D commune des cartes Kitronik (déc. 2026) ──
+  "Cartes Kitronik": "Kitronik boards",
+  "Parking": "Car park",
+  "Passage piéton": "Pedestrian crossing",
+  "Les cartes Kitronik à l'entrée d'un parking": "The Kitronik boards at a car park entrance",
+  "Les cartes Kitronik autour d'un passage piéton": "The Kitronik boards around a pedestrian crossing",
+  "Les cartes Kitronik sur une table": "The Kitronik boards on a table",
+  "Vue 3D commune : les cartes Kitronik du programme dans la même scène": "Shared 3D view: the program's Kitronik boards in the same scene",
 };
