@@ -1245,8 +1245,11 @@ function dessinerScene(etat) {
     for (const m of etat.modules) m.couleur = COULEURS_MODULES[m.id] || 'rouge';
     // Modules deplaces par l'eleve (PLACES) : a leur place ; le cable arrive par le cote tourne vers la carte.
     for (const m of etat.modules) {
-        const p = !m.surCarte && !m.fixe && PLACES[m.id];
+        const p = !m.surCarte && PLACES[m.id];
         if (!p) continue;
+        // Ruban deplace par l'eleve (dec. 2026) : il n'est plus fixe au-dessus de la carte ; son cable et sa fiche
+        // suivent comme pour les autres modules.
+        m.fixe = false;
         [m.x, m.y] = p;
         m.cote = m.y + MODULE.h / 2 > basCarte ? 'b' : m.x + MODULE.l / 2 < LARGEUR / 2 ? 'g' : 'd';
         hauteur = Math.max(hauteur, m.y + hauteurModule(m) + 96);
@@ -2205,7 +2208,7 @@ const PLACES = {};   // id du module -> [x, y] dans la scene
 function figerLesAutres(id) {
     if (!dernierEtat) return;
     for (const m of dernierEtat.modules) {
-        if (m.id === id || m.surCarte || PLACES[m.id] || m.x === undefined) continue;
+        if (m.id === id || m.surCarte || m.fixe || PLACES[m.id] || m.x === undefined) continue;   // ruban fixe : sa place par defaut
         PLACES[m.id] = [Math.round(m.x), Math.round(m.y)];
     }
 }
@@ -2281,7 +2284,7 @@ function installerDeplacement() {
         if (g.classList.contains('montage-appui') && zoneAppui(g, e.target)) return;   // appui (installerAppuis)
         if (e.target.closest('.mv-tourner')) return;   // bouton du potentiometre : on le tourne (installerAppuis)
         const id = g.dataset.id, m = dernierEtat && dernierEtat.modules.find(x => x.id === id);
-        if (!m || m.x === undefined || m.fixe) return;   // ruban : fixe au-dessus de la carte
+        if (!m || m.x === undefined) return;   // ruban compris : au-dessus de la carte par defaut, deplacable (dec. 2026)
         e.preventDefault();
         e.stopPropagation();
         const x0 = e.clientX, y0 = e.clientY, depart = [m.x, m.y];

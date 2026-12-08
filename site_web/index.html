@@ -1392,8 +1392,6 @@
     /* Fleches en croix = deplacer un module (montage.js) ; bouton et joystick se deplacent par leurs libelles. */
     .montage-cadre-echelle .montage-module { cursor: move; }
     .montage-cadre-echelle .montage-module.montage-appui { cursor: pointer; }
-    /* Ruban de LED : fixe au-dessus de la carte, il ne se deplace pas */
-    .montage-cadre-echelle .montage-module[data-fixe] { cursor: default; }
     /* Modules dessines d'apres le modele (bouton) : doigt sur la touche seulement, fleches ailleurs. */
     .montage-cadre-echelle .montage-module.montage-appui:has(.mv-appui),
     .montage-cadre-echelle .montage-module.montage-appui:has(.mv-manche) { cursor: move; }

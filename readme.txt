@@ -2271,4 +2271,7 @@ glisse a la souris et tourne de 30 deg, disposition retrouvee apres rechargement
 deplace au clavier et tourne de 90 deg (Maj) dans le decor Parking.
 Correctif (capture de l'utilisateur) : dans le Jardin, les deux haies (x = 1,55) vont jusqu'aux bords de l'allee de
 gravier (z = -2,6 et -0,8) au lieu de s'arreter a z = -3,7 et 0,6 : haie de z = -7,0 a -2,6 (longueur 4,4) et de -0,8 a
-6,0 (longueur 6,8). Verifie dans l'apercu (vue du dessus).
+6,0 (longueur 6,8). Verifie dans l'apercu (vue du dessus).Correctif (capture de l'utilisateur, montage) : le ruban RGB se deplace a la souris comme les autres modules. Par
+defaut il reste au-dessus de la carte ; une fois deplace, son cable et sa fiche Grove suivent comme pour un module
+ordinaire, et sa place est enregistree dans la ligne « # montage » du programme. Deplacer un autre module ne fige
+plus le ruban. Verifie dans l'apercu (ruban de 16 LED sur P0, pose sous la carte Grove).
