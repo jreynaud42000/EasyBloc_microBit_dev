@@ -109,6 +109,7 @@ window.DICO_EN = {
   "Une variable garde en mémoire une valeur (un nombre, un texte…).": "A variable keeps a value in memory (a number, a text…).",
   "Ensemble d’instructions réutilisables dans un programme.": "A set of instructions you can reuse in a program.",
   "Mes fonctions": "My functions",
+  "faire quelque chose": "do something",
   "Avancé": "Advanced",
   "Nom de la nouvelle fonction :": "Name of the new function:",
   "Refaire (Ctrl+Maj+Z)": "Redo (Ctrl+Shift+Z)",

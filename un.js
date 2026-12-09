@@ -6238,6 +6238,36 @@ try {
             const montrer = tiroirIA.show.bind(tiroirIA);
             tiroirIA.show = function (contenu) { montrer(contenu); majBoutonsEnvoi(); };
         }
+        // Fonction « pour … » SANS roue dentee (dec. 2026, demande de l'utilisateur) : meme bloc procedures_defnoreturn
+        // (appels, renommage et code Python inchanges), marque « sansParametres » dans son etat sauvegarde ; l'icone des
+        // parametres est alors retiree. Le marqueur suit le bloc (copie, enregistrement .py/.xml, annuler).
+        const defSimple = Blockly.Blocks['procedures_defnoreturn'];
+        if (defSimple && !defSimple.ebSansParametres) {
+            defSimple.ebSansParametres = true;
+            const retirerRoue = bloc => {
+                const type = Blockly.icons && Blockly.icons.MutatorIcon && Blockly.icons.MutatorIcon.TYPE;
+                if (type && bloc.hasIcon && bloc.hasIcon(type)) bloc.removeIcon(type);
+            };
+            const sauver = defSimple.saveExtraState, charger = defSimple.loadExtraState;
+            defSimple.saveExtraState = function (...a) {
+                const etat = sauver.apply(this, a);
+                return this.sansParametres_ ? Object.assign({}, etat || {}, { sansParametres: true }) : etat;
+            };
+            defSimple.loadExtraState = function (etat, ...a) {
+                charger.call(this, etat, ...a);
+                if (etat && etat.sansParametres) { this.sansParametres_ = true; retirerRoue(this); }
+            };
+            const versDom = defSimple.mutationToDom, depuisDom = defSimple.domToMutation;
+            defSimple.mutationToDom = function (...a) {
+                const m = versDom.apply(this, a);
+                if (this.sansParametres_ && m) m.setAttribute('sansparametres', 'true');
+                return m;
+            };
+            defSimple.domToMutation = function (m, ...a) {
+                depuisDom.call(this, m, ...a);
+                if (m && m.getAttribute('sansparametres') === 'true') { this.sansParametres_ = true; retirerRoue(this); }
+            };
+        }
         ws.registerButtonCallback('EB_CREER_FONCTION', () => {
             Blockly.dialog.prompt(window.tr('Nom de la nouvelle fonction :'), '', nom => {
                 nom = String(nom || '').trim();
@@ -6264,8 +6294,11 @@ try {
             const appel = d => d.type === 'procedures_callnoreturn' || d.type === 'procedures_callreturn';
             const titre = texte => ({ kind: 'label', text: window.tr(texte), 'web-class': 'groupe-flyout' });
             const appels = defs.filter(appel);
+            const simple = { kind: 'block', type: 'procedures_defnoreturn', extraState: { sansParametres: true },
+                             fields: { NAME: window.tr('faire quelque chose') } };
             return [{ kind: 'button', text: window.tr('＋ Créer une fonction'), callbackKey: 'EB_CREER_FONCTION', 'web-class': 'eb-creer eb-creer-fonction' },
-                    { kind: 'label', text: window.tr('Ensemble d’instructions réutilisables dans un programme.'), 'web-class': 'eb-creer-aide' }]
+                    { kind: 'label', text: window.tr('Ensemble d’instructions réutilisables dans un programme.'), 'web-class': 'eb-creer-aide' },
+                    simple]
                 .concat(appels.length ? [titre('Mes fonctions')].concat(appels) : [])
                 .concat([titre('Avancé')], defs.filter(d => !appel(d)));
         });
