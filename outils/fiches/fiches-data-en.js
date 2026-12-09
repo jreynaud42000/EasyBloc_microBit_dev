@@ -6,15 +6,15 @@
    ══════════════════════════════════════════════════════════════════════════ */
 window.FICHES_EN = {
   afficher_icone: {
-    titre: 'matrix: show pattern …',
+    titre: 'LED matrix: show pattern …',
     sert: 'Lights up a ready-made little picture on the board\'s **LED matrix**: a heart, a happy face, a sad face or a ghost.',
     util: [
       'Choose the icon in the block\'s list.',
       'Put the block in the ‘on start’ block to show it once, or in the ‘forever’ block with the ‘wait’ block to make an animation.',
     ],
     savoir: [
-      'The icon **stays on** until the next thing is shown, or until the ‘clear the matrix’ block.',
-      'To draw your own picture, LED by LED, use the ‘show image’ block.',
+      'The icon **stays on** until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
+      'To draw your own picture, LED by LED, use the ‘LED matrix: show image’ block.',
     ],
     legende: 'The heart shows for one second, then clears for one second, forever.',
   },
@@ -180,6 +180,18 @@ window.FICHES_EN = {
     ],
     legende: 'The stopwatch starts from 0 at start, then the elapsed time, in seconds, shows every second.',
   },
+  chrono_pause: {
+    titre: 'pause / resume the stopwatch',
+    sert: '**Freezes** the stopwatch (pause) or makes it **carry on** from where it stopped (resume).',
+    util: [
+      'Choose in the menu: **pause** or **resume**.',
+      'During the pause, the ‘stopwatch …’ block always gives the same value.',
+    ],
+    savoir: [
+      '‘resume’ does **not** reset the stopwatch to 0: for that, use ‘reset the stopwatch to zero’.',
+    ],
+    legende: 'The elapsed time shows every second; button A pauses the stopwatch, button B resumes it.',
+  },
   valeur_chrono: {
     titre: 'stopwatch …',
     sert: 'Returns the **elapsed time** since the last ‘reset the stopwatch to zero’ block.',
@@ -195,20 +207,20 @@ window.FICHES_EN = {
   },
   // ═══════════════ LED matrix ═══════════════
   afficher_valeur: {
-    titre: 'show …',
+    titre: 'LED matrix: show …',
     sert: 'Shows a **number** or a **text** on the board\'s **LED matrix**.',
     util: [
       'Attach in the box a number, a text, or a block that returns a value (a measurement, a variable…).',
     ],
     savoir: [
       'A text of several characters shows **one character after the other**, without scrolling; the last one stays on.',
-      'To slide a text from right to left, use the ‘matrix: scroll text’ block.',
-      'The value stays on until the next thing is shown, or until the ‘clear the matrix’ block.',
+      'To slide a text from right to left, use the ‘LED matrix: scroll’ block.',
+      'The value stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
     ],
     legende: 'A random number from 1 to 6 shows, then another one 2 seconds later, forever.',
   },
   faire_defiler: {
-    titre: 'scroll …',
+    titre: 'LED matrix: scroll …',
     sert: '**Slides** a text or a number from right to left on the **LED matrix**.',
     util: [
       'Attach in the box a text, a number, or a block that returns a value.',
@@ -220,7 +232,7 @@ window.FICHES_EN = {
     legende: 'The text ‘Hello!’ scrolls once at start.',
   },
   afficher_image_matrice: {
-    titre: 'show image …',
+    titre: 'LED matrix: show image …',
     sert: 'Lights up on the **LED matrix** a picture that you draw yourself, LED by LED.',
     util: [
       'Each box of the block matches one LED of the matrix: tick the boxes of the LEDs to light up.',
@@ -228,12 +240,12 @@ window.FICHES_EN = {
     savoir: [
       'The grid of the block has the same layout as the matrix: **5 rows of 5 LEDs**.',
       'The ticked LEDs light up at **full brightness**.',
-      'The picture stays on until the next thing is shown, or until the ‘clear the matrix’ block.',
+      'The picture stays on until the next thing is shown, or until the ‘LED matrix: clear the matrix’ block.',
     ],
     legende: 'A smile drawn box by box shows at start.',
   },
   effacer_ecran: {
-    titre: 'clear the matrix',
+    titre: 'LED matrix: clear the matrix',
     sert: '**Turns off all the LEDs** of the board\'s matrix.',
     util: [
       'Put it after something shown to make it disappear, for example with the ‘wait’ block to make a picture blink.',
@@ -544,14 +556,14 @@ window.FICHES_EN = {
     legende: 'The forwards-backwards tilt (pitch) shows every second on the LED matrix.',
   },
   temps_execution: {
-    titre: 'running time …',
+    titre: 'time since start …',
     sert: 'Returns the **time elapsed since the board started**.',
     util: [
       'Choose the unit: **(ms)** for milliseconds, **(micros)** for microseconds.',
     ],
     savoir: [
       '1 second = 1000 milliseconds = 1,000,000 microseconds.',
-      'To measure a duration from a chosen moment, use the stopwatch blocks (‘Time’ category) instead.',
+      'To measure a duration from a chosen moment, use the stopwatch blocks instead, just above in the same category.',
     ],
     legende: 'The time elapsed since start, in milliseconds, shows every second.',
   },
@@ -2616,7 +2628,7 @@ window.FICHES_EN = {
     titre: 'clock: time as text (hh:mm:ss)',
     sert: 'Returns the real-time clock\'s **time** as **text** ‘hh:mm:ss’, for example ‘08:05:30’.',
     util: [
-      'Show the text on the LED matrix (‘matrix: scroll text’ block) or on a screen (LCD, OLED…).',
+      'Show the text on the LED matrix (‘LED matrix: scroll’ block) or on a screen (LCD, OLED…).',
     ],
     savoir: [
       'Numbers smaller than 10 are written with a **0 in front**: 8:5 becomes ‘08:05’.',
@@ -2784,13 +2796,15 @@ window.FICHES_EN = {
   },
   math_racine: {
     titre: 'square root …',
-    sert: 'Returns the **square root** of a number: the square root of 16 is 4, because 4 × 4 = 16.',
+    sert: 'Returns the **square root** of a number (that of 16 is 4, because 4 × 4 = 16), or another function chosen in the menu.',
     util: [
+      'Choose the function in the menu: **square root**, **ln** (natural logarithm), **log10** (common logarithm), **e^** (exponential) or **10^** (power of 10).',
       'Attach the number.',
     ],
     savoir: [
       'The result is a decimal number (4.0).',
-      'The square root of a **negative** number stops the program with an error.',
+      'The square root, ln and log10 of a **negative** number (or of 0 for ln and log10) stop the program with an error.',
+      'log10(1000) = 3 and 10^3 = 1000: they are inverse functions, like ln and e^.',
     ],
     legende: 'At start, the square root of 16 (that is 4) shows.',
   },
@@ -2862,6 +2876,33 @@ window.FICHES_EN = {
       '180° is π radians (about 3.14).',
     ],
     legende: 'At start, 180 degrees converted to radians (about 3.14) show.',
+  },
+  texte_en_nombre: {
+    titre: 'convert the text … to a number',
+    sert: 'Converts a **text** (for example “3.14” or a message received by radio) into a **decimal number**.',
+    util: [
+      'Attach the text: a text block, a variable or a received message.',
+      'The result can be compared or calculated with like any number.',
+    ],
+    savoir: [
+      'The decimal separator is the **point**: “3.14”.',
+      'A text that is not a number (“hello”) **stops the program** with an error.',
+    ],
+    legende: 'At start, the text “3.14” is turned into a number, then 1 is added to it: 4.14 shows.',
+  },
+  conversion_base: {
+    titre: 'convert … from base … to base …',
+    sert: 'Writes a number in **another base**: 10 (decimal), 16 (hexadecimal) or 2 (binary).',
+    util: [
+      'Attach the number, then choose the starting base and the target base.',
+      'A number in base 16 or base 2 is written in a **text** block: “FF”, “1010”.',
+    ],
+    savoir: [
+      '255 is written “FF” in base 16 and “11111111” in base 2.',
+      'The result is a **text**. To calculate with a base-10 result, use ‘convert the text … to a number’.',
+      'A number (Maths block, variable) is always read in base 10.',
+    ],
+    legende: 'At start, 10 written in binary (“1010”) scrolls.',
   },
 
   // ═══════════════ Text ═══════════════
@@ -3069,6 +3110,18 @@ window.FICHES_EN = {
       'Texts must be identical, capital letters and accents included: ‘sam’ is not ‘Sam’.',
     ],
     legende: 'At start, the board looks for ‘Sam’ in the ‘names’ list and shows its position: 2.',
+  },
+  controls_forEach: {
+    titre: 'for each item … in list …',
+    sert: 'Repeats its blocks **once for each item** of the list; the variable takes the value of each item in turn.',
+    util: [
+      'The block comes with the ‘list’ variable already attached: replace it with your list.',
+      'In ‘do’, use the item variable (‘i’ by default): it holds the first item, then the second…',
+    ],
+    savoir: [
+      'With an empty list, the blocks in ‘do’ do not run.',
+    ],
+    legende: 'At start, the three names of the list scroll one after the other.',
   },
   lists_getIndex: {
     titre: 'in list … get # …',
@@ -3368,7 +3421,7 @@ window.FICHES_EN = {
     titre: 'LAMP:bit: light level',
     sert: 'Measures the **light** received by the sensor of the **LAMP:bit**.',
     util: [
-      'Plug it where a number is expected: in the ‘show’ block, or in a comparison with the ‘if’ block.',
+      'Plug it where a number is expected: in the ‘LED matrix: show’ block, or in a comparison with the ‘if’ block.',
     ],
     savoir: [
       'The value goes from **0** (dark) to **1023** (very bright). The sensor is on pin **P1**.',

@@ -104,7 +104,50 @@ try {
     }};
     P.forBlock['reset_chrono'] = function(block) {
         importerMicrobit();
+        if (chronoAvecPause(block)) { definirFonctionsChrono(); return 'chrono_zero()\n'; }
         return '_timer_start = running_time()\n';
+    };
+
+    // « mettre en pause / relancer le chronomètre » (comme EasyBloc R4 WiFi, dec. 2026). Le chronometre fige sa valeur
+    // pendant la pause et repart de la ou il s'etait arrete. Les fonctions chrono_… ne sont ecrites dans le programme
+    // que s'il contient ce bloc : le code des programmes qui ne l'utilisent pas reste celui d'avant.
+    Blockly.Blocks['chrono_pause'] = { init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([["mettre en pause", "PAUSE"], ["relancer", "RELANCER"]]), "ACTION")
+            .appendField("le chronomètre");
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(230);
+        this.setTooltip("Met le chronomètre en pause (il ne compte plus) ou le relance : il repart de là où il s'était arrêté, sans revenir à 0.");
+    }};
+    function chronoAvecPause(block) {
+        const ws = block.workspace;
+        return !!(ws && ws.getBlocksByType('chrono_pause', false).some(b => b.isEnabled()));
+    }
+    function definirFonctionsChrono() {
+        importerMicrobit();
+        P.definitions_['chrono_pause'] =
+            '_chrono_arret = None\n' +
+            'def chrono_zero():\n' +
+            '    global _timer_start, _chrono_arret\n' +
+            '    _timer_start = running_time()\n' +
+            '    _chrono_arret = None\n' +
+            'def chrono_pause():\n' +
+            '    global _chrono_arret\n' +
+            '    if _chrono_arret is None:\n' +
+            '        _chrono_arret = running_time()\n' +
+            'def chrono_relancer():\n' +
+            '    global _timer_start, _chrono_arret\n' +
+            '    if _chrono_arret is not None:\n' +
+            '        _timer_start = globals().get("_timer_start", 0) + running_time() - _chrono_arret\n' +
+            '        _chrono_arret = None\n' +
+            'def chrono_ms():\n' +
+            '    fin = running_time() if _chrono_arret is None else _chrono_arret\n' +
+            '    return fin - globals().get("_timer_start", 0)';
+    }
+    P.forBlock['chrono_pause'] = function(block) {
+        definirFonctionsChrono();
+        return block.getFieldValue('ACTION') === 'PAUSE' ? 'chrono_pause()\n' : 'chrono_relancer()\n';
     };
 
     Blockly.Blocks['valeur_chrono'] = { init: function() {
@@ -116,6 +159,7 @@ try {
     P.forBlock['valeur_chrono'] = function(block) {
         importerMicrobit();
         let code = '(running_time() - globals().get("_timer_start", 0))';
+        if (chronoAvecPause(block)) { definirFonctionsChrono(); code = 'chrono_ms()'; }
         if (block.getFieldValue('UNITE') === 's') code += ' / 1000';
         return [code, P.ORDER_ATOMIC];
     };
@@ -123,7 +167,7 @@ try {
     // ---------- Affichage ----------
 
     Blockly.Blocks['afficher_valeur'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("afficher");
+        this.appendValueInput("VALEUR").appendField("matrice DEL : afficher");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -134,7 +178,7 @@ try {
     };
 
     Blockly.Blocks['faire_defiler'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("matrice : faire défiler le texte");
+        this.appendValueInput("VALEUR").appendField("matrice DEL : faire défiler");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -145,7 +189,7 @@ try {
     };
 
     Blockly.Blocks['afficher_icone'] = { init: function() {
-        this.appendDummyInput().appendField("matrice : afficher le motif")
+        this.appendDummyInput().appendField("matrice DEL : afficher le motif")
             .appendField(new Blockly.FieldDropdown([
                 ["cœur", "HEART"], ["heureux", "HAPPY"], ["triste", "SAD"], ["fantôme", "GHOST"]
             ]), "ICONE");
@@ -159,7 +203,7 @@ try {
     };
 
     Blockly.Blocks['afficher_image_matrice'] = { init: function() {
-        this.appendDummyInput().appendField("afficher l'image");
+        this.appendDummyInput().appendField("matrice DEL : afficher l'image");
         for (let y = 0; y < 5; y++) {
             const ligne = this.appendDummyInput();
             for (let x = 0; x < 5; x++) {
@@ -183,7 +227,7 @@ try {
     };
 
     Blockly.Blocks['effacer_ecran'] = { init: function() {
-        this.appendDummyInput().appendField("effacer la matrice");
+        this.appendDummyInput().appendField("matrice DEL : effacer la matrice");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -838,7 +882,7 @@ try {
     };
 
     Blockly.Blocks['temps_execution'] = { init: function() {
-        this.appendDummyInput().appendField("temps d'exécution")
+        this.appendDummyInput().appendField("temps écoulé depuis le démarrage")
             .appendField(new Blockly.FieldDropdown([["(ms)", "ms"], ["(micros)", "us"]]), "UNITE");
         this.setOutput(true, "Number");
         this.setColour(300);
@@ -1211,14 +1255,29 @@ try {
 
     Blockly.Blocks['math_racine'] = { init: function() {
         this.appendValueInput("NUM").setCheck("Number")
-            .appendField(new Blockly.FieldDropdown([["racine carrée", "sqrt"]]), "OP");
+            .appendField(new Blockly.FieldDropdown([["racine carrée", "sqrt"], ["ln", "ln"], ["log10", "log10"], ["e^", "exp"], ["10^", "pow10"]]), "OP");
+        this.setTooltip("Racine carrée, logarithme népérien (ln), logarithme décimal (log10), exponentielle (e^) ou puissance de 10 (10^) d'un nombre.");
         this.setOutput(true, "Number");
         this.setColour(280);
     }};
     P.forBlock['math_racine'] = function(block) {
         importerModule('math');
         const num = P.valueToCode(block, 'NUM', P.ORDER_NONE) || '0';
-        return ['math.sqrt(' + num + ')', P.ORDER_FUNCTION_CALL];
+        switch (block.getFieldValue('OP')) {
+            case 'ln': return ['math.log(' + num + ')', P.ORDER_FUNCTION_CALL];
+            // Le MicroPython de la micro:bit n'a pas math.log10 : la fonction log10() du programme l'utilise s'il
+            // existe (simulateur, resultat exact), sinon calcule ln(x) / ln(10).
+            case 'log10':
+                P.definitions_['def_log10'] =
+                    'def log10(x):\n' +
+                    '    if hasattr(math, "log10"):\n' +
+                    '        return math.log10(x)\n' +
+                    '    return math.log(x) / math.log(10)';
+                return ['log10(' + num + ')', P.ORDER_FUNCTION_CALL];
+            case 'exp': return ['math.exp(' + num + ')', P.ORDER_FUNCTION_CALL];
+            case 'pow10': return ['math.pow(10, ' + num + ')', P.ORDER_FUNCTION_CALL];
+            default: return ['math.sqrt(' + num + ')', P.ORDER_FUNCTION_CALL];
+        }
     };
 
     Blockly.Blocks['math_arrondi_custom'] = { init: function() {
@@ -1262,6 +1321,53 @@ try {
         importerModule('math');
         const num = P.valueToCode(block, 'NUM', P.ORDER_NONE) || '0';
         return ['math.' + block.getFieldValue('OP') + '(' + num + ')', P.ORDER_FUNCTION_CALL];
+    };
+
+    // « transformer le texte … en nombre » (comme EasyBloc R4 WiFi, dec. 2026)
+    Blockly.Blocks['texte_en_nombre'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("transformer le texte");
+        this.appendDummyInput().appendField("en nombre");
+        this.setInputsInline(true);
+        this.setOutput(true, "Number");
+        this.setColour(280);
+        this.setTooltip("Convertit un texte (par exemple « 3.14 » ou un message reçu) en nombre décimal, pour pouvoir le comparer ou faire des calculs avec.");
+    }};
+    P.forBlock['texte_en_nombre'] = function(block) {
+        const texte = P.valueToCode(block, 'TEXTE', P.ORDER_NONE) || '"0"';
+        return ['float(' + texte + ')', P.ORDER_FUNCTION_CALL];
+    };
+
+    // Conversion entre les bases 10, 16 et 2 (dec. 2026). Le resultat est un texte, sans prefixe 0x / 0b.
+    const BASES = [["10 (décimal)", "10"], ["16 (hexadécimal)", "16"], ["2 (binaire)", "2"]];
+    Blockly.Blocks['conversion_base'] = { init: function() {
+        this.appendValueInput("VALEUR").appendField("convertir");
+        this.appendDummyInput().appendField("de la base")
+            .appendField(new Blockly.FieldDropdown(BASES), "DE");
+        this.appendDummyInput().appendField("vers la base")
+            .appendField(new Blockly.FieldDropdown([["2 (binaire)", "2"], ["16 (hexadécimal)", "16"], ["10 (décimal)", "10"]]), "VERS");
+        this.setInputsInline(false);
+        this.setOutput(true, "String");
+        this.setColour(280);
+        this.setTooltip("Convertit un nombre d'une base à une autre : 10 (décimal), 16 (hexadécimal) ou 2 (binaire). Le résultat est un texte (par exemple « FF » ou « 11111111 »).");
+    }};
+    P.forBlock['conversion_base'] = function(block) {
+        P.definitions_['def_convertir_base'] =
+            'def convertir_base(valeur, de, vers):\n' +
+            '    if isinstance(valeur, (int, float)):\n' +
+            '        n = int(valeur)\n' +
+            '    else:\n' +
+            '        n = int(str(valeur).strip(), de)\n' +
+            '    if vers == 10:\n' +
+            '        return str(n)\n' +
+            '    signe = "-" if n < 0 else ""\n' +
+            '    n = abs(n)\n' +
+            '    texte = ""\n' +
+            '    while n > 0:\n' +
+            '        texte = "0123456789ABCDEF"[n % vers] + texte\n' +
+            '        n = n // vers\n' +
+            '    return signe + (texte or "0")';
+        const valeur = P.valueToCode(block, 'VALEUR', P.ORDER_NONE) || '0';
+        return ['convertir_base(' + valeur + ', ' + block.getFieldValue('DE') + ', ' + block.getFieldValue('VERS') + ')', P.ORDER_FUNCTION_CALL];
     };
 
     Blockly.Blocks['math_map'] = { init: function() {
@@ -5233,7 +5339,9 @@ try {
             { "kind": "block", "type": "lists_indexOf" },
             { "kind": "block", "type": "lists_getIndex" },
             { "kind": "block", "type": "lists_setIndex" },
-            { "kind": "block", "type": "lists_getSublist" }
+            { "kind": "block", "type": "lists_getSublist" },
+            // Comme EasyBloc R4 WiFi (dec. 2026) : la liste arrive deja branchee, l'eleve voit ou la mettre.
+            { "kind": "block", "type": "controls_forEach", "inputs": { "LIST": { "block": { "type": "variables_get", "fields": { "VAR": { "name": "liste" } } } } } }
         ]
     };
     function reordonnerToolbox(toolbox) {
@@ -5494,14 +5602,20 @@ try {
               { "kind": "block", "type": "repeter_toutes_les" },
               { "kind": "label", "text": "Chronomètre", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "reset_chrono" },
-              { "kind": "block", "type": "valeur_chrono" }
+              { "kind": "block", "type": "valeur_chrono" },
+              { "kind": "block", "type": "chrono_pause" },
+              { "kind": "label", "text": "Mesurer le temps", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "temps_execution" }
             ]
           },
           {
             "kind": "category", "name": "Matrice LED", "colour": "160",
             "contents": [
+              // Un texte ou une valeur (nombre, variable, calcul) : les deux exemplaires le montrent (dec. 2026).
               { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+              { "kind": "block", "type": "afficher_valeur", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
+              { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "25" } } } } },
               { "kind": "block", "type": "afficher_icone" },
               { "kind": "block", "type": "afficher_image_matrice" },
               { "kind": "block", "type": "effacer_ecran" }
@@ -5540,7 +5654,6 @@ try {
               { "kind": "block", "type": "capteur_boussole_calibrer" },
               { "kind": "block", "type": "capteur_boussole_force" },
               { "kind": "block", "type": "capteur_rotation" },
-              { "kind": "block", "type": "temps_execution" },
               { "kind": "block", "type": "gamme_accelerometre" },
               { "kind": "block", "type": "micro_definir_seuil", "inputs": { "SEUIL": { "shadow": { "type": "math_number", "fields": { "NUM": "128" } } } } }
             ]
@@ -6017,10 +6130,8 @@ try {
               { "kind": "label", "text": "Nombres et calculs", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "math_number", "fields": { "NUM": "0" } },
               { "kind": "block", "type": "math_constant", "fields": { "CONSTANT": "PI" } },
+              // Un seul bloc de calcul : + − × ÷ et puissance se choisissent dans son menu (dec. 2026).
               { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "ADD" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "MINUS" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "MULTIPLY" } },
-              { "kind": "block", "type": "math_arithmetic", "fields": { "OP": "DIVIDE" } },
               { "kind": "block", "type": "math_modulo", "inputs": { "DIVIDEND": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "DIVISOR": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "math_min_max", "inputs": { "A": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "B": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "math_absolue", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
@@ -6032,7 +6143,9 @@ try {
               { "kind": "block", "type": "math_random_bool" },
               { "kind": "label", "text": "Conversions", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "math_map", "inputs": { "VAL": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "FROMLOW": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "FROMHIGH": { "shadow": { "type": "math_number", "fields": { "NUM": "1023" } } }, "TOLOW": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "TOHIGH": { "shadow": { "type": "math_number", "fields": { "NUM": "4" } } } } },
-              { "kind": "block", "type": "math_convert", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } }
+              { "kind": "block", "type": "math_convert", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
+              { "kind": "block", "type": "texte_en_nombre", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "3.14" } } } } },
+              { "kind": "block", "type": "conversion_base", "fields": { "DE": "10", "VERS": "2" }, "inputs": { "VALEUR": { "shadow": { "type": "math_number", "fields": { "NUM": "255" } } } } }
             ]
           },
           {
@@ -6089,8 +6202,11 @@ try {
         });
         ws.registerToolboxCategoryCallback('VARIABLE', w => {
             const defs = enJson(Blockly.Variables.flyoutCategory(w)).filter(d => String(d.kind).toUpperCase() !== 'BUTTON');
+            // Les blocs des variables (« gh ») passent en premier, avant « définir » et « incrémenter » (dec. 2026).
+            const lire = d => d.type === 'variables_get';
+            defs.splice(0, defs.length, ...defs.filter(lire), ...defs.filter(d => !lire(d)));
             return [{ kind: 'button', text: window.tr('＋ Créer une variable'), callbackKey: 'EB_CREER_VARIABLE', 'web-class': 'eb-creer eb-creer-variable' },
-                    { kind: 'label', text: window.tr('Une variable garde une valeur (un nombre, un texte…).'), 'web-class': 'eb-creer-aide' }].concat(defs);
+                    { kind: 'label', text: window.tr('Une variable garde en mémoire une valeur (un nombre, un texte…).'), 'web-class': 'eb-creer-aide' }].concat(defs);
         });
         ws.registerToolboxCategoryCallback('PROCEDURE', w => {
             const defs = enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn');
@@ -8581,6 +8697,8 @@ try {
         reset_chrono: "Mémorise l'instant présent comme point de départ du chronomètre. " +
             "Il n'existe qu'un seul chronomètre dans le programme : un nouveau « remettre le chronomètre à zéro » " +
             "remplace le précédent.",
+        chrono_pause: "« mettre en pause » fige le chronomètre : il ne compte plus. « relancer » le fait repartir de là " +
+            "où il s'était arrêté, sans revenir à 0 (pour revenir à 0, utilisez « remettre le chronomètre à zéro »).",
         valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à zéro », en secondes ou en " +
             "millisecondes. Si ce bloc n'a jamais été posé, le temps est compté depuis le démarrage de la carte.",
         attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage », le " +
@@ -8603,7 +8721,7 @@ try {
 
         // ---- Affichage ----
         afficher_valeur: "Affiche une valeur (texte ou nombre) sur la matrice de LED 5×5. Un texte de plusieurs " +
-            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice : faire défiler le texte ».",
+            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice DEL : faire défiler ».",
         ia_lorsque_reconnu: "Exécute les blocs quand l'IA (caméra ou micro, panneau IA) passe à la classe indiquée. " +
             "« vision » : objets, gestes, positions ; « son » : sons et mots. " +
             "Choisissez la classe dans la liste (classes du panneau IA : modèle chargé ou apprentissage immédiat), ou " +
@@ -8694,10 +8812,13 @@ try {
             "la carte ne s'arrête jamais de l'exécuter. Ajoutez un bloc « attendre » pour la ralentir.",
         math_min_max: "Renvoie la plus petite ou la plus grande de deux valeurs.",
         math_absolue: "Renvoie la valeur absolue d'un nombre, c'est-à-dire sans son signe (−5 devient 5).",
-        math_racine: "Renvoie la racine carrée d'un nombre.",
+        math_racine: "Renvoie la racine carrée, le logarithme népérien (ln), le logarithme décimal (log10), " +
+            "l'exponentielle (e^) ou la puissance de 10 (10^) d'un nombre, au choix dans le menu.",
         math_arrondi_custom: "Arrondit un nombre à l'entier le plus proche, au-dessus (supérieur) ou en dessous " +
             "(inférieur).",
         math_convert: "Convertit un angle de degrés en radians, ou de radians en degrés.",
+        texte_en_nombre: "Convertit un texte (par exemple « 3.14 » ou un message reçu) en nombre décimal, pour pouvoir le comparer ou faire des calculs avec.",
+        conversion_base: "Écrit un nombre dans une autre base. Exemple : 255 en base 10 s'écrit « FF » en base 16 et « 11111111 » en base 2. Le nombre de départ peut être un texte (« FF », « 1010 ») ; un nombre (bloc de Maths, variable) est toujours lu en base 10.",
         math_map: "Projette une valeur d'une plage vers une autre. Exemple : une valeur de 0 à 1023 devient une " +
             "valeur de 0 à 4. Utile pour adapter la mesure d'un capteur.",
 
@@ -9001,6 +9122,11 @@ try {
     exemple(['reset_chrono', 'valeur_chrono'], 'Chronomètre',
         "Le chronomètre démarre à 0 au lancement, puis le temps écoulé (en secondes) est affiché chaque seconde.",
         [exStart(exB('reset_chrono')), exLoop(exAff(exB('valeur_chrono', { UNITE: 's' })), exWait(1))]);
+    exemple(['chrono_pause'], 'Chronomètre avec pause',
+        "Le temps écoulé s'affiche chaque seconde ; le bouton A met le chronomètre en pause, le bouton B le relance.",
+        [exStart(exB('reset_chrono')), exLoop(exAff(exB('valeur_chrono', { UNITE: 's' })), exWait(1)),
+         exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('chrono_pause', { ACTION: 'PAUSE' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('chrono_pause', { ACTION: 'RELANCER' }))]);
     exemple(['attendre_jusqua'], 'Attendre le bouton A pour démarrer',
         "Un visage triste reste affiché tant qu'on n'appuie pas sur A ; ensuite un cœur apparaît.",
         [exStart(exIcone('SAD'), exB('attendre_jusqua', null, { CONDITION: exV(exB('bouton_est_appuye', { BOUTON: 'a' })) }),
@@ -9035,6 +9161,8 @@ try {
     exCalcul('math_racine', exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) }), 'Racine carrée de 16');
     exCalcul('math_arrondi_custom', exB('math_arrondi_custom', { OP: 'round' }, { NUM: exN(3.7) }), 'Arrondir 3,7');
     exCalcul('math_convert', exB('math_convert', { OP: 'radians' }, { NUM: exN(180) }), '180 degrés en radians');
+    exCalcul('texte_en_nombre', exB('math_arithmetic', { OP: 'ADD' }, { A: { block: exB('texte_en_nombre', null, { TEXTE: exT('3.14') }) }, B: exN(1) }), 'Le texte « 3.14 » plus 1');
+    exCalcul('conversion_base', exB('conversion_base', { DE: '10', VERS: '2' }, { VALEUR: exN(10) }), '10 écrit en binaire');
     exemple(['math_map'], 'Lumière de 0-255 vers 0-4',
         "Convertit le niveau de lumière (0 à 255) en une valeur de 0 à 4.",
         [exLoop(exAff(exB('math_map', null, { VAL: exV(exB('capteur_luminosite')), FROMLOW: exN(0),
@@ -9755,7 +9883,7 @@ try {
         } catch (erreur) { existe = false; }
         if (!existe || !voileFiche) { ouvrirAideBloc(bloc); return; }
         // Titre « Aide : » + nom complet du bloc pose, comme EasyBloc R4 WiFi (dec. 2026) ; coupe par « … » (CSS), nom entier
-        // dans l'infobulle. Un bloc a cases a cocher (« afficher l'image false false… ») prend le titre de sa fiche.
+        // dans l'infobulle. Un bloc a cases a cocher (« matrice DEL : afficher l'image false false… ») prend le titre de sa fiche.
         let nom = '';
         try { nom = bloc.toString(Infinity, '…'); } catch (erreur) { nom = bloc.type; }
         const prefixe = (window.tr ? window.tr('Aide') : 'Aide') + (window.LANGUE === 'en' ? ': ' : ' : ');

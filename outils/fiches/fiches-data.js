@@ -42,15 +42,15 @@ function OBTENIR(liste, ou, n) { var b = B('lists_getIndex', { MODE: 'GET', WHER
 window.FICHES = [
   {
     t: 'afficher_icone',
-    titre: 'matrice : afficher le motif …',
+    titre: 'matrice DEL : afficher le motif …',
     sert: 'Allume sur la **matrice de LED** de la carte une petite image toute prête : un cœur, un visage heureux, un visage triste ou un fantôme.',
     util: [
       'Choisissez l\'icône dans la liste du bloc.',
       'Placez le bloc dans le bloc « au démarrage » pour l\'afficher une fois, ou dans le bloc « répéter indéfiniment » avec le bloc « attendre » pour faire une animation.',
     ],
     savoir: [
-      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
-      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « afficher l\'image ».',
+      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
+      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « matrice DEL : afficher l\'image ».',
     ],
     legende: 'Le cœur s\'affiche une seconde, puis s\'efface une seconde, sans fin.',
   },
@@ -259,24 +259,37 @@ window.FICHES = [
     ],
     legende: 'Le chronomètre part de 0 au démarrage, puis le temps écoulé, en secondes, s\'affiche chaque seconde.',
   },
+  {
+    t: 'chrono_pause',
+    titre: 'mettre en pause / relancer le chronomètre',
+    sert: '**Fige** le chronomètre (pause) ou le fait **repartir** de là où il s\'était arrêté (relancer).',
+    util: [
+      'Choisissez dans le menu : **mettre en pause** ou **relancer**.',
+      'Pendant la pause, le bloc « chronomètre … » donne toujours la même valeur.',
+    ],
+    savoir: [
+      '« relancer » ne remet **pas** le chronomètre à 0 : pour cela, utilisez « remettre le chronomètre à zéro ».',
+    ],
+    legende: 'Le temps écoulé s\'affiche chaque seconde ; le bouton A met le chronomètre en pause, le bouton B le relance.',
+  },
   // ═══════════════ Matrice LED ═══════════════
   {
     t: 'afficher_valeur',
-    titre: 'afficher …',
+    titre: 'matrice DEL : afficher …',
     sert: 'Montre un **nombre** ou un **texte** sur la **matrice de LED** de la carte.',
     util: [
       'Accrochez dans la case un nombre, un texte, ou un bloc qui renvoie une valeur (une mesure, une variable…).',
     ],
     savoir: [
       'Un texte de plusieurs caractères s\'affiche **un caractère après l\'autre**, sans défiler ; le dernier reste allumé.',
-      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice : faire défiler le texte ».',
-      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
+      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice DEL : faire défiler ».',
+      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
     ],
     legende: 'Un nombre au hasard entre 1 et 6 s\'affiche, puis un autre 2 secondes plus tard, sans fin.',
   },
   {
     t: 'faire_defiler',
-    titre: 'matrice : faire défiler le texte …',
+    titre: 'matrice DEL : faire défiler …',
     sert: 'Fait **glisser** un texte ou un nombre de droite à gauche sur la **matrice de LED**.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -289,7 +302,7 @@ window.FICHES = [
   },
   {
     t: 'afficher_image_matrice',
-    titre: 'afficher l\'image …',
+    titre: 'matrice DEL : afficher l\'image …',
     sert: 'Allume sur la **matrice de LED** une image que vous dessinez vous-même, LED par LED.',
     util: [
       'Chaque case du bloc correspond à une LED de la matrice : cochez les cases des LED à allumer.',
@@ -297,13 +310,13 @@ window.FICHES = [
     savoir: [
       'La grille du bloc a la même disposition que la matrice : **5 lignes de 5 LED**.',
       'Les LED cochées s\'allument à **pleine luminosité**.',
-      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
+      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
     ],
     legende: 'Un sourire dessiné case par case s\'affiche au démarrage.',
   },
   {
     t: 'effacer_ecran',
-    titre: 'effacer la matrice',
+    titre: 'matrice DEL : effacer la matrice',
     sert: '**Éteint toutes les LED** de la matrice de la carte.',
     util: [
       'Placez-le après un affichage pour le faire disparaître, par exemple avec le bloc « attendre » pour faire clignoter une image.',
@@ -651,7 +664,7 @@ window.FICHES = [
   },
   {
     t: 'temps_execution',
-    titre: 'temps d\'exécution …',
+    titre: 'temps écoulé depuis le démarrage …',
     sert: 'Renvoie le **temps écoulé depuis le démarrage** de la carte.',
     valeur: 'nombre',
     util: [
@@ -659,7 +672,7 @@ window.FICHES = [
     ],
     savoir: [
       '1 seconde = 1000 millisecondes = 1 000 000 microsecondes.',
-      'Pour mesurer une durée à partir d\'un moment choisi, utilisez plutôt les blocs du chronomètre (catégorie « Temps »).',
+      'Pour mesurer une durée à partir d\'un moment choisi, utilisez plutôt les blocs du chronomètre, juste au-dessus dans la même catégorie.',
     ],
     legende: 'Le temps écoulé depuis le démarrage, en millisecondes, s\'affiche chaque seconde.',
   },
@@ -2970,7 +2983,7 @@ window.FICHES = [
     sert: 'Renvoie l\'**heure** de l\'horloge temps réel sous forme de **texte** « hh:mm:ss », par exemple « 08:05:30 ».',
     valeur: 'texte',
     util: [
-      'Affichez le texte sur la matrice de LED (bloc « matrice : faire défiler le texte ») ou sur un écran (LCD, OLED…).',
+      'Affichez le texte sur la matrice de LED (bloc « matrice DEL : faire défiler ») ou sur un écran (LCD, OLED…).',
     ],
     savoir: [
       'Les nombres plus petits que 10 sont écrits avec un **0 devant** : 8 h 5 devient « 08:05 ».',
@@ -3177,14 +3190,16 @@ window.FICHES = [
   {
     t: 'math_racine',
     titre: 'racine carrée …',
-    sert: 'Renvoie la **racine carrée** d\'un nombre : la racine carrée de 16 est 4, car 4 × 4 = 16.',
+    sert: 'Renvoie la **racine carrée** d\'un nombre (celle de 16 est 4, car 4 × 4 = 16), ou une autre fonction choisie dans le menu.',
     valeur: 'nombre',
     util: [
+      'Choisissez la fonction dans le menu : **racine carrée**, **ln** (logarithme népérien), **log10** (logarithme décimal), **e^** (exponentielle) ou **10^** (puissance de 10).',
       'Accrochez le nombre.',
     ],
     savoir: [
       'Le résultat est un nombre à virgule (4.0).',
-      'La racine carrée d\'un nombre **négatif** arrête le programme avec une erreur.',
+      'La racine carrée, ln et log10 d\'un nombre **négatif** (ou de 0 pour ln et log10) arrêtent le programme avec une erreur.',
+      'log10(1000) = 3 et 10^3 = 1000 : ce sont des fonctions inverses, comme ln et e^.',
     ],
     legende: 'Au démarrage, la racine carrée de 16 (soit 4) s\'affiche.',
   },
@@ -3271,6 +3286,39 @@ window.FICHES = [
       '180° correspondent à π radians (environ 3,14).',
     ],
     legende: 'Au démarrage, 180 degrés convertis en radians (environ 3,14) s\'affichent.',
+  },
+  {
+    t: 'texte_en_nombre',
+    titre: 'transformer le texte … en nombre',
+    sert: 'Convertit un **texte** (par exemple « 3.14 » ou un message reçu par radio) en **nombre décimal**.',
+    valeur: 'nombre',
+    util: [
+      'Accrochez le texte : un bloc de texte, une variable ou un message reçu.',
+      'Le résultat se compare ou se calcule comme n\'importe quel nombre.',
+    ],
+    savoir: [
+      'Le séparateur décimal est le **point** : « 3.14 », pas « 3,14 ».',
+      'Un texte qui n\'est pas un nombre (« bonjour ») **arrête le programme** avec une erreur.',
+    ],
+    legende: 'Au démarrage, le texte « 3.14 » est transformé en nombre, puis 1 lui est ajouté : 4.14 s\'affiche.',
+    exemple: [START(AFF(B('math_arithmetic', { OP: 'ADD' }, { A: V(B('texte_en_nombre', null, { TEXTE: T('3.14') })), B: N(1) })))],
+  },
+  {
+    t: 'conversion_base',
+    titre: 'convertir … de la base … vers la base …',
+    sert: 'Écrit un nombre dans une **autre base** : 10 (décimal), 16 (hexadécimal) ou 2 (binaire).',
+    valeur: 'texte',
+    util: [
+      'Accrochez le nombre, puis choisissez la base de départ et la base d\'arrivée.',
+      'Un nombre en base 16 ou en base 2 s\'écrit dans un bloc de **texte** : « FF », « 1010 ».',
+    ],
+    savoir: [
+      '255 s\'écrit « FF » en base 16 et « 11111111 » en base 2.',
+      'Le résultat est un **texte**. Pour calculer avec un résultat en base 10, utilisez « transformer le texte … en nombre ».',
+      'Un nombre (bloc de Maths, variable) est toujours lu en base 10.',
+    ],
+    legende: 'Au démarrage, 10 écrit en binaire (« 1010 ») défile.',
+    exemple: [START(DEFILE(B('conversion_base', { DE: '10', VERS: '2' }, { VALEUR: N(10) })))],
   },
 
   // ═══════════════ Texte ═══════════════
@@ -3527,6 +3575,21 @@ window.FICHES = [
     legende: 'Au démarrage, la carte cherche « Sam » dans la liste « prenoms » et affiche sa position : 2.',
     exemple: [START(DEF('prenoms', LISTE(T('Léa'), T('Sam'), T('Noé'))),
       AFF(B('lists_indexOf', { END: 'FIRST' }, { VALUE: V(VAR('prenoms')), FIND: T('Sam') })))],
+  },
+  {
+    t: 'controls_forEach',
+    titre: 'pour chaque élément … dans la liste …',
+    sert: 'Répète ses blocs **une fois pour chaque élément** de la liste ; la variable prend tour à tour la valeur de chaque élément.',
+    util: [
+      'Le bloc arrive avec la variable « liste » déjà branchée : remplacez-la par votre liste.',
+      'Dans « faire », utilisez la variable de l\'élément (« i » par défaut) : elle vaut le premier élément, puis le deuxième…',
+    ],
+    savoir: [
+      'Avec une liste vide, les blocs de « faire » ne s\'exécutent pas.',
+    ],
+    legende: 'Au démarrage, les trois prénoms de la liste défilent l\'un après l\'autre.',
+    exemple: [START(DEF('prenoms', LISTE(T('Léa'), T('Sam'), T('Noé'))),
+      B('controls_forEach', { VAR: { name: 'prenom' } }, { LIST: V(VAR('prenoms')), DO: S(DEFILE(VAR('prenom'))) }))],
   },
   {
     t: 'lists_getIndex',
@@ -3897,7 +3960,7 @@ window.FICHES = [
     sert: 'Mesure la **lumière** reçue par le capteur du **LAMP:bit**.',
     valeur: 'nombre',
     util: [
-      'Branchez-le là où on attend un nombre : dans le bloc « afficher », ou dans une comparaison avec le bloc « si ».',
+      'Branchez-le là où on attend un nombre : dans le bloc « matrice DEL : afficher », ou dans une comparaison avec le bloc « si ».',
     ],
     savoir: [
       'La valeur va de **0** (noir) à **1023** (très éclairé). Le capteur est sur la broche **P1**.',
