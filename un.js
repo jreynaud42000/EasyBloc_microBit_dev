@@ -498,7 +498,7 @@ try {
 
     // QR codes et codes-barres lus par la camera du PC (colonne « 🔳 QR codes », ia-immediat.js).
     Blockly.Blocks['ia_qr_lorsque_lu'] = { init: function() {
-        this.appendDummyInput().appendField("lorsqu'un code QR est lu");
+        this.appendDummyInput().appendField("lorsqu'un QR code est lu");
         this.appendStatementInput("DO").setCheck(null);
         this.setColour(330);
         this.setTooltip("S'exécute à chaque nouveau QR code ou code-barres lu par la caméra (panneau IA, « Lire les codes »).");
@@ -529,6 +529,23 @@ try {
         piloteIA();
         return ['_ia_qr_texte', P.ORDER_ATOMIC];
     };
+
+    // Camera et micro du PC pilotes par le programme (dec. 2026). La carte ecrit « #IA|camera|1 » sur sa sortie
+    // (simulateur ou cable USB) ; la console lit cette ligne, la masque et demande au panneau IA (ia-immediat.js)
+    // de lancer ou d'arreter la reconnaissance.
+    [['ia_camera', 'la caméra', 'camera', "Allume la caméra de l'ordinateur et lance la reconnaissance du panneau IA (objets, signes de la main ou positions des bras), ou l'arrête. Avec la vraie carte, la console doit être connectée."],
+     ['ia_micro', 'le micro', 'micro', "Allume le micro de l'ordinateur et lance la reconnaissance des sons du panneau IA, ou l'arrête. Avec la vraie carte, la console doit être connectée."]].forEach(([type, nom, code, aide]) => {
+        Blockly.Blocks[type] = { init: function() {
+            this.appendDummyInput()
+                .appendField(new Blockly.FieldDropdown([['allumer', '1'], ['éteindre', '0']]), 'ETAT')
+                .appendField(nom);
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour(330);
+            this.setTooltip(aide);
+        }};
+        P.forBlock[type] = block => 'print(' + P.quote_('#IA|' + code + '|' + block.getFieldValue('ETAT')) + ')\n';
+    });
 
     // ---------- Blocs « lorsque … » ----------
     //
@@ -5729,12 +5746,17 @@ try {
           {
             "kind": "category", "name": "IA", "colour": "330",
             "contents": [
-              { "kind": "label", "text": "Résultat envoyé par le panneau IA", "web-class": "groupe-flyout" },
+              // Meme bouton que dans le pied du panneau IA (ia.js) : vert plein pendant l'envoi (dec. 2026).
+              { "kind": "button", "text": "Envoyer à la carte", "callbackKey": "EB_ENVOI_CARTE", "web-class": "eb-creer eb-envoi-carte" },
+              { "kind": "label", "text": "Caméra et micro", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "ia_camera" },
+              { "kind": "block", "type": "ia_micro" },
+              { "kind": "label", "text": "Reconnaissance", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "ia_lorsque_reconnu" },
               { "kind": "block", "type": "ia_classe_est" },
               { "kind": "block", "type": "ia_derniere_classe" },
               { "kind": "block", "type": "ia_confiance" },
-              { "kind": "label", "text": "QR codes et codes-barres (panneau IA)", "web-class": "groupe-flyout" },
+              { "kind": "label", "text": "QR codes et codes-barres", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "ia_qr_lorsque_lu" },
               { "kind": "block", "type": "ia_qr_visible" },
               { "kind": "block", "type": "ia_qr_texte" }
@@ -6203,6 +6225,19 @@ try {
         const ws = window.workspace;
         const enJson = defs => { try { return Blockly.utils.toolbox.convertFlyoutDefToJsonArray(defs); } catch (e) { return []; } };
         ws.registerButtonCallback('EB_CREER_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(ws));
+        // « Envoyer à la carte » en haut de la categorie IA : bascule l'envoi du panneau IA (ia.js) ; la classe « actif »
+        // (vert plein, index.html) suit l'etat a chaque ouverture de la colonne et a chaque changement.
+        ws.registerButtonCallback('EB_ENVOI_CARTE', () => { if (window.iaEnvoiCarte) window.iaEnvoiCarte.basculer(); });
+        const majBoutonsEnvoi = () => {
+            const actif = !!(window.iaEnvoiCarte && window.iaEnvoiCarte.actif());
+            document.querySelectorAll('.blocklyFlyoutButton.eb-envoi-carte').forEach(b => b.classList.toggle('actif', actif));
+        };
+        document.addEventListener('ia-envoi-carte', majBoutonsEnvoi);
+        const tiroirIA = ws.getToolbox() && ws.getToolbox().getFlyout();
+        if (tiroirIA) {
+            const montrer = tiroirIA.show.bind(tiroirIA);
+            tiroirIA.show = function (contenu) { montrer(contenu); majBoutonsEnvoi(); };
+        }
         ws.registerButtonCallback('EB_CREER_FONCTION', () => {
             Blockly.dialog.prompt(window.tr('Nom de la nouvelle fonction :'), '', nom => {
                 nom = String(nom || '').trim();
@@ -7825,17 +7860,32 @@ try {
         const enBas = consoleSortie.scrollTop + consoleSortie.clientHeight >= consoleSortie.scrollHeight - 8;
         const morceaux = String(texte).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
         morceaux.forEach((morceau, i) => {
-            if (i > 0) ligneConsoleCourante[source] = null;            // saut de ligne : on ferme la ligne en cours
+            if (i > 0) {                                               // saut de ligne : on ferme la ligne en cours
+                commandeIA(ligneConsoleCourante[source]);
+                ligneConsoleCourante[source] = null;
+            }
             if (morceau === '' && i === morceaux.length - 1) return;   // rien apres le dernier saut de ligne
             if (!ligneConsoleCourante[source]) ligneConsoleCourante[source] = nouvelleLigneConsole(source);
             const ligne = ligneConsoleCourante[source];
             ligne.textContent += morceau;
             // Commandes des blocs Graphique (#G|...) : lues par le graphique, masquees dans la console (CSS).
             ligne.classList.toggle('console-commande', ligne.textContent.startsWith('#G|'));
+            // Commandes des blocs « allumer la caméra / le micro » (#IA|...) : masquees aussi, mais hors du graphique.
+            ligne.classList.toggle('console-masquee', ligne.textContent.startsWith('#IA|'));
         });
         // On ne force le defilement que si l'utilisateur etait deja en bas.
         if (enBas) consoleSortie.scrollTop = consoleSortie.scrollHeight;
         planifierGraphique();
+    }
+
+    // Ligne « #IA|camera|1 » (ou micro, 0 pour eteindre) terminee : le panneau IA lance ou arrete la reconnaissance
+    // (ia-immediat.js) et renvoie un message si c'est impossible (pas assez d'exemples, mauvais type...).
+    function commandeIA(ligne) {
+        if (!ligne || !ligne.textContent.startsWith('#IA|') || typeof window.iaCommandeProgramme !== 'function') return;
+        const [, capteur, etat] = ligne.textContent.trim().split('|');
+        Promise.resolve(window.iaCommandeProgramme(capteur, etat === '1'))
+            .then(message => { if (message) ecrireConsole('— IA : ' + window.tr(message) + ' —\n', 'info'); })
+            .catch(() => {});
     }
 
     function effacerConsole(source) {
@@ -8758,6 +8808,12 @@ try {
             "« chat_noir »), ou un texte vide si rien n'est reconnu.",
         ia_confiance: "Certitude de l'IA pour la dernière classe reconnue, de 0 à 100 (en %). Elle est mise à jour " +
             "quand elle varie nettement, pas à chaque image.",
+        ia_camera: "« allumer » : allume la caméra de l'ordinateur et lance la reconnaissance du panneau IA (objets, " +
+            "signes de la main ou positions des bras), comme le bouton « Démarrer la comparaison ». « éteindre » l'arrête. " +
+            "Le panneau doit avoir au moins 2 classes avec des exemples. Avec la vraie carte, la console doit être connectée.",
+        ia_micro: "« allumer » : allume le micro de l'ordinateur et lance la reconnaissance des sons du panneau IA. " +
+            "« éteindre » l'arrête. Le panneau doit être réglé sur « Des sons ou des mots », avec au moins 2 classes " +
+            "qui ont des exemples. Avec la vraie carte, la console doit être connectée.",
         ia_qr_lorsque_lu: "Exécute les blocs à chaque nouveau QR code ou code-barres lu par la caméra du PC (panneau IA, " +
             "colonne « QR codes », bouton « Lire les codes »). Le texte lu est donné par « texte du code lu ». " +
             "Le même code montré en continu ne redéclenche pas le bloc ; il repart quand le code a disparu puis réapparu.",
@@ -9109,6 +9165,15 @@ try {
         [exStart(exB('micro_definir_seuil', { SON: 'LOUD' }, { SEUIL: exN(200) })),
          exWhen('lorsque_son_detecte', { SON: 'LOUD' }, exIcone('SAD'), exWait(1), exClear())]);
     // ---- IA (modèle Teachable Machine chargé dans le panneau 🧠) ----
+    exemple(['ia_camera'], 'Allumer la caméra avec les boutons',
+        "Le bouton A allume la caméra et lance la reconnaissance ; le bouton B l'arrête. Quand la caméra reconnaît « Chat », un cœur s'affiche.",
+        [exWhen('lorsque_bouton', { BOUTON: 'a' }, exB('ia_camera', { ETAT: '1' })),
+         exWhen('lorsque_bouton', { BOUTON: 'b' }, exB('ia_camera', { ETAT: '0' }), exClear()),
+         exWhen('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, exIcone('HEART'))]);
+    exemple(['ia_micro'], 'Écouter dès le démarrage',
+        "Le micro s'allume au démarrage de la carte et la reconnaissance des sons commence. Quand le micro reconnaît « Clap », un fantôme s'affiche.",
+        [exStart(exB('ia_micro', { ETAT: '1' })),
+         exWhen('ia_lorsque_reconnu', { TYPE: 'son', CLASSE: 'Clap' }, exIcone('GHOST'))]);
     exemple(['ia_lorsque_reconnu'], 'Reconnaître un chat',
         "Quand la caméra reconnaît la classe « Chat », un cœur s'affiche ; quand le micro reconnaît « Clap », un fantôme.",
         [exWhen('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, exIcone('HEART')),
@@ -9798,13 +9863,13 @@ try {
         "4. SIMULATEUR OU VRAIE CARTE\n" +
         "• Simulateur : lancez la simulation, puis démarrez la reconnaissance. Les classes reconnues déclenchent les blocs.\n" +
         "• Vraie carte : connectez-la avec le bouton « Connecter » de la console, envoyez le programme, " +
-        "cochez « Envoyer à la carte » puis démarrez la reconnaissance. Le navigateur doit rester ouvert : " +
+        "cliquez sur « Envoyer à la carte » puis démarrez la reconnaissance. Le navigateur doit rester ouvert : " +
         "c'est lui qui reconnaît, la carte reçoit seulement le résultat par le câble USB.\n" +
         "• Le programme doit contenir au moins un bloc IA, sinon la carte n'écoute pas le port USB.\n" +
         "• Le résultat est renvoyé deux fois par seconde ; la carte oublie un résultat de plus de 1,5 s " +
         "(navigateur fermé, câble débranché).\n\n" +
         "5. QR CODES ET CODES-BARRES\n" +
-        "• Onglet « QR code » : « ▶ Lire les codes », puis les blocs « lorsqu'un code QR est lu », " +
+        "• Onglet « QR code » : « ▶ Lire les codes », puis les blocs « lorsqu'un QR code est lu », " +
         "« un QR code ou code-barres est lu », « texte du code lu ». « Créer un QR code » en fabrique un à imprimer.\n\n" +
         "LIMITES\n" +
         "• Chrome ou Edge conseillé. La caméra et le micro demandent une page en localhost ou en HTTPS.\n" +

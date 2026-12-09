@@ -1930,6 +1930,43 @@ window.FICHES = [
   },
   // ═══════════════ IA ═══════════════
   {
+    t: 'ia_camera',
+    titre: 'allumer / éteindre la caméra',
+    sert: '**allumer** : allume la caméra de l\'ordinateur et **lance la reconnaissance** du panneau IA (objets, signes de la main ou positions des bras), comme le bouton « Démarrer la comparaison ». **éteindre** : l\'arrête.',
+    util: [
+      'Choisissez **allumer** ou **éteindre** dans la liste.',
+      'Placez le bloc dans « au démarrage » ou dans un bloc « lorsque » (un bouton, par exemple).',
+    ],
+    savoir: [
+      'Le panneau IA doit avoir **au moins 2 classes** avec des exemples, et être réglé sur des objets, des signes de la main ou des positions des bras.',
+      'Si la reconnaissance ne peut pas démarrer, un message l\'explique dans la console.',
+      'La reconnaissance se fait **sur l\'ordinateur** : la carte demande seulement de la lancer. Avec la vraie carte, la console doit être **connectée** (bouton « Connecter ») et EasyBloc doit rester ouvert.',
+    ],
+    legende: 'Le bouton A lance la reconnaissance, le bouton B l\'arrête. Quand la caméra reconnaît « Chat », un cœur s\'affiche.',
+    exemple: [
+      QUAND('lorsque_bouton', { BOUTON: 'a' }, B('ia_camera', { ETAT: '1' })),
+      QUAND('lorsque_bouton', { BOUTON: 'b' }, B('ia_camera', { ETAT: '0' }), B('effacer_ecran')),
+      QUAND('ia_lorsque_reconnu', { TYPE: 'vision', CLASSE: 'Chat' }, ICONE('HEART'))],
+  },
+  {
+    t: 'ia_micro',
+    titre: 'allumer / éteindre le micro',
+    sert: '**allumer** : allume le micro de l\'ordinateur et **lance la reconnaissance des sons** du panneau IA, comme le bouton « Démarrer la comparaison ». **éteindre** : l\'arrête.',
+    util: [
+      'Choisissez **allumer** ou **éteindre** dans la liste.',
+      'Placez le bloc dans « au démarrage » ou dans un bloc « lorsque » (un bouton, par exemple).',
+    ],
+    savoir: [
+      'Le panneau IA doit être réglé sur « Des sons ou des mots », avec **au moins 2 classes** qui ont des exemples.',
+      'Si la reconnaissance ne peut pas démarrer, un message l\'explique dans la console.',
+      'La reconnaissance se fait **sur l\'ordinateur** : la carte demande seulement de la lancer. Avec la vraie carte, la console doit être **connectée** (bouton « Connecter ») et EasyBloc doit rester ouvert.',
+    ],
+    legende: 'Le micro s\'allume au démarrage et la reconnaissance des sons commence. Quand il reconnaît « Clap », un fantôme s\'affiche.',
+    exemple: [
+      START(B('ia_micro', { ETAT: '1' })),
+      QUAND('ia_lorsque_reconnu', { TYPE: 'son', CLASSE: 'Clap' }, ICONE('GHOST'))],
+  },
+  {
     t: 'ia_lorsque_reconnu',
     titre: 'lorsque l\'IA … reconnaît …',
     sert: 'Exécute les blocs placés à l\'intérieur quand l\'IA **reconnaît la classe choisie** : un objet, un geste ou une position avec la caméra (**vision**), un son ou un mot avec le micro (**son**).',
@@ -1994,7 +2031,7 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_lorsque_lu',
-    titre: 'lorsqu\'un code QR est lu',
+    titre: 'lorsqu\'un QR code est lu',
     sert: 'Exécute les blocs placés à l\'intérieur **à chaque nouveau QR code** (ou code-barres) lu par la caméra de l\'ordinateur.',
     util: [
       'Posez ce bloc seul dans l\'espace de travail ; à l\'intérieur, lisez le texte avec le bloc « texte du code lu ».',
@@ -2029,7 +2066,7 @@ window.FICHES = [
     sert: 'Renvoie le **texte** contenu dans le dernier QR code (ou code-barres) lu, ou un texte vide si aucun code n\'a été lu.',
     valeur: 'texte',
     util: [
-      'Placez ce bloc dans le bloc « lorsqu\'un code QR est lu » pour réagir à chaque code.',
+      'Placez ce bloc dans le bloc « lorsqu\'un QR code est lu » pour réagir à chaque code.',
     ],
     savoir: [
       'Le texte arrive **sans accents** (« Élève » devient « Eleve ») et coupé à **60 caractères**.',

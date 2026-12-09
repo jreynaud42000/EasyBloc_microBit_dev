@@ -419,9 +419,9 @@ const ETAPES_IA = [
     {
         titre: 'Avec la vraie carte',
         texte: '1) Branchez la micro:bit en USB. 2) Dans la console, cliquez « Connecter ». 3) Téléversez le programme. ' +
-            '4) Cochez « Envoyer à la carte » ici, puis lancez la comparaison. EasyBloc reste ouvert : il reconnaît et ' +
+            '4) Cliquez sur « Envoyer à la carte » ici, puis lancez la comparaison. EasyBloc reste ouvert : il reconnaît et ' +
             'envoie à la carte le nom de la classe par le câble USB. Chrome ou Edge sont nécessaires.',
-        cible: '#ia-carte-label',
+        cible: '#ia-envoi-carte',
         avant: panneauIA,
     },
     {

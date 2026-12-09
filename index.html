@@ -788,7 +788,7 @@
     .console-ligne[data-src="carte"] { color: #7ee787; }
     .console-ligne[data-src="info"] { color: #b8b8b8; font-style: italic; }
     /* Commandes des blocs Graphique (#G|...) : lues par l'onglet Graphique, pas affichees (un.js) */
-    .console-ligne.console-commande { display: none; }
+    .console-ligne.console-commande, .console-ligne.console-masquee { display: none; }
     #console-saisie { display: flex; gap: 6px; }
     #console-entree { flex: 1 1 auto; min-width: 0; padding: 5px 8px; font-size: 12px; border-radius: 4px;
         background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
@@ -2224,6 +2224,25 @@
     #ia-vers-carte:checked::before { left: 16px; }
     #ia-vers-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
     #ia-etat-carte { flex: 0 1 auto; }
+    /* Bouton « Envoyer à la carte » a deux etats (dec. 2026) : contour a l'arret, plein pendant l'envoi */
+    #ia-pied #ia-envoi-carte { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+        border-radius: 8px; background: transparent; color: var(--ia-or-texte); border: 1.5px solid var(--ia-or-vif); margin: 0; }
+    #ia-pied #ia-envoi-carte:hover { background: color-mix(in srgb, var(--ia-or-vif) 14%, transparent); }
+    #ia-pied #ia-envoi-carte[aria-pressed="true"] { background: var(--ia-or); border-color: var(--ia-or); color: #fff; }
+    #ia-pied #ia-envoi-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
+    .ia-envoi-puce { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; flex: 0 0 auto; }
+    #ia-envoi-carte[aria-pressed="true"] .ia-envoi-puce { background: #d3f36b; opacity: 1; }
+    /* Case « Mode miroir » (dec. 2026) : decochee, l'image de la camera n'est plus retournee */
+    .ia-miroir-option { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ia-doux); cursor: pointer; }
+    .type-sons .ia-miroir-option { display: none; }
+    #ia-panneau.sans-miroir .ia-imm-cadre > video, #ia-panneau.sans-miroir .ia-imm-cadre > canvas,
+    #ia-panneau.sans-miroir .ia-apercu { transform: none; }
+    /* Bouton « Envoyer à la carte » en haut de la categorie IA (un.js) : vert plein pendant l'envoi */
+    .blocklyFlyoutButton.eb-envoi-carte .blocklyFlyoutButtonBackground { stroke: #607610; }
+    .blocklyFlyoutButton.eb-envoi-carte .blocklyText { fill: #4d5f0c; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif .blocklyFlyoutButtonBackground { fill: #607610; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif .blocklyText { fill: #fff; }
+    .blocklyFlyoutButton.eb-envoi-carte.actif:hover .blocklyFlyoutButtonBackground { fill: #4d5f0c; }
     /* Boutons, champs et barres des onglets */
     .ia-colonne button { border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: transparent;
         color: var(--texte-code); border: 1px solid var(--ia-trait-fort); }
@@ -3076,6 +3095,7 @@
             <div class="ia-imm-niveau replie" title="Volume du micro au-dessus du bruit de fond (vert : son détecté)"><i></i></div>
             <div class="ia-imm-capteur">
               <button class="btn-vue ia-imm-camera" title="Allumer la caméra pour ajouter des exemples"><svg class="ia-icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Allumer la caméra</span></button>
+              <label class="ia-miroir-option" title="Afficher l'image de la caméra comme dans un miroir (ne change pas ce que l'IA reconnaît)"><input type="checkbox" class="ia-miroir" checked> Mode miroir</label>
               <span class="ia-creer-statut" aria-live="polite"></span>
             </div>
             <div class="ia-imm-test">
@@ -3171,9 +3191,8 @@
         <input type="range" id="ia-seuil" min="30" max="99" value="80">
         <span class="ia-pilule"><b id="ia-seuil-val">80</b> %</span>
       </span>
-      <label id="ia-carte-label" title="Envoyer aussi les résultats à la vraie carte (connectée par le bouton « Connecter » de la console)">
-        <input type="checkbox" id="ia-vers-carte"> Envoyer à la carte
-      </label>
+      <input type="checkbox" id="ia-vers-carte" hidden>
+      <button type="button" id="ia-envoi-carte" aria-pressed="false" title="Envoyer aussi les résultats de l'IA à la vraie carte (connectée par le bouton « Connecter » de la console). Cliquer de nouveau arrête l'envoi."><span class="ia-envoi-puce" aria-hidden="true"></span><span class="ia-envoi-texte">Envoyer à la carte</span></button>
       <span id="ia-etat-carte"></span>
       <button type="button" class="btn-vue ia-pied-termine">Terminé</button>
     </div>

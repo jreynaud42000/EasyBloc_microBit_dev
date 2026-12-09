@@ -1694,6 +1694,34 @@ window.FICHES_EN = {
     legende: 'The radio uses band 7: the boards that must hear each other use the same band.',
   },
   // ═══════════════ AI ═══════════════
+  ia_camera: {
+    titre: 'turn on / turn off the camera',
+    sert: '**turn on**: turns on the computer\'s camera and **starts the recognition** of the AI panel (objects, hand signs or arm positions), like the ‘Start the comparison’ button. **turn off**: stops it.',
+    util: [
+      'Choose **turn on** or **turn off** in the list.',
+      'Put the block in ‘on start’ or in a ‘when’ block (a button, for example).',
+    ],
+    savoir: [
+      'The AI panel must have **at least 2 classes** with examples, and be set to objects, hand signs or arm positions.',
+      'If the recognition cannot start, a message in the console explains why.',
+      'Recognition happens **on the computer**: the board only asks for it to start. With the real board, the console must be **connected** (‘Connect’ button) and EasyBloc must stay open.',
+    ],
+    legende: 'Button A starts the recognition, button B stops it. When the camera recognises ‘Chat’, a heart is shown.',
+  },
+  ia_micro: {
+    titre: 'turn on / turn off the microphone',
+    sert: '**turn on**: turns on the computer\'s microphone and **starts the sound recognition** of the AI panel, like the ‘Start the comparison’ button. **turn off**: stops it.',
+    util: [
+      'Choose **turn on** or **turn off** in the list.',
+      'Put the block in ‘on start’ or in a ‘when’ block (a button, for example).',
+    ],
+    savoir: [
+      'The AI panel must be set to ‘Sounds or words’, with **at least 2 classes** that have examples.',
+      'If the recognition cannot start, a message in the console explains why.',
+      'Recognition happens **on the computer**: the board only asks for it to start. With the real board, the console must be **connected** (‘Connect’ button) and EasyBloc must stay open.',
+    ],
+    legende: 'The microphone turns on at start and sound recognition begins. When it recognises ‘Clap’, a ghost is shown.',
+  },
   ia_lorsque_reconnu: {
     titre: 'when the AI … recognises …',
     sert: 'Runs the blocks inside it when the AI **recognises the chosen class**: an object, a gesture or a position with the camera (**vision**), a sound or a word with the microphone (**sound**).',

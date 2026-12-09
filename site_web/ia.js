@@ -386,6 +386,44 @@ for (const genre of ['vision', 'son']) {
 }
 if (curseurSeuil) curseurSeuil.addEventListener('input', () => { valeurSeuil.textContent = curseurSeuil.value; });
 if (caseCarte) caseCarte.addEventListener('change', majEtatCarte);
+
+// « Envoyer à la carte » : bouton a deux etats (dec. 2026) dans le pied du panneau et en haut de la categorie IA (un.js).
+// La case cachee #ia-vers-carte reste la reference lue par l'envoi des resultats.
+const boutonEnvoi = $('#ia-envoi-carte');
+function majBoutonEnvoi() {
+    const actif = !!(caseCarte && caseCarte.checked);
+    if (boutonEnvoi) {
+        boutonEnvoi.setAttribute('aria-pressed', String(actif));
+        $('.ia-envoi-texte', boutonEnvoi).textContent = window.tr ? window.tr(actif ? 'Envoi à la carte en cours' : 'Envoyer à la carte')
+                                                                   : (actif ? 'Envoi à la carte en cours' : 'Envoyer à la carte');
+    }
+    majEtatCarte();
+    document.dispatchEvent(new CustomEvent('ia-envoi-carte', { detail: actif }));
+}
+window.iaEnvoiCarte = {
+    actif: () => !!(caseCarte && caseCarte.checked),
+    definir: actif => { if (caseCarte) { caseCarte.checked = !!actif; majBoutonEnvoi(); } },
+    basculer: () => window.iaEnvoiCarte.definir(!window.iaEnvoiCarte.actif()),
+};
+if (boutonEnvoi) boutonEnvoi.addEventListener('click', window.iaEnvoiCarte.basculer);
+majBoutonEnvoi();
+
+// « Mode miroir » (dec. 2026) : l'image de la camera est retournee comme dans une glace (cochee par defaut). Le choix ne
+// change que l'affichage (apercu, squelette, vignettes des nouvelles photos), pas ce que l'IA apprend ou reconnait.
+const CLE_MIROIR = 'ia_miroir_v1';
+let miroir = true;
+try { miroir = localStorage.getItem(CLE_MIROIR) !== '0'; } catch (erreur) { /* stockage indisponible : miroir */ }
+window.iaMiroir = () => miroir;
+function appliquerMiroir() {
+    if (panneau) panneau.classList.toggle('sans-miroir', !miroir);
+    document.querySelectorAll('#ia-panneau .ia-miroir').forEach(c => { c.checked = miroir; });
+}
+document.querySelectorAll('#ia-panneau .ia-miroir').forEach(c => c.addEventListener('change', () => {
+    miroir = c.checked;
+    try { localStorage.setItem(CLE_MIROIR, miroir ? '1' : '0'); } catch (erreur) { /* le choix ne survivra pas au rechargement */ }
+    appliquerMiroir();
+}));
+appliquerMiroir();
 setInterval(() => { if (caseCarte && caseCarte.checked) majEtatCarte(); }, 2000);
 
 // Camera et micro ne doivent pas rester allumes en cachette : on coupe a la fermeture de la page.

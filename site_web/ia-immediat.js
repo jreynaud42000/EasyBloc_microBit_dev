@@ -583,7 +583,8 @@ async function capturerUne(c, compteur, vignettes) {
     const l = video.videoWidth, h = video.videoHeight;
     const r = await empreinte(video, l, h);
     dessinerSquelette(r);
-    const vignette = r && (etat.type === 'images' ? vignettePhoto(video, l, h, true) : vignetteSquelette(r.v, etat.type));
+    const miroir = typeof window.iaMiroir === 'function' ? window.iaMiroir() : true;   // vignette comme l'apercu (ia.js)
+    const vignette = r && (etat.type === 'images' ? vignettePhoto(video, l, h, miroir) : vignetteSquelette(r.v, etat.type));
     if (!r) { direCreer(MESSAGE_RIEN[etat.type] || 'Image inutilisable.'); return true; }
     const photo = etat.type === 'images' ? photoExemple(video, l, h, true) : undefined;
     if (!ajouterExemple(c, r.v, vignette, vignettes, compteur, photo)) { direCreer('Maximum atteint : ' + MAX_EXEMPLES + ' exemples par classe.'); return false; }
@@ -768,6 +769,25 @@ function arreter(genreDemande) {
     dire('Arrêté.');
     majDemarrer();
 }
+
+// Blocs « allumer / éteindre la caméra » et « … le micro » (un.js, dec. 2026) : le programme lance ou arrete la
+// reconnaissance comme le bouton « Démarrer la comparaison ». Renvoie un message si ce n'est pas possible.
+window.iaCommandeProgramme = async function (capteur, allumer) {
+    const veutSon = capteur === 'micro';
+    if (!allumer) {
+        if (etat.enMarche && estSon() === veutSon) arreter();
+        return null;
+    }
+    if (estSon() !== veutSon) {
+        return veutSon ? 'pour le micro, choisissez « Des sons ou des mots » dans le panneau IA.'
+                       : 'pour la caméra, choisissez des objets, des signes ou des positions dans le panneau IA.';
+    }
+    if (etat.enMarche) return null;
+    await demarrer();
+    if (etat.enMarche) return null;
+    const statut = $('.ia-statut', col);
+    return statut && statut.textContent ? statut.textContent : 'la reconnaissance n\'a pas pu démarrer.';
+};
 
 // ---------- sauvegarde ----------
 // Images : empreinte de longueur 1, chaque nombre ramene a un octet signe (1 Ko par
