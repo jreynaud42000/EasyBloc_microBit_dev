@@ -384,7 +384,22 @@ for (const genre of ['vision', 'son']) {
     });
     $('.ia-demarrer', col).addEventListener('click', () => basculer(genre));
 }
-if (curseurSeuil) curseurSeuil.addEventListener('input', () => { valeurSeuil.textContent = curseurSeuil.value; });
+// Seuil de confiance (maquette A, dec. 2026) : sous les barres de l'onglet affiche, avec un trait sur chaque barre.
+const groupeSeuil = $('#ia-seuil-groupe');
+function majSeuil() {
+    if (!curseurSeuil) return;
+    valeurSeuil.textContent = curseurSeuil.value;
+    if (panneau) panneau.style.setProperty('--ia-seuil', curseurSeuil.value + '%');
+}
+function placerSeuil() {
+    const col = panneau && panneau.querySelector('.ia-colonne[data-genre="' + panneau.dataset.onglet + '"]');
+    const barres = col && col.querySelector('.ia-classes');
+    if (groupeSeuil && barres && barres.nextElementSibling !== groupeSeuil) barres.after(groupeSeuil);
+}
+if (curseurSeuil) curseurSeuil.addEventListener('input', majSeuil);
+majSeuil();
+if (panneau) new MutationObserver(placerSeuil).observe(panneau, { attributes: true, attributeFilter: ['data-onglet'] });
+placerSeuil();
 if (caseCarte) caseCarte.addEventListener('change', majEtatCarte);
 
 // « Envoyer à la carte » : bouton a deux etats (dec. 2026) dans le pied du panneau et en haut de la categorie IA (un.js).

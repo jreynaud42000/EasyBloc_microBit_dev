@@ -2212,8 +2212,16 @@
     #ia-panneau:not([data-onglet="immediat"]) .ia-pied-effacer { visibility: hidden; transition: none; }
     #ia-pied .ia-pied-termine { margin-left: auto; padding: 9px 22px; font-size: 15px; background: var(--ia-or); color: #fff; border: none; }
     #ia-pied .ia-pied-termine:hover { background: #b33a00; }
-    #ia-seuil-groupe { display: flex; align-items: center; gap: 10px; font-size: 13px; }
-    #ia-seuil { accent-color: var(--ia-or-vif); width: 140px; }
+    #ia-seuil-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; margin-top: 10px; }
+    #ia-seuil { accent-color: var(--ia-or-vif); flex: 1 1 60px; min-width: 60px; margin: 0; }
+    #ia-seuil-groupe > label { white-space: nowrap; }
+    #ia-seuil-groupe .ia-pilule { flex: 0 0 auto; }
+    .ia-seuil-aide { flex-basis: 100%; font-size: 12px; color: var(--ia-doux); }
+    #ia-panneau[data-onglet="qr"] #ia-seuil-groupe { display: none; }
+    /* Trait du seuil sur chaque barre (--ia-seuil mis a jour par ia.js) : la classe est retenue quand sa barre le depasse */
+    .ia-classe-barre { position: relative; }
+    .ia-classe-barre::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: var(--ia-seuil, 80%); width: 2px;
+        margin-left: -1px; background: var(--ia-or-texte); pointer-events: none; }
     .ia-pilule { display: inline-block; min-width: 3.4em; text-align: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
         background: color-mix(in srgb, var(--ia-or-vif) 20%, transparent); color: var(--texte-code); }
     #ia-carte-label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
@@ -3186,11 +3194,13 @@
            et resumes chiffres des exemples, jamais d'image ni de son) -->
       <button type="button" class="btn-vue ia-pied-effacer ia-imm-exporter" title="Télécharger le modèle IA dans un fichier .ebia (EasyBloc IA), avec les photos pour les objets ou images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Exporter le modèle</span></button>
       <button type="button" class="btn-vue ia-pied-effacer ia-imm-importer" title="Ouvrir un modèle IA enregistré (.ebia, ou ancien .zip / .json), ou un .zip de dossiers d'images (un dossier par classe)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importer un modèle</span></button>
-      <span id="ia-seuil-groupe">
+      <!-- Seuil de confiance : deplace sous les barres de l'onglet affiche (ia.js, maquette A, dec. 2026) -->
+      <div id="ia-seuil-groupe">
         <label for="ia-seuil">Seuil de confiance</label>
         <input type="range" id="ia-seuil" min="30" max="99" value="80">
         <span class="ia-pilule"><b id="ia-seuil-val">80</b> %</span>
-      </span>
+        <span class="ia-seuil-aide">Une classe est reconnue quand sa barre dépasse le trait.</span>
+      </div>
       <input type="checkbox" id="ia-vers-carte" hidden>
       <button type="button" id="ia-envoi-carte" aria-pressed="false" title="Envoyer aussi les résultats de l'IA à la vraie carte (connectée par le bouton « Connecter » de la console). Cliquer de nouveau arrête l'envoi."><span class="ia-envoi-puce" aria-hidden="true"></span><span class="ia-envoi-texte">Envoyer à la carte</span></button>
       <span id="ia-etat-carte"></span>

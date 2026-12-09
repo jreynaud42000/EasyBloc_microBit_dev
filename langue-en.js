@@ -408,6 +408,7 @@ window.DICO_EN = {
   "Envoyer à la carte": "Send to the board",
   "Envoi à la carte en cours": "Sending to the board",
   "Mode miroir": "Mirror mode",
+  "Une classe est reconnue quand sa barre dépasse le trait.": "A class is recognised when its bar goes past the line.",
   "Afficher l'image de la caméra comme dans un miroir (ne change pas ce que l'IA reconnaît)": "Show the camera image as in a mirror (does not change what the AI recognises)",
   "Envoyer aussi les résultats de l'IA à la vraie carte (connectée par le bouton « Connecter » de la console). Cliquer de nouveau arrête l'envoi.": "Also send the AI results to the real board (connected with the console's ‘Connect’ button). Click again to stop sending.",
   "Terminé": "Done",
