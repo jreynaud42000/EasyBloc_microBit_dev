@@ -205,7 +205,7 @@ try {
     Blockly.Blocks['afficher_image_matrice'] = { init: function() {
         this.appendDummyInput().appendField("matrice DEL : afficher l'image");
         for (let y = 0; y < 5; y++) {
-            const ligne = this.appendDummyInput();
+            const ligne = this.appendDummyInput().setAlign(Blockly.inputs.Align.CENTRE);   // matrice centree sous le titre
             for (let x = 0; x < 5; x++) {
                 ligne.appendField(new Blockly.FieldCheckbox("FALSE"), "LED_" + x + "_" + y);
             }
