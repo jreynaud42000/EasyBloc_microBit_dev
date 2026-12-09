@@ -2930,6 +2930,30 @@ window.FICHES_EN = {
     ],
     legende: 'At start, the board scrolls ‘Temp: ’ followed by the temperature.',
   },
+  text_isEmpty: {
+    titre: '… is empty',
+    sert: 'Tells whether a **text is empty**, that is, whether it contains no characters.',
+    util: [
+      'Attach the text to test: a text block, a variable or a received message.',
+      'Put the block in an ‘if’ to act only when the text is empty (or not).',
+    ],
+    savoir: [
+      'A text that contains only a space ‘ ’ **is not empty**.',
+    ],
+    legende: 'At start, the board checks whether the empty text is empty: ‘True’ shows.',
+  },
+  texte_nb_caracteres: {
+    titre: 'number of characters in …',
+    sert: '**Counts the characters** in a text: letters, digits, spaces and punctuation.',
+    util: [
+      'Attach the text: a text block, a variable or a received message.',
+    ],
+    savoir: [
+      '‘Hello!’ has **6 characters**: the exclamation mark counts too, like spaces.',
+      'An empty text has 0 characters.',
+    ],
+    legende: 'At start, the number of characters in ‘Hello!’ (6) shows.',
+  },
 
   // ═══════════════ Variables ═══════════════
   variables_set: {

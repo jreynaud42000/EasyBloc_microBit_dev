@@ -3289,7 +3289,7 @@ window.FICHES = [
   },
   {
     t: 'texte_en_nombre',
-    titre: 'transformer le texte … en nombre',
+    titre: 'convertir le texte … en nombre',
     sert: 'Convertit un **texte** (par exemple « 3.14 » ou un message reçu par radio) en **nombre décimal**.',
     valeur: 'nombre',
     util: [
@@ -3300,7 +3300,7 @@ window.FICHES = [
       'Le séparateur décimal est le **point** : « 3.14 », pas « 3,14 ».',
       'Un texte qui n\'est pas un nombre (« bonjour ») **arrête le programme** avec une erreur.',
     ],
-    legende: 'Au démarrage, le texte « 3.14 » est transformé en nombre, puis 1 lui est ajouté : 4.14 s\'affiche.',
+    legende: 'Au démarrage, le texte « 3.14 » est converti en nombre, puis 1 lui est ajouté : 4.14 s\'affiche.',
     exemple: [START(AFF(B('math_arithmetic', { OP: 'ADD' }, { A: V(B('texte_en_nombre', null, { TEXTE: T('3.14') })), B: N(1) })))],
   },
   {
@@ -3314,7 +3314,7 @@ window.FICHES = [
     ],
     savoir: [
       '255 s\'écrit « FF » en base 16 et « 11111111 » en base 2.',
-      'Le résultat est un **texte**. Pour calculer avec un résultat en base 10, utilisez « transformer le texte … en nombre ».',
+      'Le résultat est un **texte**. Pour calculer avec un résultat en base 10, utilisez « convertir le texte … en nombre ».',
       'Un nombre (bloc de Maths, variable) est toujours lu en base 10.',
     ],
     legende: 'Au démarrage, 10 écrit en binaire (« 1010 ») défile.',
@@ -3351,6 +3351,36 @@ window.FICHES = [
     ],
     legende: 'Au démarrage, la carte fait défiler « Temp : » suivi de la température.',
     exemple: [START(DEFILE(Object.assign(B('text_join', null, { ADD0: T('Temp : '), ADD1: V(B('capteur_temperature')) }), { extraState: { itemCount: 2 } })))],
+  },
+  {
+    t: 'text_isEmpty',
+    titre: '… est vide',
+    sert: 'Indique si un **texte est vide**, c\'est-à-dire s\'il ne contient aucun caractère.',
+    valeur: 'logique',
+    util: [
+      'Accrochez le texte à tester : un bloc de texte, une variable ou un message reçu.',
+      'Placez le bloc dans un « si » pour agir seulement quand le texte est vide (ou non).',
+    ],
+    savoir: [
+      'Un texte qui contient seulement une espace « » **n\'est pas vide**.',
+    ],
+    legende: 'Au démarrage, la carte vérifie si le texte vide est vide : la matrice affiche « True » (vrai, en anglais).',
+    exemple: [START(AFF(B('text_isEmpty', null, { VALUE: T('') })))],
+  },
+  {
+    t: 'texte_nb_caracteres',
+    titre: 'nombre de caractères de …',
+    sert: '**Compte les caractères** d\'un texte : lettres, chiffres, espaces et ponctuation.',
+    valeur: 'nombre',
+    util: [
+      'Accrochez le texte : un bloc de texte, une variable ou un message reçu.',
+    ],
+    savoir: [
+      '« Bonjour ! » compte **9 caractères** : l\'espace et le point d\'exclamation comptent aussi.',
+      'Un texte vide compte 0 caractère.',
+    ],
+    legende: 'Au démarrage, le nombre de caractères de « Bonjour ! » (9) s\'affiche.',
+    exemple: [START(AFF(B('texte_nb_caracteres', null, { TEXTE: T('Bonjour !') })))],
   },
 
   // ═══════════════ Variables ═══════════════

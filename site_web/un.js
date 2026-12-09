@@ -1323,9 +1323,22 @@ try {
         return ['math.' + block.getFieldValue('OP') + '(' + num + ')', P.ORDER_FUNCTION_CALL];
     };
 
-    // « transformer le texte … en nombre » (comme EasyBloc R4 WiFi, dec. 2026)
+    // « nombre de caracteres de … » (dec. 2026). « … est vide » est le bloc text_isEmpty de Blockly.
+    Blockly.Blocks['texte_nb_caracteres'] = { init: function() {
+        this.appendValueInput("TEXTE").appendField("nombre de caractères de");
+        this.setInputsInline(true);
+        this.setOutput(true, "Number");
+        this.setColour(160);
+        this.setTooltip("Compte le nombre de caractères d'un texte, espaces et ponctuation compris. Par exemple, « Bonjour ! » en compte 9.");
+    }};
+    P.forBlock['texte_nb_caracteres'] = function(block) {
+        const texte = P.valueToCode(block, 'TEXTE', P.ORDER_NONE) || "''";
+        return ['len(str(' + texte + '))', P.ORDER_FUNCTION_CALL];
+    };
+
+    // « convertir le texte … en nombre » (comme EasyBloc R4 WiFi, dec. 2026)
     Blockly.Blocks['texte_en_nombre'] = { init: function() {
-        this.appendValueInput("TEXTE").appendField("transformer le texte");
+        this.appendValueInput("TEXTE").appendField("convertir le texte");
         this.appendDummyInput().appendField("en nombre");
         this.setInputsInline(true);
         this.setOutput(true, "Number");
@@ -6152,7 +6165,9 @@ try {
             "kind": "category", "name": "Texte", "colour": "160",
             "contents": [
               { "kind": "block", "type": "text" },
-              { "kind": "block", "type": "text_join" }
+              { "kind": "block", "type": "text_join" },
+              { "kind": "block", "type": "text_isEmpty", "inputs": { "VALUE": { "shadow": { "type": "text", "fields": { "TEXT": "" } } } } },
+              { "kind": "block", "type": "texte_nb_caracteres", "inputs": { "TEXTE": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
             ]
           }
         ]
@@ -8817,6 +8832,8 @@ try {
         math_arrondi_custom: "Arrondit un nombre à l'entier le plus proche, au-dessus (supérieur) ou en dessous " +
             "(inférieur).",
         math_convert: "Convertit un angle de degrés en radians, ou de radians en degrés.",
+        text_isEmpty: "Vrai si le texte ne contient aucun caractère (texte vide « »), faux sinon.",
+        texte_nb_caracteres: "Compte le nombre de caractères d'un texte, espaces et ponctuation compris. Par exemple, « Bonjour ! » en compte 9.",
         texte_en_nombre: "Convertit un texte (par exemple « 3.14 » ou un message reçu) en nombre décimal, pour pouvoir le comparer ou faire des calculs avec.",
         conversion_base: "Écrit un nombre dans une autre base. Exemple : 255 en base 10 s'écrit « FF » en base 16 et « 11111111 » en base 2. Le nombre de départ peut être un texte (« FF », « 1010 ») ; un nombre (bloc de Maths, variable) est toujours lu en base 10.",
         math_map: "Projette une valeur d'une plage vers une autre. Exemple : une valeur de 0 à 1023 devient une " +
@@ -9161,6 +9178,8 @@ try {
     exCalcul('math_racine', exB('math_racine', { OP: 'sqrt' }, { NUM: exN(16) }), 'Racine carrée de 16');
     exCalcul('math_arrondi_custom', exB('math_arrondi_custom', { OP: 'round' }, { NUM: exN(3.7) }), 'Arrondir 3,7');
     exCalcul('math_convert', exB('math_convert', { OP: 'radians' }, { NUM: exN(180) }), '180 degrés en radians');
+    exCalcul('text_isEmpty', exB('text_isEmpty', null, { VALUE: exT('') }), 'Un texte vide est-il vide ?');
+    exCalcul('texte_nb_caracteres', exB('texte_nb_caracteres', null, { TEXTE: exT('Bonjour !') }), 'Nombre de caractères de « Bonjour ! »');
     exCalcul('texte_en_nombre', exB('math_arithmetic', { OP: 'ADD' }, { A: { block: exB('texte_en_nombre', null, { TEXTE: exT('3.14') }) }, B: exN(1) }), 'Le texte « 3.14 » plus 1');
     exCalcul('conversion_base', exB('conversion_base', { DE: '10', VERS: '2' }, { VALEUR: exN(10) }), '10 écrit en binaire');
     exemple(['math_map'], 'Lumière de 0-255 vers 0-4',
