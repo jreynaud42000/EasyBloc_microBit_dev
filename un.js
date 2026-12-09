@@ -7200,34 +7200,12 @@ try {
     synchroniserResizerSimulateur();
 
     // ------------------------------------------
-    // MASQUER LA COLONNE DE CATEGORIES PENDANT UN GLISSER DE BLOC
+    // GLISSER UN BLOC PRIS DANS LA COLONNE DE BLOCS (dec. 2026)
     // ------------------------------------------
-    // Demande de l'utilisateur : la colonne (Temps, Affichage, Capteurs...)
-    // masquee le temps qu'un bloc soit glisse, qu'il vienne d'etre pris dans
-    // le tiroir ou deja pose sur l'espace de travail (« dans les 2 cas »),
-    // pour rendre le maximum de place a la zone de blocs pendant le geste.
-    // Le tiroir (la liste de blocs qui s'ouvre a cote d'une categorie), lui,
-    // se referme deja tout seul des le debut du glisser (`autoClose`,
-    // comportement Blockly par defaut) — seule la colonne elle-meme restait
-    // affichee jusqu'ici.
-    //
-    // `Blockly.Events.BLOCK_DRAG` (= 'drag') se declenche avec `isStart` a
-    // true puis false, aussi bien pour un bloc deja sur l'espace de travail
-    // que pour un bloc tout juste sorti du tiroir (Blockly fait passer les
-    // deux par le meme mecanisme de geste en interne) — verifie en direct
-    // dans le navigateur avant d'ecrire ce code plutot que suppose.
-    // `toolbox.setVisible()` s'occupe lui-meme de rendre l'espace a la zone
-    // de blocs (verifie : largeur de la zone de travail passee de 487 a
-    // 666px une fois la colonne masquee), `Blockly.svgResize()` reste
-    // necessaire ensuite car Blockly ne s'apercoit jamais tout seul qu'on
-    // lui a change sa place (meme motif que partout ailleurs dans ce fichier).
-    //
-    // Masquer la colonne deplace l'origine de la zone de travail de sa largeur (201 px, davantage avec le zoom du
-    // navigateur) : sans compensation, tout le contenu glissait d'autant vers la gauche — y compris le bloc tenu,
-    // qui se retrouvait loin a gauche du pointeur (« pointeur dans le vide » quand on prend un bloc par sa droite).
-    // On fait donc defiler la zone de travail du meme ecart, dans l'autre sens : rien ne bouge a l'ecran, ni au
-    // masquage, ni au retour de la colonne apres le lacher. Ecart residuel (defilement borne par Blockly) : la
-    // translation du canevas est recalee directement.
+    // Demande de l'utilisateur : pendant le glisser, la colonne des categories (Boucles, Logique...) RESTE affichee
+    // (elle etait masquee jusqu'ici) ; la colonne de blocs, que Blockly referme au debut du glisser (autoClose), se
+    // ROUVRE une fois le bloc depose, sur la meme categorie et au meme endroit de defilement. Un bloc deja pose
+    // dans le programme et deplace ne rouvre rien.
     const boiteAOutils = window.workspace.getToolbox();
 
     // Trait au-dessus de chaque titre de groupe de la colonne de blocs (titres « web-class »: groupe-flyout), sauf le
@@ -7237,6 +7215,7 @@ try {
     if (tiroir && typeof tiroir.show === 'function') {
         const afficherTiroir = tiroir.show.bind(tiroir);
         tiroir.show = function (contenu) {
+            tiroir.dernierContenu = contenu;
             afficherTiroir(contenu);
             const largeur = tiroir.getWidth ? tiroir.getWidth() : 0;
             // Haut du premier bloc : un titre place plus haut est le premier de la colonne (l'ordre des elements SVG
@@ -7255,19 +7234,30 @@ try {
         };
     }
 
-    if (boiteAOutils) {
-        const espace = window.workspace;
-        const origineX = () => espace.getMetrics().absoluteLeft + espace.scrollX;   // abscisse ecran de l'origine du canevas
+    if (boiteAOutils && tiroir && typeof tiroir.createBlock === 'function') {
+        // Au moment ou un bloc sort de la colonne : categorie ouverte (ou contenu affiche, pour une recherche) et
+        // defilement, pour tout remettre en place au lacher.
+        let aRouvrir = null;
+        const creerBloc = tiroir.createBlock.bind(tiroir);
+        tiroir.createBlock = function (original) {
+            const ws = tiroir.getWorkspace();
+            aRouvrir = {
+                categorie: boiteAOutils.getSelectedItem(),
+                contenu: tiroir.dernierContenu,
+                haut: ws.getMetricsManager().getViewMetrics().top * ws.scale,
+            };
+            return creerBloc(original);
+        };
         window.workspace.addChangeListener((evenement) => {
-            if (evenement.type !== Blockly.Events.BLOCK_DRAG) return;
-            const avant = origineX();
-            boiteAOutils.setVisible(!evenement.isStart);
-            Blockly.svgResize(espace);
-            const ecart = origineX() - avant;
-            if (Math.abs(ecart) < 0.5) return;
-            espace.scroll(espace.scrollX - ecart, espace.scrollY);
-            // translate() attend la position ecran complete du canevas (marge de la colonne comprise).
-            if (Math.abs(origineX() - avant) >= 0.5) espace.translate(avant, espace.scrollY + espace.getMetrics().absoluteTop);
+            if (evenement.type !== Blockly.Events.BLOCK_DRAG || evenement.isStart || !aRouvrir) return;
+            const { categorie, contenu, haut } = aRouvrir;
+            aRouvrir = null;
+            if (tiroir.isVisible()) return;   // deja ouverte (recherche en cours)
+            if (categorie && boiteAOutils.getToolboxItems().includes(categorie)) boiteAOutils.setSelectedItem(categorie);
+            else if (contenu) tiroir.show(contenu);
+            else return;
+            const ws = tiroir.getWorkspace();
+            if (haut > 0 && ws.scrollbar) ws.scrollbar.set(0, haut);
         });
     }
 
