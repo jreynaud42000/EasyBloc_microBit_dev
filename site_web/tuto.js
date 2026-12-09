@@ -160,9 +160,8 @@ const ETAPES_GENERAL = [
     },
     {
         titre: 'Les extensions',
-        texte: 'Le menu « Fichier » > « Extensions… » ajoute des catégories de blocs pour d\'autres cartes : le feu tricolore ' +
-            'STOP:bit, le lampadaire LAMP:bit, la barrière ACCESS:bit… Un clic sur une carte l\'ajoute ou la retire : les ' +
-            'cartes ajoutées se rangent dans la catégorie « Kitronik », avec leurs exercices pas à pas.',
+        texte: 'Le menu « Fichier » > « Extensions… » ajoute des catégories de blocs pour d\'autres cartes, comme la carte ' +
+            'IoT:bit (WiFi, ThingSpeak et MQTT). Un clic sur une carte l\'ajoute à la colonne de gauche ou l\'en retire.',
         cible: '#extensions-btn',
         avant: () => ouvrirMenu('menu-fichier-panneau'),
     },

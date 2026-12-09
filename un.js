@@ -6399,12 +6399,13 @@ try {
     // « parDefaut: false » : extension de materiel, absente de la colonne tant que l'utilisateur ne l'a pas ajoutee
     // (comme dans MakeCode). Son ajout est retenu sous une seconde cle (CLE_EXTENSIONS_AJOUTEES).
     const EXTENSIONS = [
-        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false },
-        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false },
-        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false },
-        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false },
-        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false },
-        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false },
+        // adminSeulement (dec. 2026) : carte proposee seulement en mode administrateur (Ctrl+Alt+Maj+A).
+        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, adminSeulement: true },
+        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, adminSeulement: true },
+        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, adminSeulement: true },
+        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, adminSeulement: true },
+        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, adminSeulement: true },
+        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, adminSeulement: true },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
@@ -6492,16 +6493,18 @@ try {
         boite.innerHTML = '<h3 class="fen-titre" id="extensions-titre"></h3><div class="fen-corps"><p></p><div class="ext-grille"></div>' +
             '<p class="ext-note"></p></div><div class="fen-pied"><button type="button" class="fen-btn principal"></button></div>';
         boite.querySelector('h3').textContent = window.tr('Extensions');
-        boite.querySelector('.fen-corps > p').textContent = EXTENSIONS.length
+        const admin = !!(window.modeAdminActif && window.modeAdminActif());
+        const proposees = EXTENSIONS.filter(ext => admin || !ext.adminSeulement);
+        boite.querySelector('.fen-corps > p').textContent = proposees.length
             ? window.tr('Choisissez les catégories de blocs à afficher dans la colonne de gauche. Cliquez sur une carte pour l\'ajouter ou la retirer.')
             : window.tr('Aucune extension pour l\'instant. De nouvelles fonctionnalités seront proposées ici.');
-        boite.querySelector('.ext-note').textContent = EXTENSIONS.length
+        boite.querySelector('.ext-note').textContent = proposees.length
             ? window.tr('Retirer une catégorie n\'efface pas les blocs déjà posés. Un programme qui l\'utilise la remet toute seule.') : '';
-        if (!EXTENSIONS.length) {   // aucune extension : message seul, fenetre de largeur ordinaire
+        if (!proposees.length) {   // aucune extension : message seul, fenetre de largeur ordinaire
             boite.querySelector('.ext-grille').remove(); boite.querySelector('.ext-note').remove(); boite.classList.remove('ext-boite');
         }
         const grille = boite.querySelector('.ext-grille') || document.createElement('div');
-        EXTENSIONS.forEach(ext => {
+        proposees.forEach(ext => {
             const carte = document.createElement('button');
             carte.type = 'button';
             carte.className = 'ext-carte';
@@ -7077,8 +7080,11 @@ try {
         afficherToastAdmin._t = setTimeout(() => toast.classList.remove('visible'), 2200);
     }
 
+    window.modeAdminActif = () => adminActif;
     function activerAdmin(actif) {
         adminActif = actif;
+        // Acces reserves a l'administrateur dans d'autres fichiers (ia.js : modeles Teachable Machine).
+        document.dispatchEvent(new CustomEvent('easybloc-admin', { detail: actif }));
         if (btnOptions) btnOptions.style.display = actif ? 'inline-block' : 'none';
         if (!actif) fermerOptions();
         afficherToastAdmin(actif ? 'Mode administrateur activé' : 'Mode administrateur désactivé');

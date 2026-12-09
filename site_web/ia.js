@@ -432,9 +432,11 @@ window.iaClassesConnues = function (genre) {
     let avecTM = false;
     try { avecTM = localStorage.getItem(CLE_TM) === '1'; } catch (erreur) { /* navigation privee : cases decochees */ }
     const enMarche = genre => !!document.querySelector('.ia-colonne[data-genre="' + genre + '"] .ia-demarrer.en-marche');
+    // Modeles Teachable Machine : la case et les onglets ne sont proposes qu'en mode administrateur (dec. 2026, un.js).
+    const modeAdmin = () => !!(window.modeAdminActif && window.modeAdminActif());
     function majOngletsTM() {
         onglets.forEach(b => {
-            if (TM.includes(b.dataset.onglet)) b.hidden = !(avecTM || b.dataset.onglet === panneau.dataset.onglet || enMarche(b.dataset.onglet));
+            if (TM.includes(b.dataset.onglet)) b.hidden = !((avecTM && modeAdmin()) || b.dataset.onglet === panneau.dataset.onglet || enMarche(b.dataset.onglet));
         });
     }
     function choisirOnglet(o) {
@@ -475,6 +477,8 @@ window.iaClassesConnues = function (genre) {
             try { localStorage.setItem(CLE_TM, avecTM ? '1' : '0'); } catch (erreur) { /* le choix ne survivra pas au rechargement */ }
             majOngletsTM();
         });
+        option.hidden = !modeAdmin();
+        document.addEventListener('easybloc-admin', e => { option.hidden = !e.detail; majOngletsTM(); });
         gauche.appendChild(option);
     }
     for (const genre of TM) {
