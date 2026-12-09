@@ -610,12 +610,13 @@ if (window.workspace && window.Blockly) {
 }
 
 // ---------- Recherche de blocs (au-dessus de la premiere categorie) ----------
-// Zone de saisie placee en haut de la colonne de categories. Elle cherche dans TOUS les blocs de la boite a outils
-// d'origine (toutes categories, sous-categories comprises) et affiche les resultats dans le tiroir, comme une
-// categorie : les blocs se prennent et se deposent normalement. Le texte cherche = ce qui s'affiche sur le bloc
-// (« attendre ... secondes »), le nom de sa categorie et, en second rang, son texte d'aide.
-// Variables et Fonctions (tiroirs generes a la volee) sont interroges a chaque recherche (voir blocsDynamiques).
-const normaliser = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Zone de saisie placee en haut de la colonne de categories, comme EasyBloc R4 WiFi (dec. 2026). Des 2 lettres, la
+// colonne de blocs montre tous les blocs dont le texte contient TOUS les mots tapes (sans accents ni majuscules), groupes
+// par categorie avec un libelle, dans l'ordre de la colonne. Cherche, pour chaque bloc : ses textes, TOUS les choix de
+// ses menus, son infobulle (sans les parentheses « (par exemple …) ») et le nom de sa categorie ; pas les textes
+// modifiables (valeur d'exemple d'un champ), ni les Variables et Fonctions (creees par l'eleve). Fin de la recherche :
+// ✕, Echap ou moins de 2 lettres ramenent a la categorie ouverte avant ; un clic sur une categorie efface la recherche.
+const normaliser = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae');
 let indexBlocs = null;                 // [{ def, texte, aide, categorie }]
 
 function parcourirBoite(contenus, chemin, sortie) {
@@ -634,14 +635,27 @@ function construireIndex() {
     const scratch = new Blockly.Workspace();
     const resultat = [];
     for (const { def, chemin } of brut) {
-        let texte = '';
+        const morceaux = [];
         try {
             const b = Blockly.serialization.blocks.append(def, scratch);
-            texte = b.toString(200, '?');
+            for (const bloc of [b].concat(b.getDescendants(false).filter(x => x !== b && !x.isShadow()))) {
+                for (const entree of bloc.inputList) {
+                    for (const champ of entree.fieldRow) {
+                        if (champ instanceof Blockly.FieldDropdown) {
+                            try { champ.getOptions(false).forEach(o => { if (typeof o[0] === 'string') morceaux.push(o[0]); }); } catch (e) { /* menu dynamique */ }
+                        } else if (champ instanceof Blockly.FieldLabel) {
+                            morceaux.push(champ.getText());
+                        }   // champs modifiables (texte, nombre) : jamais cherches
+                    }
+                }
+            }
+            let bulle = '';
+            try { bulle = b.getTooltip ? String(b.getTooltip() || '') : ''; } catch (e) { bulle = ''; }
+            morceaux.push(bulle.replace(/\(par exemple[^)]*\)/gi, ''));
             b.dispose(false);
-        } catch (erreur) { texte = def.type; }
+        } catch (erreur) { morceaux.push(def.type.replace(/_/g, ' ')); }
         const noms = chemin.map(c => c === 'Communication' ? 'Radio' : c);
-        resultat.push({ def, texte: normaliser(texte + ' ' + def.type.replace(/_/g, ' ')), aide: normaliser(aides[def.type] || ''),
+        resultat.push({ def, texte: normaliser(morceaux.join(' ')), aide: '',
             categorie: normaliser(noms.join(' ')), titre: noms.join(' · ') });   // titre des resultats : « Grove · LED »
     }
     scratch.dispose();
@@ -695,13 +709,8 @@ function chercherEntrees(requete) {
     const mots = normaliser(requete).split(/\s+/).filter(Boolean);
     if (!mots.length) return [];
     if (!indexBlocs) indexBlocs = construireIndex();
-    const premier = [], second = [];
-    for (const e of indexBlocs.concat(blocsDynamiques())) {
-        const base = e.texte + ' ' + e.categorie;
-        if (mots.every(m => base.includes(m))) premier.push(e);
-        else if (e.aide && mots.every(m => (base + ' ' + e.aide).includes(m))) second.push(e);
-    }
-    return premier.concat(second).slice(0, 40);
+    // Variables et Fonctions (creees par l'eleve) ne sont pas cherchees, comme la R4.
+    return indexBlocs.filter(e => { const base = e.texte + ' ' + e.categorie; return mots.every(m => base.includes(m)); });
 }
 function chercherBlocs(requete) { return chercherEntrees(requete).map(e => e.def); }
 
@@ -743,6 +752,7 @@ function installerRecherche() {
 }
 
 let minuterieRecherche = null;
+let categorieAvantRecherche = null, rechercheEnCours = false;   // categorie ouverte avant la recherche, rouverte a la fin
 function lancerRecherche() {
     const toolbox = window.workspace && window.workspace.getToolbox && window.workspace.getToolbox();
     if (!toolbox) return;
@@ -751,12 +761,22 @@ function lancerRecherche() {
     const requete = champRecherche.value;
     zoneRecherche.classList.toggle('remplie', !!requete);   // affiche la croix d'effacement
     if (requete.trim().length < 2) {             // comme la version Arduino R4 : la recherche commence a 2 lettres
-        if (toolbox.clearSelection) toolbox.clearSelection();
         tiroir.autoClose = true;                 // comportement normal des categories
-        tiroir.hide();
+        if (rechercheEnCours) {                  // fin de la recherche : retour a la categorie ouverte avant
+            rechercheEnCours = false;
+            tiroir.hide();
+            // Apres les autres reactions a la touche (Echap ferme aussi la colonne de Blockly) : on rouvre ensuite.
+            const avant = categorieAvantRecherche;
+            categorieAvantRecherche = null;
+            if (avant && toolbox.setSelectedItem) setTimeout(() => { if (champRecherche.value.trim().length < 2) toolbox.setSelectedItem(avant); }, 0);
+        }
         return;
     }
     const contenu = contenuRecherche(requete);
+    if (!rechercheEnCours) {
+        rechercheEnCours = true;
+        categorieAvantRecherche = toolbox.getSelectedItem ? toolbox.getSelectedItem() : null;
+    }
     if (toolbox.clearSelection) toolbox.clearSelection();
     tiroir.autoClose = false;                    // le tiroir de resultats RESTE ouvert apres un depot (Echap ou effacer pour le fermer)
     tiroir.show(contenu.length ? contenu : [{ kind: 'label', text: 'Aucun bloc ne correspond à « ' + requete.trim() + ' »' }]);
@@ -771,6 +791,7 @@ boutonEffacer.addEventListener('click', () => { effacerRecherche(); champRecherc
 document.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('.blocklyToolboxCategory')) {
         if (champRecherche.value) { champRecherche.value = ''; zoneRecherche.classList.remove('remplie'); }
+        rechercheEnCours = false; categorieAvantRecherche = null;
         const toolbox = window.workspace && window.workspace.getToolbox && window.workspace.getToolbox();
         const tiroir = toolbox && toolbox.getFlyout && toolbox.getFlyout();
         if (tiroir) tiroir.autoClose = true;     // une categorie se referme apres un depot, comme avant
@@ -799,7 +820,7 @@ function ajusterNom() {
     const style = getComputedStyle(champNom);
     ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
     champNom.style.width = Math.min(216, Math.max(56, Math.ceil(ctx.measureText(texte).width) + 4)) + 'px';
-    if (cadreNom) cadreNom.title = champNom.value ? champNom.value + ' — cliquez pour le renommer.' : TITRE_NOM;
+    if (cadreNom) cadreNom.title = champNom.value ? champNom.value + ' — cliquez pour le renommer' : TITRE_NOM;
 }
 if (champNom) {
     const valeur = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

@@ -97,7 +97,7 @@ try {
     };
 
     Blockly.Blocks['reset_chrono'] = { init: function() {
-        this.appendDummyInput().appendField("remettre le chronomètre à 0");
+        this.appendDummyInput().appendField("remettre le chronomètre à zéro");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(230);
@@ -108,7 +108,7 @@ try {
     };
 
     Blockly.Blocks['valeur_chrono'] = { init: function() {
-        this.appendDummyInput().appendField("valeur du chronomètre en")
+        this.appendDummyInput().appendField("chronomètre")
             .appendField(new Blockly.FieldDropdown([["(s)", "s"], ["(ms)", "ms"]]), "UNITE");
         this.setOutput(true, "Number");
         this.setColour(230);
@@ -134,7 +134,7 @@ try {
     };
 
     Blockly.Blocks['faire_defiler'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("faire défiler");
+        this.appendValueInput("VALEUR").appendField("matrice : faire défiler le texte");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -145,9 +145,9 @@ try {
     };
 
     Blockly.Blocks['afficher_icone'] = { init: function() {
-        this.appendDummyInput().appendField("afficher l'icône")
+        this.appendDummyInput().appendField("matrice : afficher le motif")
             .appendField(new Blockly.FieldDropdown([
-                ["Cœur", "HEART"], ["Heureux", "HAPPY"], ["Triste", "SAD"], ["Fantôme", "GHOST"]
+                ["cœur", "HEART"], ["heureux", "HAPPY"], ["triste", "SAD"], ["fantôme", "GHOST"]
             ]), "ICONE");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -183,7 +183,7 @@ try {
     };
 
     Blockly.Blocks['effacer_ecran'] = { init: function() {
-        this.appendDummyInput().appendField("effacer l'écran");
+        this.appendDummyInput().appendField("effacer la matrice");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -196,7 +196,9 @@ try {
     // print() : sur la carte, la sortie part sur le port serie USB ; dans le
     // simulateur, elle va dans la console de la barre du bas (voir CONSOLE).
     Blockly.Blocks['afficher_console'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("afficher dans la console");
+        this.appendValueInput("VALEUR").appendField("afficher");
+        this.appendDummyInput().appendField("dans la console");
+        this.setInputsInline(true);
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -256,7 +258,7 @@ try {
             .appendField("Y").appendField(new Blockly.FieldTextInput("Température (°C)"), "NOM_Y");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setTooltip("Écrit le nom (et l'unité) de chaque axe du graphique. À placer une fois, dans « au démarrage ».");
+        this.setTooltip("Écrit le nom (et l'unité) de chaque axe du graphique. À placer une fois, dans « au démarrage de la carte ».");
     }};
     P.forBlock['graph_axes'] = function(block) {
         return 'print(' + P.quote_('#G|A|' + nomGraphique(block, 'NOM_X', 'X') + '|' + nomGraphique(block, 'NOM_Y', 'Y')) + ')\n';
@@ -417,7 +419,7 @@ try {
             .appendField(new ChampClasseIA("classe"), "CLASSE");
         this.setOutput(true, "Boolean");
         this.setColour(330);
-        this.setTooltip("Vrai tant que la dernière classe reconnue par l'IA est celle-ci.");
+        this.setTooltip("Vrai tant que la classe reconnue par l'IA est celle-ci.");
     }};
     P.forBlock['ia_classe_est'] = function(block) {
         piloteIA();
@@ -426,7 +428,7 @@ try {
     };
 
     Blockly.Blocks['ia_derniere_classe'] = { init: function() {
-        this.appendDummyInput().appendField("dernière classe reconnue par l'IA")
+        this.appendDummyInput().appendField("classe reconnue par l'IA")
             .appendField(new Blockly.FieldDropdown(TYPES_IA), "TYPE");
         this.setOutput(true, "String");
         this.setColour(330);
@@ -463,7 +465,7 @@ try {
     };
 
     Blockly.Blocks['ia_qr_visible'] = { init: function() {
-        this.appendDummyInput().appendField("un code QR est visible");
+        this.appendDummyInput().appendField("un QR code ou code-barres est lu");
         this.setOutput(true, "Boolean");
         this.setColour(330);
         this.setTooltip("Vrai tant que la caméra voit un QR code ou un code-barres.");
@@ -474,7 +476,7 @@ try {
     };
 
     Blockly.Blocks['ia_qr_texte'] = { init: function() {
-        this.appendDummyInput().appendField("texte du dernier code QR lu");
+        this.appendDummyInput().appendField("texte du code lu");
         this.setOutput(true, "String");
         this.setColour(330);
         this.setTooltip("Texte du dernier QR code ou code-barres lu, sans accents (texte vide si aucun).");
@@ -978,7 +980,7 @@ try {
     // Bloc de demarrage : son contenu s'execute une fois, avant tout le reste.
     // Ni encoche du dessus ni du dessous — il vit seul, comme dans MakeCode.
     Blockly.Blocks['au_demarrage'] = { init: function() {
-        this.appendDummyInput().appendField("au démarrage");
+        this.appendDummyInput().appendField("au démarrage de la carte");
         this.appendStatementInput("DO").setCheck(null);
         // Encoche du bas seulement (pas du haut) : "Au démarrage" reste
         // toujours le bloc le plus haut — rien ne s'accroche AU-DESSUS —
@@ -1222,7 +1224,7 @@ try {
     Blockly.Blocks['math_arrondi_custom'] = { init: function() {
         this.appendValueInput("NUM").setCheck("Number")
             .appendField(new Blockly.FieldDropdown([
-                ["arrondi", "round"], ["arrondi supérieur", "ceil"], ["arrondi inférieur", "floor"]
+                ["arrondir", "round"], ["arrondi supérieur", "ceil"], ["arrondi inférieur", "floor"]
             ]), "OP");
         this.setOutput(true, "Number");
         this.setColour(280);
@@ -1263,11 +1265,11 @@ try {
     };
 
     Blockly.Blocks['math_map'] = { init: function() {
-        this.appendValueInput("VAL").setCheck("Number").appendField("projeter");
+        this.appendValueInput("VAL").setCheck("Number").appendField("transformer la valeur");
         this.appendValueInput("FROMLOW").setCheck("Number").appendField("de");
-        this.appendValueInput("FROMHIGH").setCheck("Number").appendField("et");
-        this.appendValueInput("TOLOW").setCheck("Number").appendField("à");
-        this.appendValueInput("TOHIGH").setCheck("Number").appendField("et");
+        this.appendValueInput("FROMHIGH").setCheck("Number").appendField("à");
+        this.appendValueInput("TOLOW").setCheck("Number").appendField("vers");
+        this.appendValueInput("TOHIGH").setCheck("Number").appendField("à");
         this.setOutput(true, "Number");
         this.setColour(280);
         this.setInputsInline(false);
@@ -2751,7 +2753,7 @@ try {
             return 'pass  # ' + titre.replace(/ :.*$/, '') + ' : ' + texte + '\n';
         };
     }
-    const AIDE_CABLAGE = " À poser dans « au démarrage », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
+    const AIDE_CABLAGE = " À poser dans « au démarrage de la carte », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
         "Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) éteint la matrice. Avec la Motor:bit, éviter P0 (son buzzer), " +
         "P1, P8 (moteur M1), P2 et P12 (moteur M2).";
     // Clic droit « Cabler automatiquement (tout le programme) » : montage.js (cablerTout), pour tous les modules.
@@ -3257,7 +3259,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PERGOLA);
-        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
+        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
             "Le capteur a besoin d'une entrée analogique (P0, P1, P2, P3, P4 ou P10).");
     }};
     P.forBlock['pergola_cablage'] = function(block) {
@@ -3353,7 +3355,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PORTAIL);
-        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
+        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
     }};
     P.forBlock['portail_cablage'] = function(block) {
         return 'pass  # Portail : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
@@ -3426,7 +3428,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PORTE);
-        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
+        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
     }};
     P.forBlock['porte_cablage'] = function(block) {
         return 'pass  # Porte : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
@@ -5177,7 +5179,7 @@ try {
         'Texte': '#6D4415',
         'Fonctions': '#5F2BD4',
         'Listes': '#88009B',
-        'Graphique': '#8E1B3A',   // bordeaux, variante A choisie par l'utilisateur (nov. 2026)
+        'Graphique': '#9B0046',   // couleur de la R4 WiFi (harmonisation dec. 2026 ; avant : #8E1B3A)
         'Kitronik': '#6B7280',
         'Technologie Services': '#C2410C',   // kits Technologie Services (dec. 2026)
         'Pergola': '#C2410C',
@@ -5440,6 +5442,8 @@ try {
     })();
 
     window.workspace = Blockly.inject('blocklyDiv', {
+      // Pas de « Reduire le bloc », « Reduire / Developper les blocs » (comme EasyBloc R4 WiFi, dec. 2026)
+      collapse: false,
       renderer: 'thrasos',   // dessin des blocs de la version Arduino R4 (voir formeDesBlocs ci-dessus)
       // Police Inter des le depart (meme police que POLICE_BLOCS, plus bas) : chaque texte de bloc garde la mesure de
       // la police du theme en vigueur a sa creation ; sans cela, les premiers blocs restent mesures en sans-serif.
@@ -5486,7 +5490,6 @@ try {
               // Titres de groupes comme la version Arduino R4 (GROUPES de r4-blocks.js, nov. 2026)
               { "kind": "label", "text": "Attendre", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "attendre_temps", "inputs": { "TEMPS": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
-              { "kind": "block", "type": "attendre_jusqua" },
               { "kind": "label", "text": "Répéter régulièrement", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "repeter_toutes_les" },
               { "kind": "label", "text": "Chronomètre", "web-class": "groupe-flyout" },
@@ -5501,8 +5504,7 @@ try {
               { "kind": "block", "type": "faire_defiler", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } },
               { "kind": "block", "type": "afficher_icone" },
               { "kind": "block", "type": "afficher_image_matrice" },
-              { "kind": "block", "type": "effacer_ecran" },
-              { "kind": "block", "type": "afficher_console", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
+              { "kind": "block", "type": "effacer_ecran" }
             ]
           },
           {
@@ -5514,7 +5516,10 @@ try {
               { "kind": "block", "type": "bouton_est_appuye" },
               { "kind": "block", "type": "logo_est_touche" },
               { "kind": "block", "type": "nombre_clics_bouton" },
-              { "kind": "block", "type": "reinitialiser_microbit" }
+              { "kind": "block", "type": "reinitialiser_microbit" },
+              // « afficher … dans la console » : dans Entrees/Sorties, comme EasyBloc R4 WiFi (dec. 2026)
+              { "kind": "label", "text": "Console", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "afficher_console", "inputs": { "VALEUR": { "shadow": { "type": "text", "fields": { "TEXT": "Bonjour !" } } } } }
             ]
           },
           {
@@ -5972,9 +5977,13 @@ try {
               { "kind": "block", "type": "au_demarrage" },
               { "kind": "block", "type": "boucle_infinie" },
               { "kind": "label", "text": "Répéter", "web-class": "groupe-flyout" },
-              { "kind": "block", "type": "controls_repeat_ext", "inputs": { "TIMES": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } } } },
+              { "kind": "block", "type": "controls_repeat_ext" },   // vide, comme la R4 WiFi (dec. 2026)
               { "kind": "block", "type": "controls_whileUntil" },
-              { "kind": "block", "type": "controls_for", "inputs": { "FROM": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "TO": { "shadow": { "type": "math_number", "fields": { "NUM": "10" } } }, "BY": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } }
+              { "kind": "block", "type": "controls_for" },   // vide, comme la R4 WiFi (dec. 2026)
+              // « attendre jusqu'a » et « sortir de la boucle » dans Boucles, comme EasyBloc R4 WiFi (dec. 2026)
+              { "kind": "block", "type": "attendre_jusqua" },
+              { "kind": "label", "text": "Sortir de la boucle", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "controls_flow_statements" },
             ]
           },
           {
@@ -6036,6 +6045,83 @@ try {
         ]
       })
     });
+
+    // Bouton « Recentrer » (cible sous les boutons de zoom), comme EasyBloc R4 WiFi (dec. 2026) : le zoom s'ajuste pour que
+    // tout le programme remplisse la partie visible (30 px de marge, echelle 0,3 a 3), puis le centre. La colonne de blocs
+    // ouverte RECOUVRE le programme : le centrage se fait dans la partie a sa droite (ignoree si elle depasse 60 %).
+    // Le bouton de Blockly (resetZoom) passe par scrollCenter : il suffit de remplacer celle-ci.
+    window.workspace.scrollCenter = function () {
+        if (!this.getTopBlocks(false).length) return;
+        const boite = this.getBlocksBoundingBox();
+        const vue = this.getMetricsManager().getViewMetrics();
+        const volet = this.getFlyout();
+        let largeurVolet = (volet && volet.isVisible()) ? volet.getWidth() : 0;
+        if (largeurVolet > vue.width * 0.6) largeurVolet = 0;
+        const MARGE = 30;
+        const largeur = Math.max(1, boite.right - boite.left), hauteur = Math.max(1, boite.bottom - boite.top);
+        const z = this.options.zoomOptions || {};
+        let echelle = Math.min((vue.width - largeurVolet - 2 * MARGE) / largeur, (vue.height - 2 * MARGE) / hauteur);
+        echelle = Math.max(z.minScale || 0.3, Math.min(z.maxScale || 3, echelle));
+        if (Math.abs(echelle - this.scale) > 0.001) this.setScale(echelle);
+        const cx = (boite.left + boite.right) / 2 * this.scale;
+        const cy = (boite.top + boite.bottom) / 2 * this.scale;
+        this.scroll(largeurVolet + (vue.width - largeurVolet) / 2 - cx, vue.height / 2 - cy);
+    };
+
+    // Variables et Fonctions, comme EasyBloc R4 WiFi (dec. 2026) : en haut de la colonne, un bouton « ＋ Créer une
+    // variable » / « ＋ Créer une fonction » (fond blanc, bord et texte de la couleur de la categorie, voir index.html)
+    // et une courte phrase d'aide ; dessous, les blocs que Blockly propose (inchanges). « Créer une fonction » demande
+    // un nom puis pose un bloc « pour <nom> » vide en haut a gauche de la partie visible du programme ; le bloc
+    // « pour faire quelque chose » de Blockly disparait donc de la colonne (les deux autres blocs de definition restent).
+    (function boutonsCreerR4() {
+        const ws = window.workspace;
+        const enJson = defs => { try { return Blockly.utils.toolbox.convertFlyoutDefToJsonArray(defs); } catch (e) { return []; } };
+        ws.registerButtonCallback('EB_CREER_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(ws));
+        ws.registerButtonCallback('EB_CREER_FONCTION', () => {
+            Blockly.dialog.prompt(window.tr('Nom de la nouvelle fonction :'), '', nom => {
+                nom = String(nom || '').trim();
+                if (!nom) return;
+                const vue = ws.getMetricsManager().getViewMetrics(true);
+                const bloc = Blockly.serialization.blocks.append({ type: 'procedures_defnoreturn', fields: { NAME: nom } }, ws);
+                bloc.moveTo(new Blockly.utils.Coordinate(vue.left + 40 / ws.scale, vue.top + 40 / ws.scale));
+                bloc.select();
+            });
+        });
+        ws.registerToolboxCategoryCallback('VARIABLE', w => {
+            const defs = enJson(Blockly.Variables.flyoutCategory(w)).filter(d => String(d.kind).toUpperCase() !== 'BUTTON');
+            return [{ kind: 'button', text: window.tr('＋ Créer une variable'), callbackKey: 'EB_CREER_VARIABLE', 'web-class': 'eb-creer eb-creer-variable' },
+                    { kind: 'label', text: window.tr('Une variable garde une valeur (un nombre, un texte…).'), 'web-class': 'eb-creer-aide' }].concat(defs);
+        });
+        ws.registerToolboxCategoryCallback('PROCEDURE', w => {
+            const defs = enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn');
+            return [{ kind: 'button', text: window.tr('＋ Créer une fonction'), callbackKey: 'EB_CREER_FONCTION', 'web-class': 'eb-creer eb-creer-fonction' },
+                    { kind: 'label', text: window.tr('Une fonction regroupe des blocs sous un nom.'), 'web-class': 'eb-creer-aide' }].concat(defs);
+        });
+    })();
+
+    // Colonne de blocs (tiroir des categories), comme EasyBloc R4 WiFi (dec. 2026) :
+    // - blocs a la MEME taille que dans le programme a 100 % : echelle 1 fixe, zoomer le programme ne la change pas ;
+    // - « Boucles » ouverte au demarrage : l'eleve voit tout de suite des blocs ;
+    // - elle RECOUVRE le programme (fonctionnement de Blockly : le programme ne bouge pas) et se referme d'un clic hors du
+    //   programme (simulation, console, barre du haut...) ; Blockly la referme deja au clic sur le fond de la zone, sur la
+    //   categorie deja ouverte, et quand on fait glisser un bloc pris dedans. Une recherche en cours (bandeau.js) la garde.
+    (function colonneDeBlocsR4() {
+        const boite = window.workspace.getToolbox && window.workspace.getToolbox();
+        const tiroir = boite && boite.getFlyout && boite.getFlyout();
+        if (!boite || !tiroir) return;
+        tiroir.getFlyoutScale = () => 1;
+        setTimeout(() => {
+            const boucles = boite.getToolboxItems().find(i => i.getName && (i.getName() === 'Boucles' || i.getName() === window.tr('Boucles')));
+            if (boucles && !boite.getSelectedItem()) boite.setSelectedItem(boucles);
+        }, 300);
+        document.addEventListener('pointerdown', e => {
+            if (!tiroir.isVisible() || !boite.getSelectedItem()) return;
+            const t = e.target;
+            if (t.closest && (t.closest('.blocklyToolboxDiv') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
+                || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle'))) return;
+            boite.clearSelection();
+        }, true);
+    })();
 
     // Boutons ronds (recentrer, +, -) alignes sur la corbeille et regulierement espaces.
     // Par defaut, Blockly colle + et - (2 px au lieu de 11) et aligne les boutons (32 px de
@@ -7981,7 +8067,7 @@ try {
         ctx.textBaseline = 'middle';
 
         // Blocs Graphique presents : leurs courbes seules (X choisi par le programme, noms des axes) ; sinon les
-        // nombres ecrits avec « afficher dans la console », en fonction du temps.
+        // nombres ecrits avec « afficher … dans la console », en fonction du temps.
         const donnees = donneesGraphique();
         const commandes = donnees.commandes, series = donnees.series, axes = donnees.axes;
         // Aucune mesure : encadre d'aide (HTML, comme l'editeur Arduino R4) et exports grises.
@@ -8493,11 +8579,11 @@ try {
     // une ligne dans AIDE_BLOCS, avec l'identifiant technique du bloc.
     const AIDE_BLOCS = {
         reset_chrono: "Mémorise l'instant présent comme point de départ du chronomètre. " +
-            "Il n'existe qu'un seul chronomètre dans le programme : un nouveau « remettre le chronomètre à 0 » " +
+            "Il n'existe qu'un seul chronomètre dans le programme : un nouveau « remettre le chronomètre à zéro » " +
             "remplace le précédent.",
-        valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à 0 », en secondes ou en " +
+        valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à zéro », en secondes ou en " +
             "millisecondes. Si ce bloc n'a jamais été posé, le temps est compté depuis le démarrage de la carte.",
-        attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage », le " +
+        attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage de la carte », le " +
             "programme attend vraiment, simulateur compris. Dans « répéter indéfiniment », le simulateur laisse " +
             "passer le tour tant que la condition est fausse et réessaie au tour suivant.",
         nombre_clics_bouton: "Nombre total de clics sur le bouton depuis le démarrage. Le compteur est cumulatif : " +
@@ -8517,21 +8603,21 @@ try {
 
         // ---- Affichage ----
         afficher_valeur: "Affiche une valeur (texte ou nombre) sur la matrice de LED 5×5. Un texte de plusieurs " +
-            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « faire défiler ».",
+            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice : faire défiler le texte ».",
         ia_lorsque_reconnu: "Exécute les blocs quand l'IA (caméra ou micro, panneau IA) passe à la classe indiquée. " +
             "« vision » : objets, gestes, positions ; « son » : sons et mots. " +
             "Choisissez la classe dans la liste (classes du panneau IA : modèle chargé ou apprentissage immédiat), ou " +
             "« ✎ autre nom… » pour un modèle pas encore chargé ; accents et majuscules sont sans importance. " +
             "Le bloc ne se redéclenche pas tant que la classe reste la même ; il repart quand l'IA a reconnu autre chose " +
             "(ou plus rien, confiance sous le seuil) entre-temps. Marche dans le simulateur et sur la vraie carte.",
-        ia_classe_est: "Vrai tant que la dernière classe reconnue par l'IA est celle indiquée. À poser dans un « si » " +
+        ia_classe_est: "Vrai tant que la classe reconnue par l'IA est celle indiquée. À poser dans un « si » " +
             "d'une boucle. Se remet à faux quand la confiance passe sous le seuil du panneau IA.",
         ia_derniere_classe: "Nom de la dernière classe reconnue, sans accents ni majuscules (« Chat noir » devient " +
             "« chat_noir »), ou un texte vide si rien n'est reconnu.",
         ia_confiance: "Certitude de l'IA pour la dernière classe reconnue, de 0 à 100 (en %). Elle est mise à jour " +
             "quand elle varie nettement, pas à chaque image.",
         ia_qr_lorsque_lu: "Exécute les blocs à chaque nouveau QR code ou code-barres lu par la caméra du PC (panneau IA, " +
-            "colonne « QR codes », bouton « Lire les codes »). Le texte lu est donné par « texte du dernier code QR lu ». " +
+            "colonne « QR codes », bouton « Lire les codes »). Le texte lu est donné par « texte du code lu ». " +
             "Le même code montré en continu ne redéclenche pas le bloc ; il repart quand le code a disparu puis réapparu.",
         ia_qr_visible: "Vrai tant que la caméra voit un QR code ou un code-barres (il redevient faux moins d'une seconde " +
             "après que le code a disparu).",
@@ -9013,7 +9099,7 @@ try {
     // ---- Complements : blocs deja decrits par une infobulle (servos, radio avancee,
     // modules Grove secondaires) ----
     exemple(['au_demarrage'], 'Une fois au démarrage, puis en boucle',
-        "« au démarrage » s'exécute une seule fois ; ensuite la boucle tourne sans fin.",
+        "« au démarrage de la carte » s'exécute une seule fois ; ensuite la boucle tourne sans fin.",
         [exStart(exB('faire_defiler', null, { VALEUR: exT('Prêt') })), exLoop(exIcone('HAPPY'))]);
 
     exemple(['radio_groupe'], 'Choisir un groupe radio',
@@ -9365,10 +9451,10 @@ try {
         }
     }
 
-    // « au démarrage » (unique : maxInstances) et « répéter indéfiniment » : si l'espace de travail en a déjà un, le
+    // « au démarrage de la carte » (unique : maxInstances) et « répéter indéfiniment » : si l'espace de travail en a déjà un, le
     // contenu de celui de l'exemple s'ajoute à la fin du sien au lieu de créer un doublon.
     const BLOCS_A_FUSIONNER = ['au_demarrage', 'boucle_infinie'];
-    /** Bloc de ce type déjà présent : celui de la pile « au démarrage » d'abord, sinon le premier posé seul en haut. */
+    /** Bloc de ce type déjà présent : celui de la pile « au démarrage de la carte » d'abord, sinon le premier posé seul en haut. */
     function blocAFusionner(espace, type) {
         const candidats = espace.getBlocksByType(type, true).filter(b => !b.isInsertionMarker() && !b.isShadow());
         if (type !== 'boucle_infinie') return candidats[0] || null;
@@ -9406,7 +9492,7 @@ try {
                 const def = aPoser.shift();
                 const cible = BLOCS_A_FUSIONNER.includes(def.type) ? blocAFusionner(espace, def.type) : null;
                 if (cible) {
-                    // Ce qui suivait le bloc dans l'exemple (une boucle accrochée sous « au démarrage ») est traité ensuite.
+                    // Ce qui suivait le bloc dans l'exemple (une boucle accrochée sous « au démarrage de la carte ») est traité ensuite.
                     if (def.next && def.next.block) aPoser.unshift(def.next.block);
                     const contenu = def.inputs && def.inputs.DO && def.inputs.DO.block;
                     if (contenu) {
@@ -9457,7 +9543,7 @@ try {
     // ---- Aide sur la console (bouton « ? » de la barre du bas) ----
     // Meme fenetre que l'aide d'un bloc, sans code ni exemple.
     const TEXTE_AIDE_CONSOLE =
-        "La console affiche les messages écrits par le programme avec le bloc « afficher dans la console » " +
+        "La console affiche les messages écrits par le programme avec le bloc « afficher … dans la console » " +
         "(catégorie Matrice LED). Elle se trouve en bas de l'application.\n\n" +
         "AFFICHER OU MASQUER\n" +
         "• Bouton « Console » de la barre d'outils, ou bouton « Réduire » de la console.\n" +
@@ -9493,7 +9579,7 @@ try {
         "virgule décimale quand la ligne ne contient qu'un nombre (« 21,5 »).\n" +
         "• La légende donne la dernière valeur de chaque courbe. Si le simulateur et la carte envoient " +
         "des valeurs, leurs courbes sont séparées. Les 600 derniers points de chaque courbe sont tracés.\n" +
-        "• La barre du graphique : « Afficher » montre toute la mesure ou seulement la fin (10 s, 30 s, 1 min) ; « Effacer » vide le graphique sans toucher aux lignes de la console ; « Exporter » enregistre l'image (PNG), un tableau CSV ou un fichier Excel des mesures affichées.\n• Pour tracer une mesure, écrivez-la avec « afficher dans la console » dans une boucle avec une pause.\n\n" +
+        "• La barre du graphique : « Afficher » montre toute la mesure ou seulement la fin (10 s, 30 s, 1 min) ; « Effacer » vide le graphique sans toucher aux lignes de la console ; « Exporter » enregistre l'image (PNG), un tableau CSV ou un fichier Excel des mesures affichées.\n• Pour tracer une mesure, écrivez-la avec « afficher … dans la console » dans une boucle avec une pause.\n\n" +
         "EXPORTER VERS EXCEL\n" +
         "• Dans l'onglet Console, « Exporter : Excel » enregistre toutes les lignes affichées dans un fichier Excel (.xlsx).\n" +
         "• Colonnes : numéro, heure, source (Simulateur, Carte ou Information), texte, et une colonne « Valeur " +
@@ -9551,7 +9637,7 @@ try {
         "3. PROGRAMMER\n" +
         "• « lorsque l'IA reconnaît <classe> » : exécute les blocs quand cette classe est reconnue. Choisissez la classe dans " +
         "la liste, ou « ✎ autre nom… » (majuscules et accents sont ignorés).\n" +
-        "• « l'IA reconnaît … », « dernière classe reconnue », « confiance de l'IA » : à utiliser dans des conditions.\n" +
+        "• « l'IA reconnaît … », « classe reconnue par l'IA », « confiance de l'IA » : à utiliser dans des conditions.\n" +
         "• Seuil de confiance : en dessous, aucune classe n'est retenue.\n\n" +
         "4. SIMULATEUR OU VRAIE CARTE\n" +
         "• Simulateur : lancez la simulation, puis démarrez la reconnaissance. Les classes reconnues déclenchent les blocs.\n" +
@@ -9563,7 +9649,7 @@ try {
         "(navigateur fermé, câble débranché).\n\n" +
         "5. QR CODES ET CODES-BARRES\n" +
         "• Onglet « QR code » : « ▶ Lire les codes », puis les blocs « lorsqu'un code QR est lu », " +
-        "« un code QR est visible », « texte du dernier code QR lu ». « Créer un QR code » en fabrique un à imprimer.\n\n" +
+        "« un QR code ou code-barres est lu », « texte du code lu ». « Créer un QR code » en fabrique un à imprimer.\n\n" +
         "LIMITES\n" +
         "• Chrome ou Edge conseillé. La caméra et le micro demandent une page en localhost ou en HTTPS.\n" +
         "• Sons : la pièce doit être assez calme ; un bruit continu de plus de 1,5 s est ignoré.\n" +
@@ -9668,18 +9754,18 @@ try {
             existe = r.ok && (r.headers.get('content-type') || '').includes('html');
         } catch (erreur) { existe = false; }
         if (!existe || !voileFiche) { ouvrirAideBloc(bloc); return; }
+        // Titre « Aide : » + nom complet du bloc pose, comme EasyBloc R4 WiFi (dec. 2026) ; coupe par « … » (CSS), nom entier
+        // dans l'infobulle. Un bloc a cases a cocher (« afficher l'image false false… ») prend le titre de sa fiche.
         let nom = '';
-        try { nom = bloc.toString(60, '…'); } catch (erreur) { nom = bloc.type; }
-        document.getElementById('fiche-titre').textContent = (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc')
-            + (window.LANGUE === 'en' ? ': ' : ' : ') + nom;
+        try { nom = bloc.toString(Infinity, '…'); } catch (erreur) { nom = bloc.type; }
+        const prefixe = (window.tr ? window.tr('Aide') : 'Aide') + (window.LANGUE === 'en' ? ': ' : ' : ');
+        const poserTitre = texte => { const t = document.getElementById('fiche-titre'); t.textContent = prefixe + texte; t.title = prefixe + texte; };
+        poserTitre(nom);
         const cadre = document.createElement('iframe');
-        // Titre de la fenetre = titre de la fiche une fois chargee (le texte du bloc contient aussi la valeur des cases a
-        // cocher : « afficher l'image false false… »)
         cadre.addEventListener('load', () => {
             try {
                 const h1 = cadre.contentDocument && cadre.contentDocument.querySelector('h1');
-                if (h1 && h1.textContent.trim()) document.getElementById('fiche-titre').textContent =
-                    (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc') + (window.LANGUE === 'en' ? ': ' : ' : ') + h1.textContent.trim();
+                if (/(true|false)/.test(nom) && h1 && h1.textContent.trim()) poserTitre(h1.textContent.trim());
             } catch (erreur) { /* fiche illisible : on garde le texte du bloc */ }
             try { adapterBoutonsFiche(cadre.contentDocument); } catch (erreur) { /* boutons de la fiche laisses tels quels */ }
             try {
@@ -9743,8 +9829,69 @@ try {
         displayText: () => (window.tr ? window.tr('Expliquer ce bloc') : 'Expliquer ce bloc'),
         preconditionFn: () => 'enabled',
         callback: scope => ouvrirFicheBloc(scope.block),
-        weight: 1,
+        weight: -100,   // en tete, comme EasyBloc R4 WiFi (dec. 2026)
     });
+
+    // ---- Clic droit sur un bloc, comme EasyBloc R4 WiFi (harmonisation, dec. 2026) ----
+    // Ordre : Expliquer ce bloc (-100) · commentaire (-99, -98) · Dupliquer ce bloc (seul) (1) · Dupliquer ce bloc et
+    // celui / les N en dessous (1.5) · [Cabler automatiquement, micro:bit (2)] · Entrees en ligne (3) · Desactiver ce bloc
+    // (5) · Supprimer (6). « Reduire le bloc » est retire par l'option collapse: false de Blockly.inject ; « Aide » de
+    // Blockly (page en anglais sur Internet, blocs natifs seulement) est retiree. Grisage automatique des blocs detaches
+    // inchange (mettreAJourBlocsOrphelins).
+    (function menuClicDroitR4() {
+        const registre = Blockly.ContextMenuRegistry.registry, BLOC = Blockly.ContextMenuRegistry.ScopeType.BLOCK;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        ['blockDuplicate', 'blockComment', 'blockHelp'].forEach(id => { try { registre.unregister(id); } catch (e) { /* deja absent */ } });
+        // Bloc « sortir de la boucle / passer a l'iteration suivante » (Boucles) : textes de la R4, en francais seulement.
+        if (window.LANGUE !== 'en') {
+            Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_BREAK = 'sortir de la boucle';
+            Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_CONTINUE = "passer à l'itération suivante";
+        }
+        Blockly.Msg.DISABLE_BLOCK = tr('Désactiver ce bloc');
+        Blockly.Msg.ENABLE_BLOCK = tr('Activer ce bloc');
+        function dupliquer(bloc, avecLaSuite) {
+            const etat = Blockly.serialization.blocks.save(bloc, { addCoordinates: false, addNextBlocks: avecLaSuite, saveIds: false });
+            const pos = bloc.getRelativeToSurfaceXY();
+            etat.x = pos.x + 40; etat.y = pos.y + 40;
+            Blockly.Events.setGroup(true);
+            let copie = null;
+            try { copie = Blockly.serialization.blocks.append(etat, bloc.workspace); } finally { Blockly.Events.setGroup(false); }
+            if (copie && copie.select) copie.select();
+        }
+        const blocsDessous = bloc => { let n = 0; for (let b = bloc.getNextBlock(); b; b = b.getNextBlock()) n++; return n; };
+        registre.register({
+            id: 'dupliquerSeul', scopeType: BLOC, weight: 1,
+            displayText: s => (s.block && s.block.getNextBlock() ? tr('Dupliquer ce bloc seul') : tr('Dupliquer ce bloc')),
+            preconditionFn: s => (s.block.isDuplicatable() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, false),
+        });
+        registre.register({
+            id: 'dupliquerSuite', scopeType: BLOC, weight: 1.5,
+            displayText: s => { const n = blocsDessous(s.block);
+                return n > 1 ? tr('Dupliquer ce bloc et les {n} blocs en dessous').replace('{n}', n) : tr('Dupliquer ce bloc et celui en dessous'); },
+            preconditionFn: s => (s.block.isDuplicatable() && s.block.getNextBlock() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, true),
+        });
+        const commentable = b => b.isEditable() && !b.isInFlyout && !!(b.workspace.options && b.workspace.options.comments);
+        const aUnCommentaire = b => b.getCommentText() !== null && b.getCommentText() !== undefined;
+        registre.register({
+            id: 'commentaireAjouterModifier', scopeType: BLOC, weight: -99,
+            displayText: s => (aUnCommentaire(s.block) ? tr('Modifier le commentaire') : tr('Ajouter un commentaire')),
+            preconditionFn: s => (commentable(s.block) ? 'enabled' : 'hidden'),
+            callback: s => {
+                const b = s.block;
+                if (!aUnCommentaire(b)) b.setCommentText('');
+                const icone = b.getIcon && b.getIcon(Blockly.icons.IconType.COMMENT);
+                if (icone && icone.setBubbleVisible) icone.setBubbleVisible(true);
+            },
+        });
+        registre.register({
+            id: 'commentaireRetirer', scopeType: BLOC, weight: -98,
+            displayText: () => tr('Retirer le commentaire'),
+            preconditionFn: s => (commentable(s.block) && aUnCommentaire(s.block) ? 'enabled' : 'hidden'),
+            callback: s => s.block.setCommentText(null),
+        });
+    })();
     window.aideBlocTest = { ouvrir: ouvrirAideBloc, fermer: fermerAideBloc, AIDE_BLOCS,
                             espaceExemple: () => espaceExemple,
                             EXEMPLES_BLOCS, codeExemple, insererExemple };
@@ -10290,7 +10437,7 @@ try {
     // NOUVEAU PROJET — menu "Fichier"
     // ------------------------------------------
     // Demande de l'utilisateur. Efface les blocs actuels et recharge l'espace
-    // de depart (« au démarrage » + « répéter indéfiniment »), comme au tout
+    // de depart (« au démarrage de la carte » + « répéter indéfiniment »), comme au tout
     // premier chargement de la page — confirmation prealable car rien n'est
     // jamais sauvegarde automatiquement (voir aussi la confirmation de
     // fermeture juste apres, meme raison).
@@ -13357,7 +13504,7 @@ try {
                 // Un passage (5 tours, voir simu_lancerTours) est déjà en
                 // cours : le drapeau qu'on vient de poser sera vu par ses
                 // prochains tours tout seul. Relancer ici redémarrerait tout
-                // le programme depuis « au démarrage » —
+                // le programme depuis « au démarrage de la carte » —
                 // musique de lancement, etc. — pour un simple appui de
                 // bouton pendant que ça tourne déjà.
                 const codeUtiliseCeCapteur = motifIdentifiant.test(window.currentPythonCode || '');

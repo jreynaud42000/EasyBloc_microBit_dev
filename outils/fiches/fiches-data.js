@@ -42,14 +42,14 @@ function OBTENIR(liste, ou, n) { var b = B('lists_getIndex', { MODE: 'GET', WHER
 window.FICHES = [
   {
     t: 'afficher_icone',
-    titre: 'afficher l\'icône …',
+    titre: 'matrice : afficher le motif …',
     sert: 'Allume sur la **matrice de LED** de la carte une petite image toute prête : un cœur, un visage heureux, un visage triste ou un fantôme.',
     util: [
       'Choisissez l\'icône dans la liste du bloc.',
-      'Placez le bloc dans le bloc « au démarrage » pour l\'afficher une fois, ou dans le bloc « répéter indéfiniment » avec le bloc « attendre » pour faire une animation.',
+      'Placez le bloc dans le bloc « au démarrage de la carte » pour l\'afficher une fois, ou dans le bloc « répéter indéfiniment » avec le bloc « attendre » pour faire une animation.',
     ],
     savoir: [
-      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
+      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
       'Pour dessiner votre propre image, LED par LED, utilisez le bloc « afficher l\'image ».',
     ],
     legende: 'Le cœur s\'affiche une seconde, puis s\'efface une seconde, sans fin.',
@@ -103,14 +103,14 @@ window.FICHES = [
   // ═══════════════ Boucles ═══════════════
   {
     t: 'au_demarrage',
-    titre: 'au démarrage',
+    titre: 'au démarrage de la carte',
     sert: 'Exécute **une seule fois** les blocs placés à l\'intérieur, quand la carte démarre.',
     util: [
       'Placez dedans ce qui ne doit se faire qu\'une fois : un message d\'accueil, le réglage d\'un module, la valeur de départ d\'une variable.',
       'Accrochez le bloc « répéter indéfiniment » juste en dessous pour la suite du programme.',
     ],
     savoir: [
-      'Il n\'y a **qu\'un seul** bloc « au démarrage » par programme.',
+      'Il n\'y a **qu\'un seul** bloc « au démarrage de la carte » par programme.',
       'Rien ne s\'accroche au-dessus : c\'est toujours le premier bloc du programme.',
     ],
     legende: 'Le mot « Prêt » défile une fois au démarrage, puis un visage heureux reste affiché.',
@@ -120,7 +120,7 @@ window.FICHES = [
     titre: 'répéter indéfiniment',
     sert: 'Répète **sans fin** les blocs placés à l\'intérieur. C\'est la boucle principale du programme.',
     util: [
-      'Accrochez-le sous le bloc « au démarrage ».',
+      'Accrochez-le sous le bloc « au démarrage de la carte ».',
       'Placez dedans ce que la carte doit faire en permanence : lire un capteur, afficher une valeur, tester un bouton.',
     ],
     savoir: [
@@ -213,7 +213,7 @@ window.FICHES = [
     ],
     savoir: [
       'La condition est vérifiée toutes les **10 millisecondes**.',
-      'Dans le bloc « au démarrage », le programme attend vraiment, simulateur compris. Dans le bloc « répéter indéfiniment », le simulateur passe le tour tant que la condition est fausse et réessaie au tour suivant.',
+      'Dans le bloc « au démarrage de la carte », le programme attend vraiment, simulateur compris. Dans le bloc « répéter indéfiniment », le simulateur passe le tour tant que la condition est fausse et réessaie au tour suivant.',
     ],
     legende: 'Un visage triste reste affiché tant que l\'on n\'appuie pas sur le bouton A ; ensuite un cœur apparaît.',
   },
@@ -233,28 +233,28 @@ window.FICHES = [
   },
   {
     t: 'reset_chrono',
-    titre: 'remettre le chronomètre à 0',
+    titre: 'remettre le chronomètre à zéro',
     sert: 'Fait **repartir de 0** le chronomètre du programme.',
     util: [
-      'Placez-le au moment où la mesure doit commencer : dans le bloc « au démarrage », ou quand un bouton est pressé.',
-      'Lisez ensuite le temps écoulé avec le bloc « valeur du chronomètre en … ».',
+      'Placez-le au moment où la mesure doit commencer : dans le bloc « au démarrage de la carte », ou quand un bouton est pressé.',
+      'Lisez ensuite le temps écoulé avec le bloc « chronomètre … ».',
     ],
     savoir: [
-      'Il n\'y a **qu\'un seul** chronomètre dans le programme : chaque bloc « remettre le chronomètre à 0 » le fait repartir de 0.',
+      'Il n\'y a **qu\'un seul** chronomètre dans le programme : chaque bloc « remettre le chronomètre à zéro » le fait repartir de 0.',
     ],
     legende: 'Le chronomètre part de 0 au démarrage, puis le temps écoulé, en secondes, s\'affiche chaque seconde.',
   },
   {
     t: 'valeur_chrono',
-    titre: 'valeur du chronomètre en …',
-    sert: 'Renvoie le **temps écoulé** depuis le dernier bloc « remettre le chronomètre à 0 ».',
+    titre: 'chronomètre …',
+    sert: 'Renvoie le **temps écoulé** depuis le dernier bloc « remettre le chronomètre à zéro ».',
     valeur: 'nombre',
     util: [
       'Choisissez l\'unité : **(s)** pour les secondes, **(ms)** pour les millisecondes.',
       'Mettez ce bloc dans un bloc qui attend un nombre : afficher, comparer, ranger dans une variable.',
     ],
     savoir: [
-      'Sans bloc « remettre le chronomètre à 0 », le temps est compté depuis le démarrage de la carte.',
+      'Sans bloc « remettre le chronomètre à zéro », le temps est compté depuis le démarrage de la carte.',
       'En secondes, le résultat peut être un nombre à virgule (par exemple 2.5).',
     ],
     legende: 'Le chronomètre part de 0 au démarrage, puis le temps écoulé, en secondes, s\'affiche chaque seconde.',
@@ -269,14 +269,14 @@ window.FICHES = [
     ],
     savoir: [
       'Un texte de plusieurs caractères s\'affiche **un caractère après l\'autre**, sans défiler ; le dernier reste allumé.',
-      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « faire défiler ».',
-      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
+      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice : faire défiler le texte ».',
+      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
     ],
     legende: 'Un nombre au hasard entre 1 et 6 s\'affiche, puis un autre 2 secondes plus tard, sans fin.',
   },
   {
     t: 'faire_defiler',
-    titre: 'faire défiler …',
+    titre: 'matrice : faire défiler le texte …',
     sert: 'Fait **glisser** un texte ou un nombre de droite à gauche sur la **matrice de LED**.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -297,13 +297,13 @@ window.FICHES = [
     savoir: [
       'La grille du bloc a la même disposition que la matrice : **5 lignes de 5 LED**.',
       'Les LED cochées s\'allument à **pleine luminosité**.',
-      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer l\'écran ».',
+      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « effacer la matrice ».',
     ],
     legende: 'Un sourire dessiné case par case s\'affiche au démarrage.',
   },
   {
     t: 'effacer_ecran',
-    titre: 'effacer l\'écran',
+    titre: 'effacer la matrice',
     sert: '**Éteint toutes les LED** de la matrice de la carte.',
     util: [
       'Placez-le après un affichage pour le faire disparaître, par exemple avec le bloc « attendre » pour faire clignoter une image.',
@@ -315,7 +315,7 @@ window.FICHES = [
   },
   {
     t: 'afficher_console',
-    titre: 'afficher dans la console …',
+    titre: 'afficher … dans la console',
     sert: 'Écrit un nombre ou un texte dans la **console**, sur une nouvelle ligne à chaque fois. Pratique pour suivre des mesures sans occuper la matrice de LED.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -554,7 +554,7 @@ window.FICHES = [
     valeur: 'nombre',
     util: [
       'Tenez la carte à plat pour une mesure juste.',
-      'Placez le bloc « calibrer la boussole » dans le bloc « au démarrage ».',
+      'Placez le bloc « calibrer la boussole » dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Si la boussole n\'a pas encore été calibrée, la carte lance d\'abord la calibration.',
@@ -612,7 +612,7 @@ window.FICHES = [
     titre: 'calibrer la boussole',
     sert: 'Lance le **réglage de la boussole** : la carte demande de l\'incliner dans tous les sens.',
     util: [
-      'Placez-le dans le bloc « au démarrage ».',
+      'Placez-le dans le bloc « au démarrage de la carte ».',
       'Pendant le réglage, suivez les indications qui défilent sur la matrice de LED : inclinez la carte dans tous les sens jusqu\'à la fin du réglage.',
     ],
     savoir: [
@@ -668,7 +668,7 @@ window.FICHES = [
     titre: 'spécifier la gamme de l\'accéléromètre …',
     sert: 'Règle l\'**étendue de mesure** de l\'accéléromètre : **1g, 2g, 4g ou 8g**.',
     util: [
-      'Placez-le dans le bloc « au démarrage ».',
+      'Placez-le dans le bloc « au démarrage de la carte ».',
       'Choisissez une petite gamme pour mesurer de petits mouvements, une grande gamme pour mesurer des chocs forts.',
     ],
     savoir: [
@@ -682,7 +682,7 @@ window.FICHES = [
     sert: 'Règle le **niveau sonore** à partir duquel un son est « bruyant » (ou en dessous duquel il est « faible ») pour le bloc « lorsque le son … est détecté ».',
     util: [
       'Choisissez « bruyant » ou « faible », puis écrivez le seuil, de **0 à 255** (comme le bloc « niveau sonore »).',
-      'Placez-le dans le bloc « au démarrage ».',
+      'Placez-le dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Plus le seuil « bruyant » est haut, plus il faut de bruit pour déclencher le bloc.',
@@ -795,7 +795,7 @@ window.FICHES = [
     sert: 'Avec **ON**, une vitesse de **0 %** donnée au servomoteur à rotation continue l\'**arrête complètement**, au lieu de lui envoyer l\'ordre « position du milieu ».',
     util: [
       'Choisissez la broche du servomoteur, puis **ON** ou **OFF**.',
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Utile quand le servomoteur à rotation continue tourne encore doucement à 0 %.',
@@ -809,7 +809,7 @@ window.FICHES = [
     sert: '**Limite la course** du servomoteur entre un angle mini et un angle maxi.',
     util: [
       'Choisissez la broche du servomoteur, puis écrivez l\'angle mini et l\'angle maxi.',
-      'Placez ce bloc dans le bloc « au démarrage », avant de faire tourner le servomoteur.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de faire tourner le servomoteur.',
     ],
     savoir: [
       'Le mini est ramené **entre 0 et 90°**, le maxi **entre 90 et 180°**.',
@@ -1025,7 +1025,7 @@ window.FICHES = [
     titre: 'LiDAR … : configurer la taille …',
     sert: '**Prépare le capteur LiDAR** (DFRobot SEN0628) et choisit sa façon de mesurer : une grille de **8×8** points, ou le mode **évitement 4×4** qui donne la direction à suivre.',
     util: [
-      'Placez ce bloc **une fois**, dans le bloc « au démarrage », avant tous les autres blocs LiDAR.',
+      'Placez ce bloc **une fois**, dans le bloc « au démarrage de la carte », avant tous les autres blocs LiDAR.',
       'Choisissez l\'adresse du capteur (**0x30** au départ) et le mode.',
     ],
     savoir: [
@@ -1047,7 +1047,7 @@ window.FICHES = [
       'Choisissez l\'adresse du capteur, puis écrivez **x** et **y**, de **0 à 7**.',
     ],
     savoir: [
-      'Ce bloc ne fonctionne qu\'en mode **Matrice 8x8** : placez le bloc « LiDAR … : configurer la taille Matrice 8x8 » dans le bloc « au démarrage ».',
+      'Ce bloc ne fonctionne qu\'en mode **Matrice 8x8** : placez le bloc « LiDAR … : configurer la taille Matrice 8x8 » dans le bloc « au démarrage de la carte ».',
       'Il interroge le capteur à chaque fois : le bloc « acquérir les données d\'évitement » n\'est pas utile ici.',
     ],
     legende: 'Le LiDAR est préparé en mode matrice 8×8, puis la distance mesurée au point (3, 3) s\'affiche chaque seconde.',
@@ -1060,7 +1060,7 @@ window.FICHES = [
     titre: 'LiDAR : configurer la distance d\'évitement à … (mm)',
     sert: 'Règle la **distance**, en **millimètres**, à partir de laquelle le LiDAR considère qu\'un objet est un **obstacle** à éviter.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », après le bloc « LiDAR … : configurer la taille Évitement 4x4 ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », après le bloc « LiDAR … : configurer la taille Évitement 4x4 ».',
     ],
     savoir: [
       'Sur un robot Maqueen, ne dépassez pas **200 mm** : au-delà, le faisceau peut toucher le sol et fausser la détection (avertissement du fabricant).',
@@ -1156,7 +1156,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : servo gauche … servo droit …',
     sert: 'Indique la ou les broches où sont branchés les servomoteurs gauche et droit du robot, si ce ne sont pas celles par défaut.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs Kitrobot v2.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs Kitrobot v2.',
       'Choisissez la ou les broches.',
     ],
     savoir: [
@@ -1170,7 +1170,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : capteur ultrason sur …',
     sert: 'Indique la ou les broches où est branché le capteur à ultrasons du robot, si ce ne sont pas celles par défaut.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs Kitrobot v2.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs Kitrobot v2.',
       'Choisissez la ou les broches.',
     ],
     savoir: [
@@ -1184,7 +1184,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : buzzer sur …',
     sert: 'Indique la ou les broches où est branché le buzzer du robot, si ce ne sont pas celles par défaut.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs Kitrobot v2.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs Kitrobot v2.',
       'Choisissez la ou les broches.',
     ],
     savoir: [
@@ -1198,7 +1198,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : capteur de ligne gauche … droit …',
     sert: 'Indique la ou les broches où sont branchés les capteurs de ligne gauche et droit du robot, si ce ne sont pas celles par défaut.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs Kitrobot v2.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs Kitrobot v2.',
       'Choisissez la ou les broches.',
     ],
     savoir: [
@@ -1212,7 +1212,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : ruban RGB sur … avec … LED(s)',
     sert: 'Indique sur quelle broche le **ruban de LED RGB** du robot est branché, et **combien de LED** il compte.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les blocs de LED du Kitrobot v2.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les blocs de LED du Kitrobot v2.',
       'Choisissez la broche, puis écrivez le nombre de LED, de **1 à 64**.',
     ],
     savoir: [
@@ -1427,7 +1427,7 @@ window.FICHES = [
     titre: 'Kitrobot v2 : Arc-en-ciel',
     sert: 'Allume toutes les LED du ruban du robot avec les **couleurs de l\'arc-en-ciel**, réparties du rouge au violet.',
     util: [
-      'Placez ce bloc où vous voulez allumer l\'arc-en-ciel, par exemple dans le bloc « au démarrage ».',
+      'Placez ce bloc où vous voulez allumer l\'arc-en-ciel, par exemple dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Les couleurs restent allumées jusqu\'au prochain bloc qui change les LED.',
@@ -1551,7 +1551,7 @@ window.FICHES = [
     titre: 'Maqueen Plus v3 : vitesse du suiveur de ligne …',
     sert: 'Règle la **vitesse** à laquelle le robot V3 suit seul la ligne, de **1** (lent) à **5** (rapide).',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant de démarrer le suiveur de ligne.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de démarrer le suiveur de ligne.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3** : les châssis V1 et V2 n\'ont pas ce suiveur de ligne intégré.',
@@ -1564,7 +1564,7 @@ window.FICHES = [
     titre: 'Maqueen Plus v3 : aux carrefours, avancer …',
     sert: 'Choisit ce que fait le robot V3, pendant le suivi de ligne, quand il arrive à un **carrefour** (croisement en +) : aller **tout droit**, tourner **à gauche**, tourner **à droite** ou s\'**arrêter**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant de démarrer le suiveur de ligne.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de démarrer le suiveur de ligne.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3** : les châssis V1 et V2 n\'ont pas ce suiveur de ligne intégré.',
@@ -1577,7 +1577,7 @@ window.FICHES = [
     titre: 'Maqueen Plus v3 : aux intersections à gauche, avancer …',
     sert: 'Choisit ce que fait le robot V3, pendant le suivi de ligne, quand une branche part **vers la gauche** : aller **tout droit**, tourner **à gauche** ou s\'**arrêter**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant de démarrer le suiveur de ligne.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de démarrer le suiveur de ligne.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3** : les châssis V1 et V2 n\'ont pas ce suiveur de ligne intégré.',
@@ -1589,7 +1589,7 @@ window.FICHES = [
     titre: 'Maqueen Plus v3 : aux intersections à droite, avancer …',
     sert: 'Choisit ce que fait le robot V3, pendant le suivi de ligne, quand une branche part **vers la droite** : aller **tout droit**, tourner **à droite** ou s\'**arrêter**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant de démarrer le suiveur de ligne.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de démarrer le suiveur de ligne.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3** : les châssis V1 et V2 n\'ont pas ce suiveur de ligne intégré.',
@@ -1724,7 +1724,7 @@ window.FICHES = [
     titre: 'Maqueen Plus : connecter le récepteur infrarouge à …',
     sert: 'Indique sur quelle broche est branché le **récepteur infrarouge** qui reçoit les ordres de la télécommande.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
       'Choisissez la broche du récepteur.',
     ],
     savoir: [
@@ -1794,7 +1794,7 @@ window.FICHES = [
     titre: 'allumer la radio',
     sert: '**Allume la radio** de la carte : elle peut ensuite envoyer et recevoir des messages des autres cartes micro:bit.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant tous les autres blocs radio.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant tous les autres blocs radio.',
     ],
     savoir: [
       'Sans lui, la carte n\'envoie et ne reçoit **aucun** message.',
@@ -1808,7 +1808,7 @@ window.FICHES = [
     titre: 'radio : définir le groupe …',
     sert: 'Choisit le **groupe radio** de la carte, de **0 à 255** : seules les cartes du même groupe reçoivent ses messages.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », juste après le bloc « allumer la radio ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », juste après le bloc « allumer la radio ».',
       'Donnez le même numéro à toutes les cartes qui doivent se parler.',
     ],
     savoir: [
@@ -1868,7 +1868,7 @@ window.FICHES = [
     ],
     savoir: [
       'Le type est reconnu d\'après la forme du message : « 42 » est un nombre, « temp=21 » une valeur nommée, le reste du texte.',
-      'N\'oubliez pas le bloc « allumer la radio » dans le bloc « au démarrage ».',
+      'N\'oubliez pas le bloc « allumer la radio » dans le bloc « au démarrage de la carte ».',
       'La radio est surveillée à chaque tour de la boucle principale du programme.',
       'Dans le simulateur, écrivez un message dans le champ « Radio : message à recevoir », puis cliquez sur « Simuler la réception ».',
     ],
@@ -1893,7 +1893,7 @@ window.FICHES = [
     titre: 'radio : puissance d\'émission …',
     sert: 'Règle la **puissance** avec laquelle la carte envoie ses messages, de **0** (portée la plus courte) à **7** (portée la plus longue).',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », après le bloc « allumer la radio ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », après le bloc « allumer la radio ».',
     ],
     savoir: [
       'Une faible puissance limite la portée : pratique pour qu\'une carte ne reçoive que les cartes **toutes proches**.',
@@ -1906,7 +1906,7 @@ window.FICHES = [
     titre: 'radio : bande de fréquence …',
     sert: 'Choisit la **bande de fréquence** utilisée par la radio, de **0 à 83**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », après le bloc « allumer la radio ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », après le bloc « allumer la radio ».',
       'Donnez la même bande à toutes les cartes qui doivent se parler.',
     ],
     savoir: [
@@ -1935,7 +1935,7 @@ window.FICHES = [
   {
     t: 'ia_classe_est',
     titre: 'l\'IA … reconnaît …',
-    sert: 'Renvoie **vrai** tant que la dernière classe reconnue par l\'IA (caméra ou micro) est celle choisie, **faux** sinon.',
+    sert: 'Renvoie **vrai** tant que la classe reconnue par l\'IA (caméra ou micro) est celle choisie, **faux** sinon.',
     valeur: 'logique',
     util: [
       'Choisissez **vision** ou **son**, puis la classe.',
@@ -1949,7 +1949,7 @@ window.FICHES = [
   },
   {
     t: 'ia_derniere_classe',
-    titre: 'dernière classe reconnue par l\'IA …',
+    titre: 'classe reconnue par l\'IA …',
     sert: 'Renvoie le **nom de la dernière classe** reconnue par l\'IA (caméra ou micro), ou un texte vide si rien n\'est reconnu.',
     valeur: 'texte',
     util: [
@@ -1984,7 +1984,7 @@ window.FICHES = [
     titre: 'lorsqu\'un code QR est lu',
     sert: 'Exécute les blocs placés à l\'intérieur **à chaque nouveau QR code** (ou code-barres) lu par la caméra de l\'ordinateur.',
     util: [
-      'Posez ce bloc seul dans l\'espace de travail ; à l\'intérieur, lisez le texte avec le bloc « texte du dernier code QR lu ».',
+      'Posez ce bloc seul dans l\'espace de travail ; à l\'intérieur, lisez le texte avec le bloc « texte du code lu ».',
     ],
     savoir: [
       'La lecture se fait **sur l\'ordinateur** : dans la fenêtre IA, onglet « QR code », cliquez sur « ▶ Lire les codes ». La carte reçoit le texte par le **câble USB**.',
@@ -1995,7 +1995,7 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_visible',
-    titre: 'un code QR est visible',
+    titre: 'un QR code ou code-barres est lu',
     sert: 'Renvoie **vrai** tant que la caméra de l\'ordinateur voit un QR code (ou un code-barres), **faux** sinon.',
     valeur: 'logique',
     util: [
@@ -2012,7 +2012,7 @@ window.FICHES = [
   },
   {
     t: 'ia_qr_texte',
-    titre: 'texte du dernier code QR lu',
+    titre: 'texte du code lu',
     sert: 'Renvoie le **texte** contenu dans le dernier QR code (ou code-barres) lu, ou un texte vide si aucun code n\'a été lu.',
     valeur: 'texte',
     util: [
@@ -2076,7 +2076,7 @@ window.FICHES = [
     titre: 'définir le ruban RGB sur … avec … LED(s)',
     sert: 'Indique sur quelle broche le **ruban de LED RGB** Grove est branché, et **combien de LED** il compte.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs du ruban.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs du ruban.',
       'Choisissez la broche, puis écrivez le nombre de LED, de **1 à 64**.',
     ],
     savoir: [
@@ -2262,7 +2262,7 @@ window.FICHES = [
     titre: 'initialiser le pilote 16 servos à l\'adresse …',
     sert: 'Prépare le **pilote 16 servos** (PCA9685), qui commande jusqu\'à 16 servomoteurs.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
       'Choisissez l\'adresse : **0x7F** pour le module Grove, **0x40** pour la plupart des autres cartes PCA9685.',
     ],
     savoir: [
@@ -2304,7 +2304,7 @@ window.FICHES = [
     titre: 'définir l\'afficheur 4 digits : CLK … DIO …',
     sert: 'Indique sur quelles broches est branché l\'**afficheur à 4 chiffres** Grove : **CLK** (horloge) et **DIO** (données).',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs de l\'afficheur.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs de l\'afficheur.',
       'Choisissez les deux broches : celles du port Grove où l\'afficheur est branché.',
     ],
     savoir: [
@@ -2356,7 +2356,7 @@ window.FICHES = [
     titre: 'luminosité de l\'afficheur à …',
     sert: 'Règle la **luminosité** de l\'afficheur à 4 chiffres, de **0** (la plus faible) à **7** (la plus forte).',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », ou changez la luminosité selon la lumière de la salle.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », ou changez la luminosité selon la lumière de la salle.',
     ],
     savoir: [
       'Avec 0, l\'afficheur reste allumé, mais très faiblement : pour l\'éteindre, utilisez le bloc « effacer l\'afficheur ».',
@@ -2381,7 +2381,7 @@ window.FICHES = [
     titre: 'initialiser l\'écran LCD 16x2',
     sert: 'Prépare l\'**écran LCD Grove 16x2** : 2 lignes de 16 caractères.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs de l\'écran.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs de l\'écran.',
     ],
     savoir: [
       'Ce bloc est **facultatif** : L\'écran se branche sur un port **I2C** ; il est préparé tout seul à sa première utilisation.',
@@ -2440,7 +2440,7 @@ window.FICHES = [
     titre: 'initialiser l\'écran LCD RGB (V4.0)',
     sert: 'Prépare l\'**écran LCD RGB Grove** (version 4.0) : 2 lignes de 16 caractères, avec un fond lumineux dont on choisit la couleur.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs de l\'écran.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs de l\'écran.',
     ],
     savoir: [
       'Ce bloc est **facultatif** : L\'écran se branche sur un port **I2C** ; il est préparé tout seul à sa première utilisation. Le fond s\'allume alors en **blanc**.',
@@ -2541,7 +2541,7 @@ window.FICHES = [
     titre: 'initialiser l\'écran OLED 0,96"',
     sert: 'Prépare le petit **écran OLED Grove** de 0,96 pouce : 8 lignes de 21 caractères.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant les autres blocs de l\'écran.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant les autres blocs de l\'écran.',
     ],
     savoir: [
       'Ce bloc est **facultatif** : L\'écran se branche sur un port **I2C** ; il est préparé tout seul à sa première utilisation.',
@@ -2701,7 +2701,7 @@ window.FICHES = [
     titre: 'initialiser le capteur de gestes',
     sert: 'Prépare le **capteur de gestes** Grove (PAJ7620), qui reconnaît les mouvements de la main devant lui.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Ce bloc est **facultatif** : le capteur est préparé tout seul à sa première lecture.',
@@ -2744,7 +2744,7 @@ window.FICHES = [
     titre: 'initialiser le capteur température & humidité',
     sert: 'Prépare le **capteur de température et d\'humidité** Grove I2C (puce AHT20, aussi vendue sous le nom DHT20).',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Ce bloc est **facultatif** : le capteur est préparé tout seul à sa première mesure.',
@@ -2771,7 +2771,7 @@ window.FICHES = [
     titre: 'définir le DHT11 sur …',
     sert: 'Indique sur quelle broche est branché le capteur de température et d\'humidité **DHT11**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
       'Choisissez la broche du capteur.',
     ],
     savoir: [
@@ -2799,7 +2799,7 @@ window.FICHES = [
     titre: 'définir le DHT22 sur …',
     sert: 'Indique sur quelle broche est branché le capteur de température et d\'humidité **DHT22**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
       'Choisissez la broche du capteur.',
     ],
     savoir: [
@@ -2827,7 +2827,7 @@ window.FICHES = [
     titre: 'initialiser le capteur CO₂ SCD30',
     sert: 'Prépare le **capteur de CO₂ SCD30**, qui mesure aussi la température et l\'humidité.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Ce bloc est **facultatif** : le capteur est préparé tout seul à sa première mesure.',
@@ -2854,7 +2854,7 @@ window.FICHES = [
     titre: 'initialiser le capteur CO₂ SCD41',
     sert: 'Prépare le **capteur de CO₂ SCD41**, qui mesure aussi la température et l\'humidité.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Ce bloc est **facultatif** : le capteur est préparé tout seul à sa première mesure.',
@@ -2911,7 +2911,7 @@ window.FICHES = [
     titre: 'initialiser le capteur de couleur',
     sert: 'Prépare le **capteur de couleur** Grove (VEML6040), qui mesure la quantité de rouge, de vert, de bleu et de lumière blanche.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage ».',
+      'Placez ce bloc dans le bloc « au démarrage de la carte ».',
     ],
     savoir: [
       'Ce bloc est **facultatif** : le capteur est préparé tout seul à sa première mesure.',
@@ -2940,7 +2940,7 @@ window.FICHES = [
     sert: 'Met l\'**horloge temps réel** Grove (DS1307 ou DS3231) à la date et à l\'heure indiquées.',
     util: [
       'Écrivez la date (jour, mois, année) et l\'heure (heures de 0 à 23, minutes, secondes).',
-      'Placez ce bloc dans le bloc « au démarrage », téléversez le programme **une fois**, puis **retirez le bloc** et téléversez à nouveau.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », téléversez le programme **une fois**, puis **retirez le bloc** et téléversez à nouveau.',
     ],
     savoir: [
       'La **pile** du module garde l\'heure, même carte débranchée : si le bloc reste dans le programme, l\'horloge est remise à la même heure à chaque démarrage.',
@@ -2970,7 +2970,7 @@ window.FICHES = [
     sert: 'Renvoie l\'**heure** de l\'horloge temps réel sous forme de **texte** « hh:mm:ss », par exemple « 08:05:30 ».',
     valeur: 'texte',
     util: [
-      'Affichez le texte sur la matrice de LED (bloc « faire défiler ») ou sur un écran (LCD, OLED…).',
+      'Affichez le texte sur la matrice de LED (bloc « matrice : faire défiler le texte ») ou sur un écran (LCD, OLED…).',
     ],
     savoir: [
       'Les nombres plus petits que 10 sont écrits avec un **0 devant** : 8 h 5 devient « 08:05 ».',
@@ -3247,7 +3247,7 @@ window.FICHES = [
   },
   {
     t: 'math_map',
-    titre: 'projeter … de … et … à … et …',
+    titre: 'transformer la valeur … de … à … vers … à …',
     sert: 'Transforme une valeur d\'une **plage** de départ vers une autre plage : par exemple une mesure de 0 à 1023 en une valeur de 0 à 4.',
     valeur: 'nombre',
     util: [
@@ -3316,7 +3316,7 @@ window.FICHES = [
     ],
     savoir: [
       'Donnez des **noms clairs** à vos variables : « score », « vitesse »… plutôt que « a » ou « b ».',
-      'Placez la valeur de départ dans le bloc « au démarrage ».',
+      'Placez la valeur de départ dans le bloc « au démarrage de la carte ».',
     ],
     legende: 'Le compteur part de 0 ; chaque appui sur A lui ajoute 1, et sa valeur s\'affiche.',
     exemple: [START(DEF('compteur', N(0)), AFF(VAR('compteur'))),
@@ -3346,7 +3346,7 @@ window.FICHES = [
     ],
     savoir: [
       'Avec un nombre **négatif**, la variable diminue : « incrémenter vies de -1 ».',
-      'La variable doit déjà contenir un nombre : donnez-lui une valeur de départ dans le bloc « au démarrage ».',
+      'La variable doit déjà contenir un nombre : donnez-lui une valeur de départ dans le bloc « au démarrage de la carte ».',
     ],
     legende: 'Le compteur part de 0 ; chaque appui sur A lui ajoute 1, et sa valeur s\'affiche.',
     exempleDe: 'variables_set',
@@ -3439,7 +3439,7 @@ window.FICHES = [
     titre: 'Maqueen Plus v3 : aux intersections en T, avancer …',
     sert: 'Choisit ce que fait le robot V3, pendant le suivi de ligne, quand il arrive à une **intersection en T** (la ligne s\'arrête et part à gauche et à droite) : tourner **à gauche**, tourner **à droite** ou s\'**arrêter**.',
     util: [
-      'Placez ce bloc dans le bloc « au démarrage », avant de démarrer le suiveur de ligne.',
+      'Placez ce bloc dans le bloc « au démarrage de la carte », avant de démarrer le suiveur de ligne.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3** : les châssis V1 et V2 n\'ont pas ce suiveur de ligne intégré.',
@@ -3621,7 +3621,7 @@ window.FICHES = [
     titre: 'nommer les axes : X … Y …',
     sert: 'Écrit le **nom de chaque axe** du graphique, avec son unité : « Temps (s) » sous l\'axe horizontal (X), « Température (°C) » le long de l\'axe vertical (Y).',
     util: [
-      'Placez ce bloc **une seule fois**, dans « au démarrage ». Cliquez dans les cases pour écrire vos noms.',
+      'Placez ce bloc **une seule fois**, dans « au démarrage de la carte ». Cliquez dans les cases pour écrire vos noms.',
       'Un graphique scientifique a toujours ses axes nommés, avec l\'unité entre parenthèses.',
     ],
     savoir: [
@@ -3725,7 +3725,7 @@ window.FICHES = [
     titre: 'lecteur MP3 sur … : régler le volume à … (0 à 31)',
     sert: 'Règle le **volume** du lecteur MP3 Grove (v3.0), de **0** (muet) à **31** (le plus fort).',
     util: [
-      'Placez-le dans « au démarrage », avant de jouer une piste, pour partir d\'un volume connu.',
+      'Placez-le dans « au démarrage de la carte », avant de jouer une piste, pour partir d\'un volume connu.',
       'Accrochez un nombre, ou une valeur qui change : par exemple un potentiomètre transformé en nombre de 0 à 31.',
     ],
     savoir: [
@@ -3741,7 +3741,7 @@ window.FICHES = [
     titre: 'lecteur MP3 sur … : mode de lecture …',
     sert: 'Choisit ce que fait le lecteur MP3 Grove (v3.0) **à la fin d\'une piste** : s\'arrêter (**une fois**), **répéter la piste**, **tout répéter** (toutes les pistes en boucle) ou jouer les pistes au hasard (**aléatoire**).',
     util: [
-      'Placez-le dans « au démarrage », avant de jouer une piste.',
+      'Placez-le dans « au démarrage de la carte », avant de jouer une piste.',
     ],
     savoir: [
       '« tout répéter » est pratique pour une musique de fond ; « répéter la piste » pour un son d\'alarme qui tourne en boucle.',
@@ -3756,7 +3756,7 @@ window.FICHES = [
     titre: 'carte d\'extension : Grove Shield V2.0',
     sert: 'Indique que le programme utilise la carte d\'extension **Grove Shield V2.0** (Seeed), sur laquelle la micro:bit est enfoncée et où l\'on branche les modules Grove : le **montage** dessine alors cette carte.',
     util: [
-      'Placez ce bloc dans « au démarrage ». Branchez ensuite les modules sur les prises de la carte : P0/P14, P1/P15, P2/P16 et I2C.',
+      'Placez ce bloc dans « au démarrage de la carte ». Branchez ensuite les modules sur les prises de la carte : P0/P14, P1/P15, P2/P16 et I2C.',
     ],
     savoir: [
       'Ce bloc ne produit **aucun code** pour la carte : le Grove Shield ne fait que relier les broches de la micro:bit à ses prises.',
@@ -3770,7 +3770,7 @@ window.FICHES = [
     titre: 'carte d\'extension : BitMaker V2',
     sert: 'Indique que le programme utilise la carte d\'extension **BitMaker V2** (Seeed), avec ses six prises Grove et ses quatre LED RGB : le **montage** dessine alors cette carte.',
     util: [
-      'Placez ce bloc dans « au démarrage ». Les blocs des LED de la carte choisissent aussi la BitMaker tout seuls.',
+      'Placez ce bloc dans « au démarrage de la carte ». Les blocs des LED de la carte choisissent aussi la BitMaker tout seuls.',
     ],
     savoir: [
       'Ce bloc ne produit **aucun code** pour la carte.',
@@ -3867,7 +3867,7 @@ window.FICHES = [
     titre: 'STOP:bit : câbler rouge sur … orange sur … vert sur …',
     sert: 'Indique sur quelles **broches** sont reliés les trois feux de la **STOP:bit** quand elle est branchée **par des fils** (pinces crocodile ou câbles) au lieu d\'être vissée sur la carte.',
     util: [
-      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs STOP:bit.',
+      'Posez-le **une seule fois**, dans le bloc « au démarrage de la carte », avant les autres blocs STOP:bit.',
       'Choisissez la broche de chaque feu. Le clic droit « Câbler automatiquement » peut aussi le faire pour vous.',
     ],
     savoir: [
@@ -3924,7 +3924,7 @@ window.FICHES = [
     titre: 'LAMP:bit : câbler lampe sur … capteur de lumière sur …',
     sert: 'Indique sur quelles **broches** sont reliés la lampe et le capteur de lumière du **LAMP:bit** quand il est branché **par des fils**.',
     util: [
-      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs LAMP:bit.',
+      'Posez-le **une seule fois**, dans le bloc « au démarrage de la carte », avant les autres blocs LAMP:bit.',
       'Choisissez la broche de la lampe et celle du capteur.',
     ],
     savoir: [
@@ -3966,7 +3966,7 @@ window.FICHES = [
     titre: 'ACCESS:bit : câbler servomoteur sur … buzzer sur …',
     sert: 'Indique sur quelles **broches** sont reliés le servomoteur de la barrière et le buzzer de l\'**ACCESS:bit** quand elle est branchée **par des fils**.',
     util: [
-      'Posez-le **une seule fois**, dans le bloc « au démarrage », avant les autres blocs ACCESS:bit.',
+      'Posez-le **une seule fois**, dans le bloc « au démarrage de la carte », avant les autres blocs ACCESS:bit.',
       'Choisissez la broche du servomoteur et celle du buzzer.',
     ],
     savoir: [
@@ -4005,5 +4005,21 @@ window.FICHES = [
     ],
     legende: 'La carte affiche sans fin la valeur lue sur la broche P0, écrite en MicroPython.',
     exemple: [LOOP(AFF(B('expression_brute', { CODE: 'pin0.read_analog()' })), ATT(1))],
+  },
+  {
+    t: 'controls_flow_statements',
+    titre: 'sortir de la boucle / passer à l\'itération suivante',
+    sert: 'À l\'intérieur d\'une boucle, **sort de la boucle** tout de suite, ou **passe au tour suivant** sans finir celui-ci.',
+    util: [
+      'Placez-le dans une boucle (« répéter », « tant que », « compter de… »), le plus souvent dans un bloc « si ».',
+      'Choisissez dans sa liste : **sortir de la boucle** ou **passer à l\'itération suivante**.',
+    ],
+    savoir: [
+      'Hors d\'une boucle, le bloc ne fait rien : Blockly le signale par un avertissement.',
+      'Après « sortir de la boucle », le programme continue avec les blocs placés **sous** la boucle.',
+    ],
+    legende: 'Le cœur clignote jusqu\'à 10 fois ; un appui sur le bouton A arrête la boucle plus tôt, puis la matrice s\'efface.',
+    exemple: [START(Object.assign(B('controls_repeat_ext', null, { TIMES: N(10), DO: S(ICONE('HEART'), ATT(0.5), B('effacer_ecran'), ATT(0.5),
+               SI(BOUTON('a'), S(B('controls_flow_statements', { FLOW: 'BREAK' })))) })), B('effacer_ecran'))],
   },
 ];

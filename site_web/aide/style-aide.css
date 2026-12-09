@@ -9,18 +9,14 @@ body {
   background: #fff;
   line-height: 1.5;
 }
-/* En-tete resserre (nov. 2026, demande de l'utilisateur : la fiche doit tenir dans la fenetre d'EasyBloc sans
-   ascenseur) : nom du bloc et identifiant sur une seule ligne. */
+/* En-tete comme EasyBloc R4 WiFi (dec. 2026) : nom du bloc en 23 px gras, puis a la ligne « Bloc : type ». */
 .aide-entete {
-  padding: 9px 24px;
+  padding: 18px 24px;
   color: #fff;
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: 12px;
 }
-.aide-entete h1 { margin: 0; font-size: 19px; font-weight: 700; }
+.aide-entete h1 { margin: 0; font-size: 23px; font-weight: 700; }
 .aide-entete .aide-type {
+  margin-top: 3px;
   font-size: 12px;
   opacity: 0.85;
   font-family: 'Consolas', monospace;

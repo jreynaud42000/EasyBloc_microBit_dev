@@ -284,9 +284,11 @@
     .tb-dropdown-menu button[hidden] { display: none; }   /* sinon « display: block » ci-dessus affiche les boutons masques */
     .tb-dropdown-menu button:hover { background: #f0f0f0; }
     .tb-dropdown-menu button:disabled, .tb-dropdown-menu button:disabled:hover { color: #999; background: none; cursor: not-allowed; }
-    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; }
+    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #666; }
     .menu-trait { border: 0; border-top: 1px solid rgba(128,128,128,0.3); margin: 4px 10px; }   /* menu Fichier : charger / telecharger */
-    .tb-dropdown-menu button.choisi { font-weight: 700; color: var(--accent-fonce); }
+    /* Menus Fichier, Aide, Affichage : texte seul, sans picto (harmonisation avec EasyBloc R4 WiFi, dec. 2026). Entree
+       choisie : gras, « ✓ » et violet du bandeau (fonce en clair, clair en sombre) ; titres et version en #666 (5,7:1). */
+    .tb-dropdown-menu button.choisi { font-weight: 700; color: #4e216b; }
     .tb-dropdown-menu button.choisi::after { content: '  ✓'; }
     #menu-affichage-panneau { left: 0; min-width: 190px; }
     #menu-aide-panneau { left: auto; right: 0; min-width: 230px; }
@@ -327,7 +329,7 @@
 
     /* Version : derniere ligne du menu Aide, discrete, separee des entrees par un filet. */
     .menu-version { padding: 7px 14px 8px; border-top: 1px solid rgba(128,128,128,0.35); font-size: 11.5px;
-        color: #888; white-space: nowrap; cursor: default; user-select: text; }
+        color: #666; white-space: nowrap; cursor: default; user-select: text; }
 
     /* Voyant de connexion de la carte (bouton Console) : anneau vide = non connectee, disque plein vert = connectee.
        La forme change en plus de la couleur (lisible sans distinguer les teintes). */
@@ -338,7 +340,12 @@
     :root:not([data-theme="light"]) .tb-dropdown-menu { background: #2a2c31; color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button { color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button:hover { background: #3a3d43; }
-    :root:not([data-theme="light"]) .tb-dropdown-menu button.choisi { color: #ff7a33; }
+    :root:not([data-theme="light"]) .tb-dropdown-menu button.choisi { color: #c08ae6; }
+    :root:not([data-theme="light"]) .menu-titre, :root:not([data-theme="light"]) .menu-version { color: #a8a8a8; }
+    :root[data-theme="light"][data-contrast="high"] .tb-dropdown-menu button.choisi,
+    :root[data-theme="light"][data-contrast="high"] .menu-titre, :root[data-theme="light"][data-contrast="high"] .menu-version { color: #000; }
+    :root:not([data-theme="light"])[data-contrast="high"] .tb-dropdown-menu button.choisi,
+    :root:not([data-theme="light"])[data-contrast="high"] .menu-titre, :root:not([data-theme="light"])[data-contrast="high"] .menu-version { color: #fff; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button:disabled { color: #777; background: none; }
     :root[data-contrast="high"] .tb-btn { font-weight: 600; }
     :root[data-contrast="high"] .tb-btn:hover { background: #fff; color: #000; }
@@ -541,8 +548,11 @@
                    display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
     #fiche-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px;
                     background: var(--couleur-bandeau, #6a2c91); color: #fff; font-weight: 600; font-size: 14px; }
-    #fiche-fermer { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 5px;
-                    padding: 4px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+    /* Titre « Aide : <bloc> » coupe par « … » sur une ligne (nom entier dans l'infobulle) ; « ✕ Fermer » en texte normal,
+       comme EasyBloc R4 WiFi (dec. 2026). */
+    #fiche-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 12px; }
+    #fiche-fermer { flex-shrink: 0; background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 5px;
+                    padding: 4px 12px; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: normal; }
     #fiche-fermer:hover { background: rgba(255,255,255,0.28); }
     #fiche-corps { flex: 1; overflow: auto; background: #f2f2f2; }
     #fiche-corps iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -915,47 +925,71 @@
        texte 6 px plus loin, marges de 7 px. */
     .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow { padding: 7px 4px 7px 39px !important; }
     .blocklyToolboxCategory .blocklyToolboxCategory .blocklyTreeRow::before { left: 19px; }
-    /* Visite guidee (tuto.js) : le voile ne bloque pas les clics, l'utilisateur manipule les vrais outils. */
-    #tuto-voile { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 9000; pointer-events: none; }
-    #tuto-spot { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 6px;
-        border: 2px solid #ff5501; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); transition: all 0.2s ease; }
-    #tuto-bulle { display: none; position: fixed; z-index: 9002; width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box;
-        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid #ff5501; border-radius: 10px;
-        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45; }
-    #tuto-bulle h4 { margin: 0 0 6px; font-size: 15px; color: #1b2733; }
+    /* Visites guidees (tuto.js), apparence d'EasyBloc R4 WiFi (dec. 2026) avec la couleur des visites violette : #660B84
+       (compteur, bouton principal ; blanc dessus 10,8:1), survol #52096A, bouton principal en theme sombre #CA7DE3 (texte
+       #0b1520, 6,6:1). Le voile prend les clics : la page ne reagit pas pendant une visite. */
+    #tuto-voile { display: none; position: fixed; inset: 0; z-index: 9000; background: transparent; cursor: default; }
+    #tuto-voile.sombre { background: rgba(15, 23, 42, 0.62); }
+    #tuto-spot.tuto-trou { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 10px;
+        outline: 3px solid #ffd43b; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62); transition: all 0.2s ease; }
+    #tuto-spot.tuto-trou::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 3px solid #ffd43b;
+        animation: tuto-pulse 1.6s ease-out infinite; }
+    @keyframes tuto-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { #tuto-spot.tuto-trou::after { animation: none; } }
+    #tuto-bulle.tuto-bulle { display: none; position: fixed; z-index: 9002; width: 360px; max-width: calc(100vw - 32px);
+        box-sizing: border-box; background: #fff; color: #1f2937; border-radius: 14px; padding: 18px 20px 14px;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, .35); line-height: 1.5; font-size: 15px; font-family: var(--font);
+        max-height: calc(100vh - 16px); overflow-y: auto; }
+    #tuto-bulle .tuto-etape { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        color: #660B84; margin-bottom: 4px; }
+    #tuto-bulle h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; color: #111827; }
     #tuto-bulle p { margin: 0 0 8px; }
-    #tuto-compteur { font-size: 11px; color: #8a3a10; margin-bottom: 2px; }
-    #tuto-consigne { font-weight: bold; color: #8a4b00; }
-    #tuto-fait { display: none; font-weight: bold; color: #1e8449; }
-    #tuto-boutons { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-    #tuto-nav { display: flex; gap: 6px; }
-    #tuto-bulle button { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; color: #fff; }
-    #tuto-bulle button:hover { background: #5e5e5e; }
-    #tuto-bulle #tuto-suivant.pret { background: #27ae60; }
+    #tuto-bulle .tuto-points { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 2px; }
+    #tuto-bulle .tuto-point { width: 8px; height: 8px; border-radius: 50%; background: #dee2e6; }
+    #tuto-bulle .tuto-point.fait { background: #74c0fc; }
+    #tuto-bulle .tuto-point.ici { background: #1c7ed6; width: 20px; border-radius: 4px; }
+    #tuto-bulle .tuto-boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    #tuto-bulle .tuto-boutons .espace { flex: 1; }
+    #tuto-bulle button { font-family: inherit; font-size: 14px; font-weight: normal; border-radius: 8px; padding: 8px 14px; margin: 0;
+        cursor: pointer; border: 1px solid #ced4da; background: #fff; color: #343a40; }
+    #tuto-bulle button:hover { background: #f1f3f5; }
+    #tuto-bulle button.principal { background: #660B84; border-color: #660B84; color: #fff; font-weight: 600; }
+    #tuto-bulle button.principal:hover { background: #52096A; }
+    #tuto-bulle button.lien { border: none; background: none; color: #868e96; padding: 8px 4px; text-decoration: underline; }
+    #tuto-bulle button:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+    :root:not([data-theme="light"]) #tuto-bulle.tuto-bulle { background: #1f2430; color: #e9ecef; }
+    :root:not([data-theme="light"]) #tuto-bulle h2 { color: #f8f9fa; }
+    :root:not([data-theme="light"]) #tuto-bulle .tuto-etape { color: #CA7DE3; }
+    :root:not([data-theme="light"]) #tuto-bulle button { background: #2b3140; color: #e9ecef; border-color: #495057; }
+    :root:not([data-theme="light"]) #tuto-bulle button.principal { background: #CA7DE3; border-color: #CA7DE3; color: #0b1520; }
+    :root:not([data-theme="light"]) #tuto-bulle button.lien { background: none; color: #adb5bd; }
+    :root[data-contrast="high"] #tuto-bulle.tuto-bulle { border: 3px solid #000; box-shadow: none; }
+    :root:not([data-theme="light"])[data-contrast="high"] #tuto-bulle.tuto-bulle { border-color: #fff; background: #000; }
     /* Decor d'une visite (tuto.js) : menu du clic droit simule, construit a partir du vrai menu, et pointeur. */
-    .tuto-faux { position: fixed; z-index: 9001; pointer-events: none; }
+    .tuto-faux { position: fixed; z-index: 9001; pointer-events: none; font-family: var(--font); }
     .tuto-faux-menu { background: #fff; color: #000; border-radius: 4px; padding: 4px 0; min-width: 190px; font-size: 13px;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
     .tuto-faux-menu div { padding: 6px 20px 6px 14px; white-space: nowrap; }
     .tuto-faux-menu .inactif { color: #aaa; }
-    .tuto-faux-menu .surligne { background: #fff3bf; outline: 2px solid #f59f00; outline-offset: -2px; font-weight: 700; }
+    .tuto-faux-menu .surligne { background: #ffd43b; color: #000; font-weight: 700; }
     .tuto-faux-curseur { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
     :root[data-contrast="high"] .tuto-faux-menu { border: 2px solid #000; box-shadow: none; }
     /* Message d'accueil de tuto.js : propose de visiter le menu Fichier (visites guidees). */
+    /* Bulle de bienvenue : bord et fleche de la couleur du bandeau (harmonisation avec EasyBloc R4 WiFi, dec. 2026). */
     #tuto-accueil { position: fixed; z-index: 9003; width: 320px; max-width: calc(100vw - 16px); box-sizing: border-box;
-        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid #ff5501; border-radius: 10px;
+        padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid var(--couleur-bandeau, #6a2c91); border-radius: 10px;
         box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45; }
     #tuto-accueil h4 { margin: 0 0 6px; font-size: 15px; color: #1b2733; }
     #tuto-accueil p { margin: 0 0 8px; }
     #tuto-accueil-fleche { position: absolute; top: -9px; width: 14px; height: 14px; background: #fffdf5;
-        border-left: 2px solid #ff5501; border-top: 2px solid #ff5501; transform: rotate(45deg); }
+        border-left: 2px solid var(--couleur-bandeau, #6a2c91); border-top: 2px solid var(--couleur-bandeau, #6a2c91); transform: rotate(45deg); }
     #tuto-accueil-label { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; margin-bottom: 10px; }
     #tuto-accueil-boutons { display: flex; justify-content: flex-end; gap: 8px; }
     #tuto-accueil button { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; color: #fff; }
     #tuto-accueil button:hover { background: #5e5e5e; }
     #tuto-accueil button.pret { background: #27ae60; }
-    @keyframes tuto-clignote { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 85, 1, 0.9); } 50% { box-shadow: 0 0 0 6px rgba(255, 85, 1, 0); } }
-    .tuto-clignote { animation: tuto-clignote 1.2s ease-in-out infinite; outline: 2px solid #ff5501; }
+    @keyframes tuto-clignote { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 212, 59, 0.9); } 50% { box-shadow: 0 0 0 6px rgba(255, 212, 59, 0); } }
+    .tuto-clignote { animation: tuto-clignote 1.2s ease-in-out infinite; outline: 2px solid #ffd43b; }   /* jaune des visites, comme la R4 */
 
     #banniere-edition-code { display: none; margin: 10px 0; padding: 8px 10px; background: #4a3418;
         border-left: 3px solid #cf4400; color: #ffcc80; font-size: 12px; border-radius: 3px; }
@@ -1110,8 +1144,12 @@
        simulateur — un rond blanc pose sur la coque suggerait a tort une
        impression qui n'y est pas. Deplace en etiquette d'interface a cote
        du titre, pas sur le dessin de la carte lui-meme. */
-    #mb-version-tag { display: inline-block; background: #e4c558; color: #191919; font-family: var(--font, sans-serif);
+    /* Pastille « V2 » : violet fonce, texte blanc (harmonisation avec EasyBloc R4 WiFi, dec. 2026 : la R4 met #1f6b6b, son
+       bleu-vert de bandeau assombri ; meme rapport applique au violet #6a2c91 -> #4e216b, contraste du blanc 12:1).
+       Contraste eleve : noir, bord blanc. */
+    #mb-version-tag { display: inline-block; background: #4e216b; color: #fff; font-family: var(--font, sans-serif);
                        font-weight: bold; font-size: 11px; padding: 2px 7px; border-radius: 10px; vertical-align: middle; }
+    :root[data-contrast="high"] #mb-version-tag { background: #000; color: #fff; box-shadow: 0 0 0 1px #fff; }
     /* Accent en coin : deux triangles bleus separes (pas un seul zigzag),
        d'apres la photo officielle micro:bit V2 — un grand triangle et un
        plus petit distinct, avec un espace noir entre les deux. */
@@ -2089,6 +2127,17 @@
         background: var(--ec-pan); border: var(--ec-pan-w) solid var(--ec-pan-bord); border-radius: 6px; padding: 12px; color: var(--ec-pan-txt); }
 
     /* Boutons de la colonne de blocs (« Creer une variable... ») en contraste eleve : fond du tiroir, bord et texte de la couleur des libelles. */
+    /* Boutons « ＋ Créer une variable / fonction » (un.js), comme la R4 WiFi : fond blanc, bord et texte de la categorie. */
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonBackground { fill: #fff; stroke-width: 2px; }
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonShadow { fill: none; }
+    .blocklyFlyoutButton.eb-creer .blocklyText { font-weight: 700; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyFlyoutButtonBackground { stroke: #A10D6E; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyText { fill: #A10D6E; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyFlyoutButtonBackground { stroke: #5F2BD4; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyText { fill: #5F2BD4; }
+    .blocklyFlyoutButton.eb-creer:hover .blocklyFlyoutButtonBackground { fill: #f3f0f7; }
+    .blocklyFlyoutLabel.eb-creer-aide .blocklyFlyoutLabelText { font-size: 12px; font-style: italic; }
+    :root[data-contrast="high"] .blocklyFlyoutButton.eb-creer .blocklyText { fill: var(--ec-label) !important; }
     :root[data-contrast="high"] .blocklyFlyoutButton .blocklyFlyoutButtonBackground { fill: var(--ec-flyout) !important; stroke: var(--ec-label) !important; stroke-width: 2px; }
     :root[data-contrast="high"] .blocklyFlyoutButton .blocklyFlyoutButtonShadow { fill: none !important; }
     /* Blocs en contraste eleve, CLAIR : blancs, bord noir 3 px, texte noir, champs blancs a bord noir (l'inverse en sombre, voir plus haut). */
@@ -2252,21 +2301,21 @@
       </button>
       <div id="menu-affichage-panneau" class="tb-dropdown-menu menu-panneau">
         <div class="menu-titre">Thème</div>
-        <button id="aff-theme-clair"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>Clair</button>
-        <button id="aff-theme-sombre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Sombre</button>
+        <button id="aff-theme-clair">Clair</button>
+        <button id="aff-theme-sombre">Sombre</button>
         <div class="menu-titre">Contraste</div>
-        <button id="aff-contraste-normal"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>Normal</button>
-        <button id="aff-contraste-eleve"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>Élevé</button>
+        <button id="aff-contraste-normal">Normal</button>
+        <button id="aff-contraste-eleve">Élevé</button>
         <div class="menu-titre">Saison</div>
         <button id="aff-saison-aucune">Aucune</button>
-        <button id="aff-saison-printemps" title="Du 20 mars au 20 juin"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-9"/><path d="M7 4l2.5 3L12 4l2.5 3L17 4v4a5 5 0 0 1-10 0z"/><path d="M12 18c-1.5-1.5-4-2-6-1.5M12 16c1.5-1.5 4-2 6-1.5"/></svg>Printemps</button>
-        <button id="aff-saison-ete" title="Du 21 juin au 22 septembre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Été</button>
-        <button id="aff-saison-automne" title="Du 23 septembre au 30 novembre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21c.5-4.5 2.5-8 7-10"/><path d="M9 18c6.2 0 10.5-3.3 11-12V4h-4c-9 0-12 4-12 9 0 1 0 3 2 5h3z"/></svg>Automne</button>
-        <button id="aff-saison-noel"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-6 8h4l-5 7h14l-5-7h4z"/><path d="M12 18v3"/></svg>Noël</button>
-        <button id="aff-saison-microbit"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/></svg>micro:bit</button>
-        <button id="aff-saison-meteo" title="Selon le temps qu'il fait autour de vous (position demandée au navigateur)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 19a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 17.6 10.5 4.25 4.25 0 0 1 17.5 19z"/></svg>Météo</button>
-        <button id="aff-saison-salon" title="Salon Educatech Expo, 2 au 4 décembre 2026, stand K3"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Salon Educatech Expo</button>
-        <button id="aff-saison-auto" title="Printemps, été, automne selon la saison ; salon Educatech Expo du 2 au 4 décembre 2026 ; Noël le reste de décembre"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Selon la date</button>
+        <button id="aff-saison-printemps" title="Du 20 mars au 20 juin">Printemps</button>
+        <button id="aff-saison-ete" title="Du 21 juin au 22 septembre">Été</button>
+        <button id="aff-saison-automne" title="Du 23 septembre au 30 novembre">Automne</button>
+        <button id="aff-saison-noel">Noël</button>
+        <button id="aff-saison-microbit">micro:bit</button>
+        <button id="aff-saison-meteo" title="Selon le temps qu'il fait autour de vous (position demandée au navigateur)">Météo</button>
+        <button id="aff-saison-salon" title="Salon Educatech Expo, 2 au 4 décembre 2026, stand K3">Salon Educatech Expo</button>
+        <button id="aff-saison-auto" title="Printemps, été, automne selon la saison ; salon Educatech Expo du 2 au 4 décembre 2026 ; Noël le reste de décembre">Selon la date</button>
         <button id="btn-theme" class="btn-vue" style="display:none" title="Passer au thème clair">Thème</button>
         <button id="btn-contraste" class="btn-vue" style="display:none" title="Passer en contraste élevé">Contraste élevé</button>
       </div>
@@ -2292,20 +2341,20 @@
         <button id="download-py-btn">Télécharger .py</button>
         <button id="tb-telecharger-xml" disabled title="Non disponible dans cette version">Télécharger .xml</button>
         <div class="menu-titre">Apprendre</div>
-        <button id="ex-menu-btn" title="Exercices progressifs avec indices, étoiles et progression enregistrée"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/><path d="M22 9v5"/></svg>Exercices pas à pas</button>
-        <button id="reseau-menu-btn" title="Simulation de réseau dans l'esprit de Filius : construire un réseau, régler les adresses, suivre les paquets, MQTT et ThingSpeak avec l'IoT:bit"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-2.5h14V17"/></svg>Simulation de réseau</button>
+        <button id="ex-menu-btn" title="Exercices progressifs avec indices, étoiles et progression enregistrée">Exercices pas à pas</button>
+        <button id="reseau-menu-btn" title="Simulation de réseau dans l'esprit de Filius : construire un réseau, régler les adresses, suivre les paquets, MQTT et ThingSpeak avec l'IoT:bit">Simulation de réseau</button>
         <!-- Multi-editeur radio (multi.html) : deux editeurs cote a cote, leurs simulations communiquent par radio -->
         <div class="menu-titre">Radio</div>
-        <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Multi-éditeur radio (2 cartes)</button>
+        <button id="multi-editeur-btn" title="Ouvre deux éditeurs côte à côte dans un nouvel onglet : les deux cartes simulées communiquent par radio">Multi-éditeur radio (2 cartes)</button>
         <!-- Extensions (nov. 2026, variante B choisie par l'utilisateur) : fenetre de cartes, VIDE pour l'instant ; elle
              servira a proposer des fonctionnalites futures (un.js, « Extensions ») -->
         <div class="menu-titre">Blocs</div>
-        <button id="extensions-btn" title="Extensions : catégories de blocs à ajouter ou retirer (STOP:bit…)"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 13a2 2 0 0 0 0-4H18V6a2 2 0 0 0-2-2h-3v1.5a2 2 0 0 1-4 0V4H6a2 2 0 0 0-2 2v3h1.5a2 2 0 0 1 0 4H4v3a2 2 0 0 0 2 2h3v-1.5a2 2 0 0 1 4 0V18h3a2 2 0 0 0 2-2v-3z"/></svg>Extensions…</button>
+        <button id="extensions-btn" title="Extensions : catégories de blocs à ajouter ou retirer (STOP:bit…)">Extensions…</button>
       </div>
     </div>
 
     <!-- 5. Nom du programme : encadre blanc ; un clic ouvre la fenetre « Renommer le programme » (bandeau.js), comme le modele -->
-    <label class="tb-btn" id="tb-nomfichier" tabindex="0" role="button" title="Nom de votre programme — cliquez pour le renommer.">
+    <label class="tb-btn" id="tb-nomfichier" tabindex="0" role="button" title="Nom de votre programme — cliquez pour le renommer">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
       <input id="nom-fichier" type="text" maxlength="60" spellcheck="false" autocomplete="off" placeholder="programme" aria-label="Nom du fichier" readonly tabindex="-1">
     </label>
@@ -2315,10 +2364,10 @@
     <!-- 7-8. Defaire / Refaire -->
     <!-- Defaire / Refaire : icones seules (info-bulle et lecteur d'ecran gardent le libelle), pour laisser
          la place au logo sans faire passer le bandeau sur deux lignes. -->
-    <button id="btn-annuler" class="tb-btn tb-icone" title="Défaire (Ctrl+Z)" aria-label="Défaire (Ctrl+Z)">
+    <button id="btn-annuler" class="tb-btn tb-icone" title="Défaire" aria-label="Défaire (Ctrl+Z)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
     </button>
-    <button id="btn-refaire" class="tb-btn tb-icone" title="Refaire (Ctrl+Maj+Z)" aria-label="Refaire (Ctrl+Maj+Z)">
+    <button id="btn-refaire" class="tb-btn tb-icone" title="Refaire" aria-label="Refaire (Ctrl+Maj+Z)">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
     </button>
 
@@ -2344,6 +2393,7 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
       <span id="lib-code" class="tb-libelle">Code</span>
     </button>
+    <div class="tb-sep"></div>   <!-- separateur avant IA, comme la R4 WiFi (dec. 2026) -->
     <!-- Bouton IA (comme le modele R4 : fenetre IA avec ses onglets IA et QR code), apres Code -->
     <button id="btn-vue-ia" class="tb-btn inactif" title="IA : reconnaissance d'images et de sons (caméra, micro)" aria-label="Afficher ou masquer le panneau IA">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
@@ -2388,15 +2438,15 @@
         <span class="tb-libelle-3">Aide</span> ▾
       </button>
       <div id="menu-aide-panneau" class="tb-dropdown-menu menu-panneau">
-        <button id="tuto-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Visite guidée</button>
-        <button id="tuto-ia-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Visite guidée IA</button>
-        <button id="tb-mission" disabled title="Non disponible dans cette version"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 2 5 5 5 9l-2 4H9l-2-4c0-4 2-7 5-9z"/><circle cx="12" cy="10" r="1.5"/><path d="M9 16l-2 4M15 16l2 4"/></svg>Mon premier programme</button>
-        <button id="tuto-clicdroit-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg>Visite guidée clic droit</button>
-        <button id="tuto-console-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Visite guidée Console</button>
+        <button id="tuto-menu-btn">Visite guidée</button>
+        <button id="tuto-ia-menu-btn">Visite guidée IA</button>
+        <button id="tb-mission" disabled title="Non disponible dans cette version">Mon premier programme</button>
+        <button id="tuto-clicdroit-menu-btn">Visite guidée clic droit</button>
+        <button id="tuto-console-menu-btn">Visite guidée Console</button>
         <!-- Visite « Transferer sur la carte » (nov. 2026, tuto.js : ETAPES_TRANSFERT) -->
-        <button id="tuto-transfert-menu-btn"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><rect x="4" y="15" width="16" height="6" rx="1.5"/></svg>Visite guidée Transférer sur la carte</button>
+        <button id="tuto-transfert-menu-btn">Visite guidée Transférer sur la carte</button>
         <!-- Annule « Ne plus proposer » du bandeau multi-editeur radio (bandeau.js) ; grise tant que rien n'est a annuler -->
-        <button id="proposition-radio-reactiver" title="La proposition d'ouvrir le multi-éditeur radio reviendra au prochain bloc Radio glissé"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Réactiver la proposition du multi-éditeur</button>
+        <button id="proposition-radio-reactiver" title="La proposition d'ouvrir le multi-éditeur radio reviendra au prochain bloc Radio glissé">Réactiver la proposition du multi-éditeur</button>
         <!-- Numero de version : en dernier dans le menu Aide (texte de #copyright-toolbar, a tenir
              identique a app.py, app.spec et version_info.txt). Simple mention, pas un bouton. -->
         <div class="menu-version">Version <span id="copyright-toolbar">V2.0E</span></div>

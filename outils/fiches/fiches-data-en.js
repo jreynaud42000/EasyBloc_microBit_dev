@@ -6,14 +6,14 @@
    ══════════════════════════════════════════════════════════════════════════ */
 window.FICHES_EN = {
   afficher_icone: {
-    titre: 'show icon …',
+    titre: 'matrix: show pattern …',
     sert: 'Lights up a ready-made little picture on the board\'s **LED matrix**: a heart, a happy face, a sad face or a ghost.',
     util: [
       'Choose the icon in the block\'s list.',
-      'Put the block in the ‘on start’ block to show it once, or in the ‘forever’ block with the ‘wait’ block to make an animation.',
+      'Put the block in the ‘on board start’ block to show it once, or in the ‘forever’ block with the ‘wait’ block to make an animation.',
     ],
     savoir: [
-      'The icon **stays on** until the next thing is shown, or until the ‘clear the screen’ block.',
+      'The icon **stays on** until the next thing is shown, or until the ‘clear the matrix’ block.',
       'To draw your own picture, LED by LED, use the ‘show image’ block.',
     ],
     legende: 'The heart shows for one second, then clears for one second, forever.',
@@ -61,14 +61,14 @@ window.FICHES_EN = {
   },
   // ═══════════════ Loops ═══════════════
   au_demarrage: {
-    titre: 'on start',
+    titre: 'on board start',
     sert: 'Runs the blocks inside it **only once**, when the board starts.',
     util: [
       'Put inside what must happen only once: a welcome message, the setting of a module, the starting value of a variable.',
       'Attach the ‘forever’ block just below it for the rest of the program.',
     ],
     savoir: [
-      'There is **only one** ‘on start’ block in a program.',
+      'There is **only one** ‘on board start’ block in a program.',
       'Nothing attaches above it: it is always the first block of the program.',
     ],
     legende: 'The word ‘Ready’ scrolls once at start, then a happy face stays on.',
@@ -77,7 +77,7 @@ window.FICHES_EN = {
     titre: 'forever',
     sert: 'Repeats the blocks inside it **endlessly**. It is the main loop of the program.',
     util: [
-      'Attach it below the ‘on start’ block.',
+      'Attach it below the ‘on board start’ block.',
       'Put inside what the board must do all the time: read a sensor, show a value, test a button.',
     ],
     savoir: [
@@ -151,7 +151,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'The condition is checked every **10 milliseconds**.',
-      'In the ‘on start’ block, the program really waits, simulator included. In the ‘forever’ block, the simulator skips the turn while the condition is false and tries again at the next turn.',
+      'In the ‘on board start’ block, the program really waits, simulator included. In the ‘forever’ block, the simulator skips the turn while the condition is false and tries again at the next turn.',
     ],
     legende: 'A sad face stays on until you press button A; then a heart shows.',
   },
@@ -169,26 +169,26 @@ window.FICHES_EN = {
     legende: 'The board\'s temperature shows, then the measurement starts again 5 seconds later.',
   },
   reset_chrono: {
-    titre: 'reset the stopwatch to 0',
+    titre: 'reset the stopwatch to zero',
     sert: '**Restarts** the program\'s stopwatch **from 0**.',
     util: [
-      'Put it where the measurement must start: in the ‘on start’ block, or when a button is pressed.',
-      'Then read the elapsed time with the ‘stopwatch value in …’ block.',
+      'Put it where the measurement must start: in the ‘on board start’ block, or when a button is pressed.',
+      'Then read the elapsed time with the ‘stopwatch …’ block.',
     ],
     savoir: [
-      'There is **only one** stopwatch in the program: each ‘reset the stopwatch to 0’ block restarts it from 0.',
+      'There is **only one** stopwatch in the program: each ‘reset the stopwatch to zero’ block restarts it from 0.',
     ],
     legende: 'The stopwatch starts from 0 at start, then the elapsed time, in seconds, shows every second.',
   },
   valeur_chrono: {
-    titre: 'stopwatch value in …',
-    sert: 'Returns the **elapsed time** since the last ‘reset the stopwatch to 0’ block.',
+    titre: 'stopwatch …',
+    sert: 'Returns the **elapsed time** since the last ‘reset the stopwatch to zero’ block.',
     util: [
       'Choose the unit: **(s)** for seconds, **(ms)** for milliseconds.',
       'Put this block in a block that expects a number: show, compare, store in a variable.',
     ],
     savoir: [
-      'Without a ‘reset the stopwatch to 0’ block, the time is counted from the start of the board.',
+      'Without a ‘reset the stopwatch to zero’ block, the time is counted from the start of the board.',
       'In seconds, the result can be a decimal number (for example 2.5).',
     ],
     legende: 'The stopwatch starts from 0 at start, then the elapsed time, in seconds, shows every second.',
@@ -202,8 +202,8 @@ window.FICHES_EN = {
     ],
     savoir: [
       'A text of several characters shows **one character after the other**, without scrolling; the last one stays on.',
-      'To slide a text from right to left, use the ‘scroll’ block.',
-      'The value stays on until the next thing is shown, or until the ‘clear the screen’ block.',
+      'To slide a text from right to left, use the ‘matrix: scroll text’ block.',
+      'The value stays on until the next thing is shown, or until the ‘clear the matrix’ block.',
     ],
     legende: 'A random number from 1 to 6 shows, then another one 2 seconds later, forever.',
   },
@@ -228,12 +228,12 @@ window.FICHES_EN = {
     savoir: [
       'The grid of the block has the same layout as the matrix: **5 rows of 5 LEDs**.',
       'The ticked LEDs light up at **full brightness**.',
-      'The picture stays on until the next thing is shown, or until the ‘clear the screen’ block.',
+      'The picture stays on until the next thing is shown, or until the ‘clear the matrix’ block.',
     ],
     legende: 'A smile drawn box by box shows at start.',
   },
   effacer_ecran: {
-    titre: 'clear the screen',
+    titre: 'clear the matrix',
     sert: '**Turns off all the LEDs** of the board\'s matrix.',
     util: [
       'Put it after something shown to make it disappear, for example with the ‘wait’ block to make a picture blink.',
@@ -244,7 +244,7 @@ window.FICHES_EN = {
     legende: 'The heart shows for one second, then clears for one second, forever.',
   },
   afficher_console: {
-    titre: 'show in the console …',
+    titre: 'show … in the console …',
     sert: 'Writes a number or a text in the **console**, on a new line each time. Handy to follow measurements without using the LED matrix.',
     util: [
       'Attach in the box a text, a number, or a block that returns a value.',
@@ -460,7 +460,7 @@ window.FICHES_EN = {
     sert: 'Returns the **direction** the top of the board points to, in degrees: **0** for north, 90 for east, 180 for south, 270 for west.',
     util: [
       'Hold the board flat for a correct measurement.',
-      'Put the ‘calibrate the compass’ block in the ‘on start’ block.',
+      'Put the ‘calibrate the compass’ block in the ‘on board start’ block.',
     ],
     savoir: [
       'If the compass has not been calibrated yet, the board first starts the calibration.',
@@ -510,7 +510,7 @@ window.FICHES_EN = {
     titre: 'calibrate the compass',
     sert: 'Starts the **setting of the compass**: the board asks you to tilt it in every direction.',
     util: [
-      'Put it in the ‘on start’ block.',
+      'Put it in the ‘on board start’ block.',
       'During the setting, follow the instructions that scroll on the LED matrix: tilt the board in every direction until the setting ends.',
     ],
     savoir: [
@@ -559,7 +559,7 @@ window.FICHES_EN = {
     titre: 'set the accelerometer range …',
     sert: 'Sets the **measuring range** of the accelerometer: **1g, 2g, 4g or 8g**.',
     util: [
-      'Put it in the ‘on start’ block.',
+      'Put it in the ‘on board start’ block.',
       'Choose a small range to measure small movements, a large range to measure strong shocks.',
     ],
     savoir: [
@@ -572,7 +572,7 @@ window.FICHES_EN = {
     sert: 'Sets the **sound level** above which a sound is ‘loud’ (or below which it is ‘quiet’) for the ‘when the sound … is detected’ block.',
     util: [
       'Choose ‘loud’ or ‘quiet’, then type the threshold, from **0 to 255** (like the ‘sound level’ block).',
-      'Put it in the ‘on start’ block.',
+      'Put it in the ‘on board start’ block.',
     ],
     savoir: [
       'The higher the ‘loud’ threshold, the more noise is needed to run the block.',
@@ -677,7 +677,7 @@ window.FICHES_EN = {
     sert: 'With **ON**, a speed of **0 %** given to the continuous rotation servomotor **stops it completely**, instead of sending it the ‘middle position’ order.',
     util: [
       'Choose the servomotor\'s pin, then **ON** or **OFF**.',
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'Handy when the continuous rotation servomotor still turns slowly at 0 %.',
@@ -690,7 +690,7 @@ window.FICHES_EN = {
     sert: '**Limits the travel** of the servomotor between a minimum and a maximum angle.',
     util: [
       'Choose the servomotor\'s pin, then type the minimum and the maximum angle.',
-      'Put this block in the ‘on start’ block, before turning the servomotor.',
+      'Put this block in the ‘on board start’ block, before turning the servomotor.',
     ],
     savoir: [
       'The minimum is brought back **between 0 and 90°**, the maximum **between 90 and 180°**.',
@@ -889,7 +889,7 @@ window.FICHES_EN = {
     titre: 'LiDAR …: set the size …',
     sert: '**Prepares the LiDAR sensor** (DFRobot SEN0628) and chooses how it measures: a grid of **8×8** points, or the **4×4 avoidance** mode that gives the direction to follow.',
     util: [
-      'Put this block **once**, in the ‘on start’ block, before all the other LiDAR blocks.',
+      'Put this block **once**, in the ‘on board start’ block, before all the other LiDAR blocks.',
       'Choose the sensor\'s address (**0x30** at first) and the mode.',
     ],
     savoir: [
@@ -906,7 +906,7 @@ window.FICHES_EN = {
       'Choose the sensor\'s address, then type **x** and **y**, from **0 to 7**.',
     ],
     savoir: [
-      'This block only works in **8x8 matrix** mode: put the ‘LiDAR …: set the size 8x8 matrix’ block in the ‘on start’ block.',
+      'This block only works in **8x8 matrix** mode: put the ‘LiDAR …: set the size 8x8 matrix’ block in the ‘on board start’ block.',
       'It asks the sensor each time: the ‘get the avoidance data’ block is not needed here.',
     ],
     legende: 'The LiDAR is prepared in 8×8 matrix mode, then the distance measured at point (3, 3) shows every second.',
@@ -915,7 +915,7 @@ window.FICHES_EN = {
     titre: 'LiDAR: set the avoidance distance to … (mm)',
     sert: 'Sets the **distance**, in **millimetres**, from which the LiDAR considers an object as an **obstacle** to avoid.',
     util: [
-      'Put this block in the ‘on start’ block, after the ‘LiDAR …: set the size 4x4 avoidance’ block.',
+      'Put this block in the ‘on board start’ block, after the ‘LiDAR …: set the size 4x4 avoidance’ block.',
     ],
     savoir: [
       'On a Maqueen robot, do not go above **200 mm**: beyond that, the beam can hit the floor and distort the detection (manufacturer\'s warning).',
@@ -988,7 +988,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: left servo … right servo …',
     sert: 'Tells which pin(s) the left and right servomotors of the robot are plugged into, if they are not the default ones.',
     util: [
-      'Put this block in the ‘on start’ block, before the other Kitrobot v2 blocks.',
+      'Put this block in the ‘on board start’ block, before the other Kitrobot v2 blocks.',
       'Choose the pin(s).',
     ],
     savoir: [
@@ -1001,7 +1001,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: ultrasonic sensor on …',
     sert: 'Tells which pin(s) the robot\'s ultrasonic sensor is plugged into, if they are not the default ones.',
     util: [
-      'Put this block in the ‘on start’ block, before the other Kitrobot v2 blocks.',
+      'Put this block in the ‘on board start’ block, before the other Kitrobot v2 blocks.',
       'Choose the pin(s).',
     ],
     savoir: [
@@ -1014,7 +1014,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: buzzer on …',
     sert: 'Tells which pin(s) the robot\'s buzzer is plugged into, if they are not the default ones.',
     util: [
-      'Put this block in the ‘on start’ block, before the other Kitrobot v2 blocks.',
+      'Put this block in the ‘on board start’ block, before the other Kitrobot v2 blocks.',
       'Choose the pin(s).',
     ],
     savoir: [
@@ -1027,7 +1027,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: left line sensor … right …',
     sert: 'Tells which pin(s) the left and right line sensors of the robot are plugged into, if they are not the default ones.',
     util: [
-      'Put this block in the ‘on start’ block, before the other Kitrobot v2 blocks.',
+      'Put this block in the ‘on board start’ block, before the other Kitrobot v2 blocks.',
       'Choose the pin(s).',
     ],
     savoir: [
@@ -1040,7 +1040,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: RGB Strip on … with … LED(s)',
     sert: 'Tells which pin the robot\'s **RGB LED strip** is plugged into, and **how many LEDs** it has.',
     util: [
-      'Put this block in the ‘on start’ block, before the Kitrobot v2 LED blocks.',
+      'Put this block in the ‘on board start’ block, before the Kitrobot v2 LED blocks.',
       'Choose the pin, then type the number of LEDs, from **1 to 64**.',
     ],
     savoir: [
@@ -1236,7 +1236,7 @@ window.FICHES_EN = {
     titre: 'Kitrobot v2: Rainbow',
     sert: 'Lights up all the LEDs of the robot\'s strip with the **colours of the rainbow**, spread from red to violet.',
     util: [
-      'Put this block where you want the rainbow to light up, for example in the ‘on start’ block.',
+      'Put this block where you want the rainbow to light up, for example in the ‘on board start’ block.',
     ],
     savoir: [
       'The colours stay on until the next block that changes the LEDs.',
@@ -1348,7 +1348,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus v3: line follower speed …',
     sert: 'Sets the **speed** at which the V3 robot follows the line by itself, from **1** (slow) to **5** (fast).',
     util: [
-      'Put this block in the ‘on start’ block, before starting the line follower.',
+      'Put this block in the ‘on board start’ block, before starting the line follower.',
     ],
     savoir: [
       'This block needs a **Maqueen Plus V3** chassis: V1 and V2 chassis do not have this built-in line follower.',
@@ -1360,7 +1360,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus v3: at crossroads, go …',
     sert: 'Chooses what the V3 robot does, during line following, when it reaches a **crossroads** (+ crossing): go **straight on**, turn **left**, turn **right** or **stop**.',
     util: [
-      'Put this block in the ‘on start’ block, before starting the line follower.',
+      'Put this block in the ‘on board start’ block, before starting the line follower.',
     ],
     savoir: [
       'This block needs a **Maqueen Plus V3** chassis: V1 and V2 chassis do not have this built-in line follower.',
@@ -1372,7 +1372,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus v3: at left junctions, go …',
     sert: 'Chooses what the V3 robot does, during line following, when a branch goes **to the left**: go **straight on**, turn **left** or **stop**.',
     util: [
-      'Put this block in the ‘on start’ block, before starting the line follower.',
+      'Put this block in the ‘on board start’ block, before starting the line follower.',
     ],
     savoir: [
       'This block needs a **Maqueen Plus V3** chassis: V1 and V2 chassis do not have this built-in line follower.',
@@ -1383,7 +1383,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus v3: at right junctions, go …',
     sert: 'Chooses what the V3 robot does, during line following, when a branch goes **to the right**: go **straight on**, turn **right** or **stop**.',
     util: [
-      'Put this block in the ‘on start’ block, before starting the line follower.',
+      'Put this block in the ‘on board start’ block, before starting the line follower.',
     ],
     savoir: [
       'This block needs a **Maqueen Plus V3** chassis: V1 and V2 chassis do not have this built-in line follower.',
@@ -1504,7 +1504,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus: connect the infrared receiver to …',
     sert: 'Tells which pin the **infrared receiver** is plugged into: it receives the orders of the remote control.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
       'Choose the receiver\'s pin.',
     ],
     savoir: [
@@ -1568,7 +1568,7 @@ window.FICHES_EN = {
     titre: 'turn on the radio',
     sert: '**Turns on the board\'s radio**: it can then send and receive messages from other micro:bit boards.',
     util: [
-      'Put this block in the ‘on start’ block, before all the other radio blocks.',
+      'Put this block in the ‘on board start’ block, before all the other radio blocks.',
     ],
     savoir: [
       'Without it, the board sends and receives **no** message.',
@@ -1581,7 +1581,7 @@ window.FICHES_EN = {
     titre: 'radio: set group …',
     sert: 'Chooses the board\'s **radio group**, from **0 to 255**: only the boards of the same group receive its messages.',
     util: [
-      'Put this block in the ‘on start’ block, just after the ‘turn on the radio’ block.',
+      'Put this block in the ‘on board start’ block, just after the ‘turn on the radio’ block.',
       'Give the same number to all the boards that must talk to each other.',
     ],
     savoir: [
@@ -1637,7 +1637,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'The type is recognised from the form of the message: ‘42’ is a number, ‘temp=21’ a named value, anything else text.',
-      'Do not forget the ‘turn on the radio’ block in the ‘on start’ block.',
+      'Do not forget the ‘turn on the radio’ block in the ‘on board start’ block.',
       'The radio is watched at each turn of the program\'s main loop.',
       'In the simulator, type a message in the ‘Radio: message to receive’ field, then click ‘Simulate receiving’.',
     ],
@@ -1660,7 +1660,7 @@ window.FICHES_EN = {
     titre: 'radio: transmit power …',
     sert: 'Sets the **power** the board sends its messages with, from **0** (shortest range) to **7** (longest range).',
     util: [
-      'Put this block in the ‘on start’ block, after the ‘turn on the radio’ block.',
+      'Put this block in the ‘on board start’ block, after the ‘turn on the radio’ block.',
     ],
     savoir: [
       'A low power limits the range: handy so that a board only receives the boards **very close** to it.',
@@ -1672,7 +1672,7 @@ window.FICHES_EN = {
     titre: 'radio: frequency band …',
     sert: 'Chooses the **frequency band** used by the radio, from **0 to 83**.',
     util: [
-      'Put this block in the ‘on start’ block, after the ‘turn on the radio’ block.',
+      'Put this block in the ‘on board start’ block, after the ‘turn on the radio’ block.',
       'Give the same band to all the boards that must talk to each other.',
     ],
     savoir: [
@@ -1699,7 +1699,7 @@ window.FICHES_EN = {
   },
   ia_classe_est: {
     titre: 'the AI … recognises …',
-    sert: 'Returns **true** while the last class recognised by the AI (camera or microphone) is the chosen one, **false** otherwise.',
+    sert: 'Returns **true** while the class recognised by the AI (camera or microphone) is the chosen one, **false** otherwise.',
     util: [
       'Choose **vision** or **sound**, then the class.',
       'Put this block in an ‘if’ block, in the ‘forever’ block.',
@@ -1711,7 +1711,7 @@ window.FICHES_EN = {
     legende: 'While the camera recognises ‘Cat’, a heart is shown; otherwise the screen is empty.',
   },
   ia_derniere_classe: {
-    titre: 'last class recognised by the AI …',
+    titre: 'class recognised by the AI …',
     sert: 'Returns the **name of the last class** recognised by the AI (camera or microphone), or an empty text if nothing is recognised.',
     util: [
       'Choose **vision** or **sound**.',
@@ -1742,7 +1742,7 @@ window.FICHES_EN = {
     titre: 'when a QR code is read',
     sert: 'Runs the blocks inside it **at each new QR code** (or barcode) read by the computer\'s camera.',
     util: [
-      'Put this block on its own in the workspace; inside, read the text with the ‘text of the last QR code read’ block.',
+      'Put this block on its own in the workspace; inside, read the text with the ‘text of the code read’ block.',
     ],
     savoir: [
       'Reading happens **on the computer**: in the AI window, ‘QR code’ tab, click ‘▶ Read the codes’. The board receives the text through the **USB cable**.',
@@ -1751,7 +1751,7 @@ window.FICHES_EN = {
     legende: 'Each new code read scrolls its text on the LED matrix.',
   },
   ia_qr_visible: {
-    titre: 'a QR code is visible',
+    titre: 'a QR code or barcode is read',
     sert: 'Returns **true** while the computer\'s camera sees a QR code (or a barcode), **false** otherwise.',
     util: [
       'Put this block in an ‘if’ block, in the ‘forever’ block.',
@@ -1763,7 +1763,7 @@ window.FICHES_EN = {
     legende: 'A happy face shows while a code is visible; otherwise the screen is empty.',
   },
   ia_qr_texte: {
-    titre: 'text of the last QR code read',
+    titre: 'text of the code read',
     sert: 'Returns the **text** contained in the last QR code (or barcode) read, or an empty text if no code has been read.',
     util: [
       'Put this block in the ‘when a QR code is read’ block to react to each code.',
@@ -1821,7 +1821,7 @@ window.FICHES_EN = {
     titre: 'set the RGB Strip on … with … LED(s)',
     sert: 'Tells which pin the Grove **RGB LED strip** is plugged into, and **how many LEDs** it has.',
     util: [
-      'Put this block in the ‘on start’ block, before the other strip blocks.',
+      'Put this block in the ‘on board start’ block, before the other strip blocks.',
       'Choose the pin, then type the number of LEDs, from **1 to 64**.',
     ],
     savoir: [
@@ -1992,7 +1992,7 @@ window.FICHES_EN = {
     titre: 'set up the 16-servo driver at address …',
     sert: 'Prepares the **16-servo driver** (PCA9685), which drives up to 16 servomotors.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
       'Choose the address: **0x7F** for the Grove module, **0x40** for most other PCA9685 boards.',
     ],
     savoir: [
@@ -2031,7 +2031,7 @@ window.FICHES_EN = {
     titre: 'set the 4-digit display: CLK … DIO …',
     sert: 'Tells which pins the Grove **4-digit display** is plugged into: **CLK** (clock) and **DIO** (data).',
     util: [
-      'Put this block in the ‘on start’ block, before the other display blocks.',
+      'Put this block in the ‘on board start’ block, before the other display blocks.',
       'Choose the two pins: those of the Grove port the display is plugged into.',
     ],
     savoir: [
@@ -2079,7 +2079,7 @@ window.FICHES_EN = {
     titre: 'display brightness to …',
     sert: 'Sets the **brightness** of the 4-digit display, from **0** (weakest) to **7** (strongest).',
     util: [
-      'Put this block in the ‘on start’ block, or change the brightness depending on the light in the room.',
+      'Put this block in the ‘on board start’ block, or change the brightness depending on the light in the room.',
     ],
     savoir: [
       'With 0, the display stays on, but very dimly: to turn it off, use the ‘clear the display’ block.',
@@ -2102,7 +2102,7 @@ window.FICHES_EN = {
     titre: 'set up the 16x2 LCD screen',
     sert: 'Prepares the **Grove 16x2 LCD screen**: 2 lines of 16 characters.',
     util: [
-      'Put this block in the ‘on start’ block, before the other screen blocks.',
+      'Put this block in the ‘on board start’ block, before the other screen blocks.',
     ],
     savoir: [
       'This block is **optional**: The screen plugs into an **I2C** port; it is prepared by itself the first time it is used.',
@@ -2151,7 +2151,7 @@ window.FICHES_EN = {
     titre: 'set up the RGB LCD screen (V4.0)',
     sert: 'Prepares the **Grove RGB LCD screen** (version 4.0): 2 lines of 16 characters, with a lit background whose colour you choose.',
     util: [
-      'Put this block in the ‘on start’ block, before the other screen blocks.',
+      'Put this block in the ‘on board start’ block, before the other screen blocks.',
     ],
     savoir: [
       'This block is **optional**: The screen plugs into an **I2C** port; it is prepared by itself the first time it is used. The background then lights up in **white**.',
@@ -2236,7 +2236,7 @@ window.FICHES_EN = {
     titre: 'set up the OLED screen 0.96"',
     sert: 'Prepares the small 0.96-inch **Grove OLED screen**: 8 lines of 21 characters.',
     util: [
-      'Put this block in the ‘on start’ block, before the other screen blocks.',
+      'Put this block in the ‘on board start’ block, before the other screen blocks.',
     ],
     savoir: [
       'This block is **optional**: The screen plugs into an **I2C** port; it is prepared by itself the first time it is used.',
@@ -2378,7 +2378,7 @@ window.FICHES_EN = {
     titre: 'set up the gesture sensor',
     sert: 'Prepares the Grove **gesture sensor** (PAJ7620), which recognises hand movements in front of it.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'This block is **optional**: the sensor is prepared by itself at its first reading.',
@@ -2416,7 +2416,7 @@ window.FICHES_EN = {
     titre: 'set up the temperature & humidity sensor',
     sert: 'Prepares the Grove I2C **temperature and humidity sensor** (AHT20 chip, also sold as DHT20).',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'This block is **optional**: the sensor is prepared by itself at its first measurement.',
@@ -2440,7 +2440,7 @@ window.FICHES_EN = {
     titre: 'set the DHT11 on …',
     sert: 'Tells which pin the **DHT11** temperature and humidity sensor is plugged into.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
       'Choose the sensor\'s pin.',
     ],
     savoir: [
@@ -2465,7 +2465,7 @@ window.FICHES_EN = {
     titre: 'set the DHT22 on …',
     sert: 'Tells which pin the **DHT22** temperature and humidity sensor is plugged into.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
       'Choose the sensor\'s pin.',
     ],
     savoir: [
@@ -2490,7 +2490,7 @@ window.FICHES_EN = {
     titre: 'set up the CO₂ sensor SCD30',
     sert: 'Prepares the **SCD30 CO₂ sensor**, which also measures temperature and humidity.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'This block is **optional**: the sensor is prepared by itself at its first measurement.',
@@ -2514,7 +2514,7 @@ window.FICHES_EN = {
     titre: 'set up the CO₂ sensor SCD41',
     sert: 'Prepares the **SCD41 CO₂ sensor**, which also measures temperature and humidity.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'This block is **optional**: the sensor is prepared by itself at its first measurement.',
@@ -2564,7 +2564,7 @@ window.FICHES_EN = {
     titre: 'set up the colour sensor',
     sert: 'Prepares the Grove **colour sensor** (VEML6040), which measures the amount of red, green, blue and white light.',
     util: [
-      'Put this block in the ‘on start’ block.',
+      'Put this block in the ‘on board start’ block.',
     ],
     savoir: [
       'This block is **optional**: the sensor is prepared by itself at its first measurement.',
@@ -2590,7 +2590,7 @@ window.FICHES_EN = {
     sert: 'Sets the Grove **real-time clock** (DS1307 or DS3231) to the given date and time.',
     util: [
       'Type the date (day, month, year) and the time (hours from 0 to 23, minutes, seconds).',
-      'Put this block in the ‘on start’ block, upload the program **once**, then **remove the block** and upload again.',
+      'Put this block in the ‘on board start’ block, upload the program **once**, then **remove the block** and upload again.',
     ],
     savoir: [
       'The module\'s **battery** keeps the time, even with the board unplugged: if the block stays in the program, the clock is set back to the same time at each start.',
@@ -2616,7 +2616,7 @@ window.FICHES_EN = {
     titre: 'clock: time as text (hh:mm:ss)',
     sert: 'Returns the real-time clock\'s **time** as **text** ‘hh:mm:ss’, for example ‘08:05:30’.',
     util: [
-      'Show the text on the LED matrix (‘scroll’ block) or on a screen (LCD, OLED…).',
+      'Show the text on the LED matrix (‘matrix: scroll text’ block) or on a screen (LCD, OLED…).',
     ],
     savoir: [
       'Numbers smaller than 10 are written with a **0 in front**: 8:5 becomes ‘08:05’.',
@@ -2841,7 +2841,7 @@ window.FICHES_EN = {
     legende: 'Each press on button A flips a coin: happy face or sad face.',
   },
   math_map: {
-    titre: 'map … of … and … to … and …',
+    titre: 'map the value … of … to … towards … to …',
     sert: 'Changes a value from a starting **range** to another range: for example a measurement from 0 to 1023 into a value from 0 to 4.',
     util: [
       'Attach the value, then the two limits of the starting range, then the two limits of the target range.',
@@ -2900,7 +2900,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'Give your variables **clear names**: ‘score’, ‘speed’… rather than ‘a’ or ‘b’.',
-      'Put the starting value in the ‘on start’ block.',
+      'Put the starting value in the ‘on board start’ block.',
     ],
     legende: 'The counter starts at 0; each press on A adds 1 to it, and its value shows.',
   },
@@ -2924,7 +2924,7 @@ window.FICHES_EN = {
     ],
     savoir: [
       'With a **negative** number, the variable goes down: ‘change lives by -1’.',
-      'The variable must already contain a number: give it a starting value in the ‘on start’ block.',
+      'The variable must already contain a number: give it a starting value in the ‘on board start’ block.',
     ],
     legende: 'The counter starts at 0; each press on A adds 1 to it, and its value shows.',
   },
@@ -3000,7 +3000,7 @@ window.FICHES_EN = {
     titre: 'Maqueen Plus v3: at T-junctions, go …',
     sert: 'Chooses what the V3 robot does, during line following, when it reaches a **T-junction** (the line stops and goes left and right): turn **left**, turn **right** or **stop**.',
     util: [
-      'Put this block in the ‘on start’ block, before starting the line follower.',
+      'Put this block in the ‘on board start’ block, before starting the line follower.',
     ],
     savoir: [
       'This block needs a **Maqueen Plus V3** chassis: V1 and V2 chassis do not have this built-in line follower.',
@@ -3141,7 +3141,7 @@ window.FICHES_EN = {
     titre: 'name the axes: X … Y …',
     sert: 'Writes the **name of each axis** of the graph, with its unit: ‘Time (s)’ under the horizontal axis (X), ‘Temperature (°C)’ along the vertical axis (Y).',
     util: [
-      'Put this block **only once**, in ‘on start’. Click in the boxes to type your names.',
+      'Put this block **only once**, in ‘on board start’. Click in the boxes to type your names.',
       'A scientific graph always has named axes, with the unit in brackets.',
     ],
     savoir: [
@@ -3223,7 +3223,7 @@ window.FICHES_EN = {
     titre: 'MP3 player on … : set the volume to … (0 to 31)',
     sert: 'Sets the **volume** of the Grove MP3 player (v3.0), from **0** (silent) to **31** (loudest).',
     util: [
-      'Put it in ‘on start’, before playing a track, to start from a known volume.',
+      'Put it in ‘on board start’, before playing a track, to start from a known volume.',
       'Attach a number, or a value that changes: for example a potentiometer turned into a number from 0 to 31.',
     ],
     savoir: [
@@ -3235,7 +3235,7 @@ window.FICHES_EN = {
     titre: 'MP3 player on … : play mode …',
     sert: 'Chooses what the Grove MP3 player (v3.0) does **at the end of a track**: stop (**once**), **repeat the track**, **repeat all** (all the tracks in a loop) or play the tracks in random order (**shuffle**).',
     util: [
-      'Put it in ‘on start’, before playing a track.',
+      'Put it in ‘on board start’, before playing a track.',
     ],
     savoir: [
       '‘repeat all’ is handy for background music; ‘repeat the track’ for an alarm sound that loops.',
@@ -3247,7 +3247,7 @@ window.FICHES_EN = {
     titre: 'expansion board: Grove Shield V2.0',
     sert: 'Shows that the program uses the **Grove Shield V2.0** expansion board (Seeed), into which the micro:bit is pushed and where the Grove modules are plugged in: the **wiring view** then draws this board.',
     util: [
-      'Put this block in ‘on start’. Then plug the modules into the sockets of the board: P0/P14, P1/P15, P2/P16 and I2C.',
+      'Put this block in ‘on board start’. Then plug the modules into the sockets of the board: P0/P14, P1/P15, P2/P16 and I2C.',
     ],
     savoir: [
       'This block produces **no code** for the board: the Grove Shield only links the pins of the micro:bit to its sockets.',
@@ -3259,7 +3259,7 @@ window.FICHES_EN = {
     titre: 'expansion board: BitMaker V2',
     sert: 'Shows that the program uses the **BitMaker V2** expansion board (Seeed), with its six Grove sockets and its four RGB LEDs: the **wiring view** then draws this board.',
     util: [
-      'Put this block in ‘on start’. The blocks for the board LEDs also choose the BitMaker by themselves.',
+      'Put this block in ‘on board start’. The blocks for the board LEDs also choose the BitMaker by themselves.',
     ],
     savoir: [
       'This block produces **no code** for the board.',
@@ -3341,7 +3341,7 @@ window.FICHES_EN = {
     titre: 'STOP:bit: wire red on … amber on … green on …',
     sert: 'Tells which **pins** the three lights of the **STOP:bit** are connected to when it is plugged in **with wires** (crocodile clips or cables) instead of being screwed onto the board.',
     util: [
-      'Put it **only once**, in the ‘on start’ block, before the other STOP:bit blocks.',
+      'Put it **only once**, in the ‘on board start’ block, before the other STOP:bit blocks.',
       'Choose the pin of each light. The right-click ‘Wire automatically’ can also do it for you.',
     ],
     savoir: [
@@ -3392,7 +3392,7 @@ window.FICHES_EN = {
     titre: 'LAMP:bit: wire lamp on … light sensor on …',
     sert: 'Tells which **pins** the lamp and the light sensor of the **LAMP:bit** are connected to when it is plugged in **with wires**.',
     util: [
-      'Put it **only once**, in the ‘on start’ block, before the other LAMP:bit blocks.',
+      'Put it **only once**, in the ‘on board start’ block, before the other LAMP:bit blocks.',
       'Choose the pin of the lamp and the pin of the sensor.',
     ],
     savoir: [
@@ -3431,7 +3431,7 @@ window.FICHES_EN = {
     titre: 'ACCESS:bit: wire servo motor on … buzzer on …',
     sert: 'Tells which **pins** the barrier\'s servo motor and the buzzer of the **ACCESS:bit** are connected to when it is plugged in **with wires**.',
     util: [
-      'Put it **only once**, in the ‘on start’ block, before the other ACCESS:bit blocks.',
+      'Put it **only once**, in the ‘on board start’ block, before the other ACCESS:bit blocks.',
       'Choose the pin of the servo motor and the pin of the buzzer.',
     ],
     savoir: [
@@ -3465,6 +3465,19 @@ window.FICHES_EN = {
       'The **simulator** cannot always calculate it.',
     ],
     legende: 'The board keeps showing the value read on pin P0, written in MicroPython.',
+  },
+  controls_flow_statements: {
+    titre: 'break out of loop / continue with next iteration',
+    sert: 'Inside a loop, **leaves the loop** at once, or **goes on to the next turn** without finishing this one.',
+    util: [
+      'Put it in a loop (‘repeat’, ‘while’, ‘count from…’), most often in an ‘if’ block.',
+      'Choose in its list: **break out of loop** or **continue with next iteration**.',
+    ],
+    savoir: [
+      'Outside a loop, the block does nothing: Blockly shows a warning.',
+      'After ‘break out of loop’, the program goes on with the blocks placed **below** the loop.',
+    ],
+    legende: 'The heart blinks up to 10 times; pressing button A stops the loop earlier, then the matrix is cleared.',
   },
 };
 window.EXEMPLES_EN = {
