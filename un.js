@@ -167,7 +167,7 @@ try {
     // ---------- Affichage ----------
 
     Blockly.Blocks['afficher_valeur'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("matrice DEL : afficher");
+        this.appendValueInput("VALEUR").appendField("matrice LED : afficher");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -178,7 +178,7 @@ try {
     };
 
     Blockly.Blocks['faire_defiler'] = { init: function() {
-        this.appendValueInput("VALEUR").appendField("matrice DEL : faire défiler");
+        this.appendValueInput("VALEUR").appendField("matrice LED : faire défiler");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -189,7 +189,7 @@ try {
     };
 
     Blockly.Blocks['afficher_icone'] = { init: function() {
-        this.appendDummyInput().appendField("matrice DEL : afficher le motif")
+        this.appendDummyInput().appendField("matrice LED : afficher le motif")
             .appendField(new Blockly.FieldDropdown([
                 ["cœur", "HEART"], ["heureux", "HAPPY"], ["triste", "SAD"], ["fantôme", "GHOST"]
             ]), "ICONE");
@@ -203,7 +203,7 @@ try {
     };
 
     Blockly.Blocks['afficher_image_matrice'] = { init: function() {
-        this.appendDummyInput().appendField("matrice DEL : afficher l'image");
+        this.appendDummyInput().appendField("matrice LED : afficher l'image");
         for (let y = 0; y < 5; y++) {
             const ligne = this.appendDummyInput().setAlign(Blockly.inputs.Align.CENTRE);   // matrice centree sous le titre
             for (let x = 0; x < 5; x++) {
@@ -227,7 +227,7 @@ try {
     };
 
     Blockly.Blocks['effacer_ecran'] = { init: function() {
-        this.appendDummyInput().appendField("matrice DEL : effacer la matrice");
+        this.appendDummyInput().appendField("matrice LED : effacer la matrice");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(160);
@@ -7372,7 +7372,7 @@ try {
     // couvrent l'espace de travail, la boîte à outils et le tiroir (un par
     // combinaison clair/sombre × normal/élevé ; "clair normal" seul reste le
     // "Classic" fourni par Blockly, inchangé). Les couleurs "d'appareil"
-    // (sprites, carte micro:bit, DEL...) ne suivent ni l'un ni l'autre :
+    // (sprites, carte micro:bit, LED...) ne suivent ni l'un ni l'autre :
     // elles représentent quelque chose de réel, comme les couleurs des
     // boutons d'action — la carte ne devient pas "plus accessible" en
     // changeant de couleur, ce n'est pas du texte à lire.
@@ -8795,7 +8795,7 @@ try {
 
         // ---- Affichage ----
         afficher_valeur: "Affiche une valeur (texte ou nombre) sur la matrice de LED 5×5. Un texte de plusieurs " +
-            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice DEL : faire défiler ».",
+            "caractères est montré caractère par caractère ; pour le faire défiler, utiliser « matrice LED : faire défiler ».",
         ia_lorsque_reconnu: "Exécute les blocs quand l'IA (caméra ou micro, panneau IA) passe à la classe indiquée. " +
             "« vision » : objets, gestes, positions ; « son » : sons et mots. " +
             "Choisissez la classe dans la liste (classes du panneau IA : modèle chargé ou apprentissage immédiat), ou " +
@@ -9976,7 +9976,7 @@ try {
         } catch (erreur) { existe = false; }
         if (!existe || !voileFiche) { ouvrirAideBloc(bloc); return; }
         // Titre « Aide : » + nom complet du bloc pose, comme EasyBloc R4 WiFi (dec. 2026) ; coupe par « … » (CSS), nom entier
-        // dans l'infobulle. Un bloc a cases a cocher (« matrice DEL : afficher l'image false false… ») prend le titre de sa fiche.
+        // dans l'infobulle. Un bloc a cases a cocher (« matrice LED : afficher l'image false false… ») prend le titre de sa fiche.
         let nom = '';
         try { nom = bloc.toString(Infinity, '…'); } catch (erreur) { nom = bloc.type; }
         const prefixe = (window.tr ? window.tr('Aide') : 'Aide') + (window.LANGUE === 'en' ? ': ' : ' : ');
@@ -11852,7 +11852,7 @@ try {
         leds.push(led);
     }
 
-    // Police 5 x 5 des DEL (dec. 2026) : dessin original pour les caracteres ASCII imprimables. Chaque caractere
+    // Police 5 x 5 des LED (dec. 2026) : dessin original pour les caracteres ASCII imprimables. Chaque caractere
     // = 5 rangees, bit 4 = colonne de gauche. Les accents sont retires (« é » devient « e »), comme sur la vraie carte.
     const POLICE_DEL = {" ": [0,0,0,0,0], "!": [4,4,4,0,4], "\"": [10,10,0,0,0], "#": [10,31,10,31,10], "$": [15,20,14,5,30], "%": [25,26,4,11,19], "&": [12,18,12,18,13], "'": [4,4,0,0,0], "(": [2,4,4,4,2], ")": [8,4,4,4,8], "*": [0,10,4,10,0], "+": [0,4,14,4,0], ",": [0,0,0,4,8], "-": [0,0,14,0,0], ".": [0,0,0,0,4], "/": [1,2,4,8,16], "0": [12,18,18,18,12], "1": [4,12,4,4,14], "2": [28,2,12,16,30], "3": [30,2,4,18,12], "4": [6,10,18,31,2], "5": [31,16,30,1,30], "6": [2,4,14,17,14], "7": [31,2,4,8,16], "8": [14,17,14,17,14], "9": [14,17,14,4,8], ":": [0,8,0,8,0], ";": [0,4,0,4,8], "<": [2,4,8,4,2], "=": [0,14,0,14,0], ">": [8,4,2,4,8], "?": [14,1,6,0,4], "@": [14,17,21,22,12], "A": [12,18,30,18,18], "B": [28,18,28,18,28], "C": [14,16,16,16,14], "D": [28,18,18,18,28], "E": [30,16,28,16,30], "F": [30,16,28,16,16], "G": [14,16,19,17,14], "H": [18,18,30,18,18], "I": [14,4,4,4,14], "J": [7,2,2,18,12], "K": [18,20,24,20,18], "L": [16,16,16,16,30], "M": [17,27,21,17,17], "N": [17,25,21,19,17], "O": [12,18,18,18,12], "P": [28,18,28,16,16], "Q": [12,18,18,12,3], "R": [28,18,28,20,18], "S": [14,16,12,2,28], "T": [31,4,4,4,4], "U": [18,18,18,18,12], "V": [17,17,17,10,4], "W": [17,17,21,27,17], "X": [17,10,4,10,17], "Y": [17,10,4,4,4], "Z": [30,2,4,8,30], "[": [14,8,8,8,14], "\\": [16,8,4,2,1], "]": [14,2,2,2,14], "^": [4,10,0,0,0], "_": [0,0,0,0,31], "`": [8,4,0,0,0], "a": [0,14,18,18,15], "b": [16,16,28,18,28], "c": [0,14,16,16,14], "d": [2,2,14,18,14], "e": [12,18,28,16,14], "f": [6,8,28,8,8], "g": [14,18,14,2,12], "h": [16,16,28,18,18], "i": [4,0,4,4,4], "j": [2,0,2,18,12], "k": [16,20,24,20,18], "l": [8,8,8,8,6], "m": [0,10,21,21,21], "n": [0,28,18,18,18], "o": [0,12,18,18,12], "p": [0,28,18,28,16], "q": [0,14,18,14,2], "r": [0,14,16,16,16], "s": [0,6,8,4,24], "t": [8,30,8,8,6], "u": [0,18,18,18,14], "v": [0,17,17,10,4], "w": [0,17,21,21,10], "x": [0,18,12,12,18], "y": [0,18,14,2,12], "z": [0,30,4,8,30], "{": [6,8,24,8,6], "|": [4,4,4,4,4], "}": [24,4,6,4,24], "~": [0,8,21,2,0]};
     function glypheDel(c) {
@@ -13307,7 +13307,7 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'showText' || action.type === 'scrollText') {
-            // Texte dessine par les 25 DEL (police POLICE_DEL), comme sur la vraie carte (dec. 2026).
+            // Texte dessine par les 25 LED (police POLICE_DEL), comme sur la vraie carte (dec. 2026).
             if (textContainer) textContainer.style.display = 'none';
             const etapes = action.type === 'scrollText' ? etapesDefilement(action.value) : etapesAffichage(action.value);
             const jeton = jetonSimulation;
@@ -13729,7 +13729,7 @@ try {
             // La broche est un <rect> SVG transparent (voir .mb-edge) : ":active"
             // seul n'est pas assez fiable pour donner un retour visuel au clic,
             // d'ou une classe posee/retiree explicitement, comme le reste du
-            // retour visuel de la carte (boutons, DEL).
+            // retour visuel de la carte (boutons, LED).
             element.addEventListener('mousedown', () => {
                 window[nomVariableGlobale] = true;
                 element.classList.add('mb-edge-zone-active');

@@ -1208,8 +1208,10 @@ function dessinFil(f, fin, o) {
         depart = { x: px, y: py };
     });
     // Tangentes moderees : courbes douces, sans « marche » en S entre la prise et le module.
-    const long = Math.max(30, Math.hypot(e.x - depart.x, e.y - depart.y) * 0.33);
-    d += ` C${depart.x + dir[0] * long} ${depart.y + dir[1] * long} ${e.x - fin.d[0] * long} ${e.y - fin.d[1] * long} ${e.x} ${e.y}`;
+    // f.arrondi (fils souples vers une prise laterale) : tangente d'arrivee plus longue, le fil contourne le module.
+    const dist = Math.hypot(e.x - depart.x, e.y - depart.y), long = Math.max(30, dist * 0.33);
+    const longFin = f.arrondi ? Math.max(long, dist * f.arrondi) : long;
+    d += ` C${depart.x + dir[0] * long} ${depart.y + dir[1] * long} ${e.x - fin.d[0] * longFin} ${e.y - fin.d[1] * longFin} ${e.x} ${e.y}`;
     let s = `<path d="${d}" class="montage-fil-ombre" stroke-linejoin="round"/><path d="${d}" stroke="${f.c}" class="montage-fil" stroke-linejoin="round"/>`;
     if (f.pince) {
         // Pince crocodile serree sur la pastille, dans l'axe du fil.
@@ -1279,14 +1281,30 @@ function dessinerScene(etat) {
         const depuisHub = m.fils.length && m.fils[0].surHub;
         if (depuisHub) for (const f of m.fils) points += pointBroche(f, f.c);
         // Module dessine (modele R4) : chaque fil arrive sur son contact de la prise (SIG, NC, VCC, GND), d'apres la serigraphie.
-        if (contacts && contacts.length === n) {
+        // Moins de fils que de contacts (3 fils G/V/S de l'IoT:bit sur une prise Grove a 4 contacts) : chaque fil va sur
+        // le contact de sa couleur, la place NC reste vide (dec. 2026 ; avant, courbes libres jusqu'au module).
+        const cablage = choixCablage();
+        const filsGrove = contacts && n > 0 && n < contacts.length && m.fils.every(f => GROVE.includes(f.c));
+        if (contacts && (contacts.length === n || filsGrove)) {
             const conn = geo.def.connecteur, vertical = conn.sens === 'haut' || conn.sens === 'bas';
+            // Rang de chaque fil parmi ceux presents, dans l'ordre des contacts : sert a espacer les fils de la nappe.
+            const ordreContacts = m.fils.map((f, j) => { const c = GROVE.indexOf(f.c); return c >= 0 ? c : j; });
+            const rangPresent = ordreContacts.map(c => ordreContacts.filter(x => x < c).length);
             const bordsFiche = [];   // bord de la prise au droit de chaque contact, pour dessiner la fiche
             m.fils.forEach((f, iFil) => {
                 // Contact choisi par la couleur du fil (jaune SIG1, blanc SIG2, rouge VCC, noir GND) : l'ordre des fils
                 // depend de la carte (inverse sur la BitMaker, ou le noir arrivait sur SCL ; nov. 2026).
-                const iCouleur = GROVE.indexOf(f.c), i = iCouleur >= 0 ? iCouleur : iFil;
+                const iCouleur = GROVE.indexOf(f.c), i = iCouleur >= 0 ? iCouleur : iFil, iNappe = rangPresent[iFil];
                 const p = vertical ? geo.point(contacts[i], conn.y) : geo.point(conn.x, contacts[i]);
+                if (cablage === 'souple' && !m.fixe) {
+                    // Fils souples : courbe directe jusqu'au dos de la fiche Grove.
+                    bordsFiche[i] = p;
+                    const bout = { x: p.x - fin.d[0] * FICHE_DEPASSE, y: p.y - fin.d[1] * FICHE_DEPASSE, d: fin.d };
+                    // Prise ouverte sur le cote (ecrans LCD) : arrivee plus large, sans traverser l'ecran.
+                    const fil = dessinFil(fin.d[0] !== 0 ? Object.assign({}, f, { arrondi: 0.9 }) : f, bout, 0);
+                    if (geo.def.filsDessus || depuisHub) filsDessus += fil; else bas += fil;
+                    return;
+                }
                 // Prise en bas a gauche du circuit, ouverte vers la gauche (ecrans LCD) : le cable contourne le module
                 // par le cote le plus court (demande de l'utilisateur, nov. 2026 ; avant, toujours par le haut, meme
                 // quand le cable arrivait a hauteur du module) : par le haut, ou sous le module puis par son coin bas
@@ -1325,7 +1343,7 @@ function dessinerScene(etat) {
                 // Fils ranges pour ne pas se croiser : kd a l'arrivee (ordre des contacts de l'ecran), ks a la sortie
                 // (ordre dans la prise de la carte). Les deux ordres different souvent : l'echange se fait une seule
                 // fois, en biais, au milieu du trajet horizontal, comme un cable legerement vrille (nov. 2026).
-                const kd = parBas ? i : n - 1 - i, v = parBas ? 1 : -1;
+                const kd = parBas ? iNappe : n - 1 - iNappe, v = parBas ? 1 : -1;
                 const rang = cle => { const tri = m.fils.map((g, j) => j).sort((a, b) => cle(m.fils[b]) - cle(m.fils[a])); return tri.indexOf(iFil); };
                 const xc = xGauche - kd * 7, yArrivee = rangee + v * kd * 6;
                 const passage = [];
@@ -1492,6 +1510,12 @@ function choixCarte() {
 const CLE_VISSEE = 'montageKitronikVissee';
 function choixVissee() {
     try { return localStorage.getItem(CLE_VISSEE) === 'mention' ? 'mention' : 'pinces'; } catch (erreur) { return 'pinces'; }
+}
+// Trace des cables des modules (dec. 2026, demande de l'utilisateur) : « nappe » (par defaut : fils paralleles, virages
+// arrondis, contournement du module, comme les ecrans) ou « souple » (courbe directe de la broche a la prise).
+const CLE_CABLAGE = 'montageCablage';
+function choixCablage() {
+    try { return localStorage.getItem(CLE_CABLAGE) === 'souple' ? 'souple' : 'nappe'; } catch (erreur) { return 'nappe'; }
 }
 
 // ---------- Vue de la simulation : un espace de travail, comme la zone des blocs ----------
@@ -1937,6 +1961,8 @@ function finirRedessin(etat) {
             const actuel = choixVissee();
             rubrique.querySelectorAll('[data-vissee]').forEach(b => b.classList.toggle('choisi', b.dataset.vissee === actuel));
         }
+        const cablage = choixCablage();
+        choix.querySelectorAll('[data-cablage]').forEach(b => b.classList.toggle('choisi', b.dataset.cablage === cablage));
     }
     if (choixAuto) {
         choixAuto.hidden = !etat.imposee;
@@ -2792,6 +2818,10 @@ function installer() {
         }));
         choix.querySelectorAll('[data-vissee]').forEach(b => b.addEventListener('click', () => {
             try { localStorage.setItem(CLE_VISSEE, b.dataset.vissee); } catch (erreur) { /* choix oublie au rechargement */ }
+            redessiner();
+        }));
+        choix.querySelectorAll('[data-cablage]').forEach(b => b.addEventListener('click', () => {
+            try { localStorage.setItem(CLE_CABLAGE, b.dataset.cablage); } catch (erreur) { /* choix oublie au rechargement */ }
             redessiner();
         }));
     }

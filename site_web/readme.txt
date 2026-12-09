@@ -84,7 +84,7 @@ navigateur, c'est que le serveur a ete lance depuis un autre dossier.
   Bouton lune/soleil (a cote de "Simulateur") : bascule entre theme sombre
   (par defaut) et theme clair - barre d'outils, panneaux lateraux, panneau de
   code et panneau administrateur. Choix mémorisé d'une session a l'autre. Les
-  couleurs "d'appareil" (carte micro:bit, DEL) ne changent
+  couleurs "d'appareil" (carte micro:bit, LED) ne changent
   pas avec le theme : elles representent quelque chose de reel, comme les
   couleurs des boutons d'action.
 
@@ -1065,7 +1065,7 @@ site #ff5501 ; le logo va du rouge #e02010 a l'orange #e87000), ANTHRACITE / NOI
 - Titres de panneaux : orange clair #ff7a33 (lisible sur fond sombre).
 - Conserves : couleurs des categories de blocs (§21, hors charte, pour leur lisibilite),
   vert des etats "ok" (carte connectee, classe reconnue), rouge des erreurs, couleurs
-  "d'appareil" (carte micro:bit, DEL).
+  "d'appareil" (carte micro:bit, LED).
 - Le logo logo.png (barre d'outils) n'a PAS ete change.
 Pour modifier la charte : remplacer ces codes hexadecimaux dans le bloc <style> de
 index.html et dans les themes Blockly de un.js (THEME_SOMBRE_*).

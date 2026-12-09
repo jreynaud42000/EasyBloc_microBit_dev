@@ -72,7 +72,7 @@
     /* Theme clair/sombre : variables pour les grandes surfaces (barre d'outils,
        panneaux lateraux, panneau de code, champs de saisie sur fond sombre) —
        pas pour les couleurs "d'appareil" (carte micro:bit,
-       DEL, bezel du joystick...), qui representent quelque chose de reel et
+       LED, bezel du joystick...), qui representent quelque chose de reel et
        restent donc fixes quel que soit le theme, comme les couleurs des
        boutons d'action. Sombre par defaut (etat actuel du projet) ; le clair
        est le nouveau venu, applique via [data-theme="light"] sur <html>.
@@ -2555,6 +2555,12 @@
               <div class="menu-titre">Carte Kitronik vissée</div>
               <button type="button" data-vissee="pinces">Reliée par pinces crocodile</button>
               <button type="button" data-vissee="mention">Simple mention</button>
+            </div>
+            <!-- Trace des cables des modules (montage.js, choixCablage, dec. 2026) : nappe ou fils souples -->
+            <div id="sim-cablage">
+              <div class="menu-titre">Câblage des modules</div>
+              <button type="button" data-cablage="nappe">En nappe (comme les écrans)</button>
+              <button type="button" data-cablage="souple">Fils souples</button>
             </div>
           </div>
         </div>

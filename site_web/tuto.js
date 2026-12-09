@@ -106,7 +106,7 @@ const ETAPES_GENERAL = [
         titre: 'Votre premier programme',
         texte: 'Un programme commence par le bloc « au démarrage » (exécuté une fois) et le bloc « répéter ' +
             'indéfiniment » (catégorie Boucles), accroché en dessous. Les autres blocs s\'emboîtent dedans, comme des pièces ' +
-            'de puzzle : par exemple « matrice DEL : afficher le motif » (catégorie Matrice LED). Un bloc posé seul, hors de ' +
+            'de puzzle : par exemple « matrice LED : afficher le motif » (catégorie Matrice LED). Un bloc posé seul, hors de ' +
             'ces blocs, est grisé et n\'est pas exécuté.',
         cible: '#blocklyDiv',
     },
@@ -404,7 +404,7 @@ const ETAPES_IA = [
         titre: 'Réagir à une classe',
         texte: 'Le bloc « lorsque l\'IA vision reconnaît … » se pose dans la zone de blocs ; on choisit la classe dans sa liste ' +
             '(ou « ✎ autre nom… » ; majuscules et accents sont sans importance). À l\'intérieur, ce que doit faire la carte ' +
-            ': par exemple « matrice DEL : afficher le motif » (cœur). Un second bloc pour l\'autre classe, et le programme ' +
+            ': par exemple « matrice LED : afficher le motif » (cœur). Un second bloc pour l\'autre classe, et le programme ' +
             'obéit à la caméra.',
         cible: '#blocklyDiv',
     },

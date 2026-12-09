@@ -42,15 +42,15 @@ function OBTENIR(liste, ou, n) { var b = B('lists_getIndex', { MODE: 'GET', WHER
 window.FICHES = [
   {
     t: 'afficher_icone',
-    titre: 'matrice DEL : afficher le motif …',
+    titre: 'matrice LED : afficher le motif …',
     sert: 'Allume sur la **matrice de LED** de la carte une petite image toute prête : un cœur, un visage heureux, un visage triste ou un fantôme.',
     util: [
       'Choisissez l\'icône dans la liste du bloc.',
       'Placez le bloc dans le bloc « au démarrage » pour l\'afficher une fois, ou dans le bloc « répéter indéfiniment » avec le bloc « attendre » pour faire une animation.',
     ],
     savoir: [
-      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
-      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « matrice DEL : afficher l\'image ».',
+      'L\'icône **reste affichée** jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
+      'Pour dessiner votre propre image, LED par LED, utilisez le bloc « matrice LED : afficher l\'image ».',
     ],
     legende: 'Le cœur s\'affiche une seconde, puis s\'efface une seconde, sans fin.',
   },
@@ -275,21 +275,21 @@ window.FICHES = [
   // ═══════════════ Matrice LED ═══════════════
   {
     t: 'afficher_valeur',
-    titre: 'matrice DEL : afficher …',
+    titre: 'matrice LED : afficher …',
     sert: 'Montre un **nombre** ou un **texte** sur la **matrice de LED** de la carte.',
     util: [
       'Accrochez dans la case un nombre, un texte, ou un bloc qui renvoie une valeur (une mesure, une variable…).',
     ],
     savoir: [
       'Un texte de plusieurs caractères s\'affiche **un caractère après l\'autre**, sans défiler ; le dernier reste allumé.',
-      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice DEL : faire défiler ».',
-      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
+      'Pour faire glisser un texte de droite à gauche, utilisez le bloc « matrice LED : faire défiler ».',
+      'La valeur reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
     ],
     legende: 'Un nombre au hasard entre 1 et 6 s\'affiche, puis un autre 2 secondes plus tard, sans fin.',
   },
   {
     t: 'faire_defiler',
-    titre: 'matrice DEL : faire défiler …',
+    titre: 'matrice LED : faire défiler …',
     sert: 'Fait **glisser** un texte ou un nombre de droite à gauche sur la **matrice de LED**.',
     util: [
       'Accrochez dans la case un texte, un nombre, ou un bloc qui renvoie une valeur.',
@@ -302,7 +302,7 @@ window.FICHES = [
   },
   {
     t: 'afficher_image_matrice',
-    titre: 'matrice DEL : afficher l\'image …',
+    titre: 'matrice LED : afficher l\'image …',
     sert: 'Allume sur la **matrice de LED** une image que vous dessinez vous-même, LED par LED.',
     util: [
       'Chaque case du bloc correspond à une LED de la matrice : cochez les cases des LED à allumer.',
@@ -310,13 +310,13 @@ window.FICHES = [
     savoir: [
       'La grille du bloc a la même disposition que la matrice : **5 lignes de 5 LED**.',
       'Les LED cochées s\'allument à **pleine luminosité**.',
-      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice DEL : effacer la matrice ».',
+      'L\'image reste affichée jusqu\'au prochain affichage, ou jusqu\'au bloc « matrice LED : effacer la matrice ».',
     ],
     legende: 'Un sourire dessiné case par case s\'affiche au démarrage.',
   },
   {
     t: 'effacer_ecran',
-    titre: 'matrice DEL : effacer la matrice',
+    titre: 'matrice LED : effacer la matrice',
     sert: '**Éteint toutes les LED** de la matrice de la carte.',
     util: [
       'Placez-le après un affichage pour le faire disparaître, par exemple avec le bloc « attendre » pour faire clignoter une image.',
@@ -1006,16 +1006,16 @@ window.FICHES = [
   },
   {
     t: 'maqueenlite_del',
-    titre: 'Maqueen Lite : DEL … …',
-    sert: '**Allume** ou **éteint** la DEL gauche, la DEL droite ou les deux DEL à l\'avant du robot **Maqueen Lite**.',
+    titre: 'Maqueen Lite : LED … …',
+    sert: '**Allume** ou **éteint** la LED gauche, la LED droite ou les deux LED à l\'avant du robot **Maqueen Lite**.',
     util: [
-      'Choisissez la DEL (gauche, droite ou les deux), puis **allumée** ou **éteinte**.',
+      'Choisissez la LED (gauche, droite ou les deux), puis **allumée** ou **éteinte**.',
     ],
     savoir: [
-      'La DEL gauche est commandée par la broche **P8**, la droite par la broche **P12**.',
-      'La DEL reste dans son état jusqu\'au prochain bloc qui la commande.',
+      'La LED gauche est commandée par la broche **P8**, la droite par la broche **P12**.',
+      'La LED reste dans son état jusqu\'au prochain bloc qui la commande.',
     ],
-    legende: 'Les deux DEL s\'allument une seconde, puis s\'éteignent une seconde, sans fin.',
+    legende: 'Les deux LED s\'allument une seconde, puis s\'éteignent une seconde, sans fin.',
   },
   {
     t: 'maqueenlite_servo',
@@ -1520,29 +1520,29 @@ window.FICHES = [
   },
   {
     t: 'maqueen_rgb_couleur',
-    titre: 'DEL RGB … en …',
-    sert: 'Allume une des **quatre DEL RGB** du dessous du robot, ou toutes, dans la **couleur** choisie.',
+    titre: 'LED RGB … en …',
+    sert: 'Allume une des **quatre LED RGB** du dessous du robot, ou toutes, dans la **couleur** choisie.',
     util: [
-      'Choisissez la DEL : **L1**, **L2**, **R1**, **R2**, ou **toutes**.',
+      'Choisissez la LED : **L1**, **L2**, **R1**, **R2**, ou **toutes**.',
       'Choisissez la couleur dans la liste du bloc.',
     ],
     savoir: [
-      'Les DEL RGB sont commandées par la broche **P15** : elle ne peut pas servir à autre chose.',
-      'La DEL garde sa couleur jusqu\'au prochain bloc qui la change, ou jusqu\'au bloc « éteindre les DEL RGB ».',
+      'Les LED RGB sont commandées par la broche **P15** : elle ne peut pas servir à autre chose.',
+      'La LED garde sa couleur jusqu\'au prochain bloc qui la change, ou jusqu\'au bloc « éteindre les LED RGB ».',
     ],
-    legende: 'Toutes les DEL RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
+    legende: 'Toutes les LED RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
   },
   {
     t: 'maqueen_rgb_eteindre',
-    titre: 'éteindre les DEL RGB',
-    sert: '**Éteint les quatre DEL RGB** du dessous du robot **Maqueen Plus**.',
+    titre: 'éteindre les LED RGB',
+    sert: '**Éteint les quatre LED RGB** du dessous du robot **Maqueen Plus**.',
     util: [
-      'Placez-le où les DEL doivent s\'éteindre.',
+      'Placez-le où les LED doivent s\'éteindre.',
     ],
     savoir: [
       'Il n\'éteint pas les phares : utilisez pour eux le bloc « phare … éteint ».',
     ],
-    legende: 'Toutes les DEL RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
+    legende: 'Toutes les LED RGB s\'allument en rouge deux secondes, puis s\'éteignent.',
   },
   {
     t: 'maqueen_distance',
@@ -1721,16 +1721,16 @@ window.FICHES = [
   },
   {
     t: 'maqueen_v3_del_carrosserie',
-    titre: 'Maqueen Plus v3 : DEL de carrosserie … en …',
-    sert: 'Allume la DEL **gauche**, la DEL **droite** ou les deux DEL de la **coque** du robot V3 dans la couleur choisie.',
+    titre: 'Maqueen Plus v3 : LED de carrosserie … en …',
+    sert: 'Allume la LED **gauche**, la LED **droite** ou les deux LED de la **coque** du robot V3 dans la couleur choisie.',
     util: [
-      'Choisissez la DEL, puis la couleur : rouge, vert, jaune, bleu, violet, cyan, blanc, ou **éteint**.',
+      'Choisissez la LED, puis la couleur : rouge, vert, jaune, bleu, violet, cyan, blanc, ou **éteint**.',
     ],
     savoir: [
       'Ce bloc demande un châssis **Maqueen Plus V3**.',
-      'Ces DEL sont différentes des quatre DEL RGB du dessous (bloc « DEL RGB … en … »).',
+      'Ces LED sont différentes des quatre LED RGB du dessous (bloc « LED RGB … en … »).',
     ],
-    legende: 'Les deux DEL de la coque s\'allument en rouge.',
+    legende: 'Les deux LED de la coque s\'allument en rouge.',
   },
   {
     t: 'maqueen_ir_init',
@@ -3020,7 +3020,7 @@ window.FICHES = [
     sert: 'Renvoie l\'**heure** de l\'horloge temps réel sous forme de **texte** « hh:mm:ss », par exemple « 08:05:30 ».',
     valeur: 'texte',
     util: [
-      'Affichez le texte sur la matrice de LED (bloc « matrice DEL : faire défiler ») ou sur un écran (LCD, OLED…).',
+      'Affichez le texte sur la matrice de LED (bloc « matrice LED : faire défiler ») ou sur un écran (LCD, OLED…).',
     ],
     savoir: [
       'Les nombres plus petits que 10 sont écrits avec un **0 devant** : 8 h 5 devient « 08:05 ».',
@@ -4027,7 +4027,7 @@ window.FICHES = [
     sert: 'Mesure la **lumière** reçue par le capteur du **LAMP:bit**.',
     valeur: 'nombre',
     util: [
-      'Branchez-le là où on attend un nombre : dans le bloc « matrice DEL : afficher », ou dans une comparaison avec le bloc « si ».',
+      'Branchez-le là où on attend un nombre : dans le bloc « matrice LED : afficher », ou dans une comparaison avec le bloc « si ».',
     ],
     savoir: [
       'La valeur va de **0** (noir) à **1023** (très éclairé). Le capteur est sur la broche **P1**.',
