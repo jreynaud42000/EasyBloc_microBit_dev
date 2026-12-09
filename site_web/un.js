@@ -5346,10 +5346,8 @@ try {
         "contents": [
             { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 3 } },
             { "kind": "block", "type": "lists_create_with", "extraState": { "itemCount": 0 } },
-            { "kind": "block", "type": "lists_repeat", "inputs": { "NUM": { "shadow": { "type": "math_number", "fields": { "NUM": "5" } } } } },
             { "kind": "block", "type": "lists_length" },
             { "kind": "block", "type": "lists_isEmpty" },
-            { "kind": "block", "type": "lists_indexOf" },
             { "kind": "block", "type": "lists_getIndex" },
             { "kind": "block", "type": "lists_setIndex" },
             { "kind": "block", "type": "lists_getSublist" },
