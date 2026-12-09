@@ -258,7 +258,7 @@ try {
             .appendField("Y").appendField(new Blockly.FieldTextInput("Température (°C)"), "NOM_Y");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
-        this.setTooltip("Écrit le nom (et l'unité) de chaque axe du graphique. À placer une fois, dans « au démarrage de la carte ».");
+        this.setTooltip("Écrit le nom (et l'unité) de chaque axe du graphique. À placer une fois, dans « au démarrage ».");
     }};
     P.forBlock['graph_axes'] = function(block) {
         return 'print(' + P.quote_('#G|A|' + nomGraphique(block, 'NOM_X', 'X') + '|' + nomGraphique(block, 'NOM_Y', 'Y')) + ')\n';
@@ -980,7 +980,7 @@ try {
     // Bloc de demarrage : son contenu s'execute une fois, avant tout le reste.
     // Ni encoche du dessus ni du dessous — il vit seul, comme dans MakeCode.
     Blockly.Blocks['au_demarrage'] = { init: function() {
-        this.appendDummyInput().appendField("au démarrage de la carte");
+        this.appendDummyInput().appendField("au démarrage");
         this.appendStatementInput("DO").setCheck(null);
         // Encoche du bas seulement (pas du haut) : "Au démarrage" reste
         // toujours le bloc le plus haut — rien ne s'accroche AU-DESSUS —
@@ -2753,7 +2753,7 @@ try {
             return 'pass  # ' + titre.replace(/ :.*$/, '') + ' : ' + texte + '\n';
         };
     }
-    const AIDE_CABLAGE = " À poser dans « au démarrage de la carte », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
+    const AIDE_CABLAGE = " À poser dans « au démarrage », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
         "Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) éteint la matrice. Avec la Motor:bit, éviter P0 (son buzzer), " +
         "P1, P8 (moteur M1), P2 et P12 (moteur M2).";
     // Clic droit « Cabler automatiquement (tout le programme) » : montage.js (cablerTout), pour tous les modules.
@@ -3259,7 +3259,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PERGOLA);
-        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, servomoteur P2, LED P1 et capteur de pluie P0. " +
             "Le capteur a besoin d'une entrée analogique (P0, P1, P2, P3, P4 ou P10).");
     }};
     P.forBlock['pergola_cablage'] = function(block) {
@@ -3355,7 +3355,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PORTAIL);
-        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
     }};
     P.forBlock['portail_cablage'] = function(block) {
         return 'pass  # Portail : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
@@ -3428,7 +3428,7 @@ try {
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_PORTE);
-        this.setTooltip("Facultatif, dans « au démarrage de la carte » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
+        this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
     }};
     P.forBlock['porte_cablage'] = function(block) {
         return 'pass  # Porte : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
@@ -8583,7 +8583,7 @@ try {
             "remplace le précédent.",
         valeur_chrono: "Temps écoulé depuis le dernier « remettre le chronomètre à zéro », en secondes ou en " +
             "millisecondes. Si ce bloc n'a jamais été posé, le temps est compté depuis le démarrage de la carte.",
-        attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage de la carte », le " +
+        attendre_jusqua: "Bloque le programme tant que la condition n'est pas vraie. Dans « au démarrage », le " +
             "programme attend vraiment, simulateur compris. Dans « répéter indéfiniment », le simulateur laisse " +
             "passer le tour tant que la condition est fausse et réessaie au tour suivant.",
         nombre_clics_bouton: "Nombre total de clics sur le bouton depuis le démarrage. Le compteur est cumulatif : " +
@@ -9099,7 +9099,7 @@ try {
     // ---- Complements : blocs deja decrits par une infobulle (servos, radio avancee,
     // modules Grove secondaires) ----
     exemple(['au_demarrage'], 'Une fois au démarrage, puis en boucle',
-        "« au démarrage de la carte » s'exécute une seule fois ; ensuite la boucle tourne sans fin.",
+        "« au démarrage » s'exécute une seule fois ; ensuite la boucle tourne sans fin.",
         [exStart(exB('faire_defiler', null, { VALEUR: exT('Prêt') })), exLoop(exIcone('HAPPY'))]);
 
     exemple(['radio_groupe'], 'Choisir un groupe radio',
@@ -9451,10 +9451,10 @@ try {
         }
     }
 
-    // « au démarrage de la carte » (unique : maxInstances) et « répéter indéfiniment » : si l'espace de travail en a déjà un, le
+    // « au démarrage » (unique : maxInstances) et « répéter indéfiniment » : si l'espace de travail en a déjà un, le
     // contenu de celui de l'exemple s'ajoute à la fin du sien au lieu de créer un doublon.
     const BLOCS_A_FUSIONNER = ['au_demarrage', 'boucle_infinie'];
-    /** Bloc de ce type déjà présent : celui de la pile « au démarrage de la carte » d'abord, sinon le premier posé seul en haut. */
+    /** Bloc de ce type déjà présent : celui de la pile « au démarrage » d'abord, sinon le premier posé seul en haut. */
     function blocAFusionner(espace, type) {
         const candidats = espace.getBlocksByType(type, true).filter(b => !b.isInsertionMarker() && !b.isShadow());
         if (type !== 'boucle_infinie') return candidats[0] || null;
@@ -9492,7 +9492,7 @@ try {
                 const def = aPoser.shift();
                 const cible = BLOCS_A_FUSIONNER.includes(def.type) ? blocAFusionner(espace, def.type) : null;
                 if (cible) {
-                    // Ce qui suivait le bloc dans l'exemple (une boucle accrochée sous « au démarrage de la carte ») est traité ensuite.
+                    // Ce qui suivait le bloc dans l'exemple (une boucle accrochée sous « au démarrage ») est traité ensuite.
                     if (def.next && def.next.block) aPoser.unshift(def.next.block);
                     const contenu = def.inputs && def.inputs.DO && def.inputs.DO.block;
                     if (contenu) {
@@ -10437,7 +10437,7 @@ try {
     // NOUVEAU PROJET — menu "Fichier"
     // ------------------------------------------
     // Demande de l'utilisateur. Efface les blocs actuels et recharge l'espace
-    // de depart (« au démarrage de la carte » + « répéter indéfiniment »), comme au tout
+    // de depart (« au démarrage » + « répéter indéfiniment »), comme au tout
     // premier chargement de la page — confirmation prealable car rien n'est
     // jamais sauvegarde automatiquement (voir aussi la confirmation de
     // fermeture juste apres, meme raison).
@@ -13504,7 +13504,7 @@ try {
                 // Un passage (5 tours, voir simu_lancerTours) est déjà en
                 // cours : le drapeau qu'on vient de poser sera vu par ses
                 // prochains tours tout seul. Relancer ici redémarrerait tout
-                // le programme depuis « au démarrage de la carte » —
+                // le programme depuis « au démarrage » —
                 // musique de lancement, etc. — pour un simple appui de
                 // bouton pendant que ça tourne déjà.
                 const codeUtiliseCeCapteur = motifIdentifiant.test(window.currentPythonCode || '');

@@ -104,7 +104,7 @@ const ETAPES_GENERAL = [
     },
     {
         titre: 'Votre premier programme',
-        texte: 'Un programme commence par le bloc « au démarrage de la carte » (exécuté une fois) et le bloc « répéter ' +
+        texte: 'Un programme commence par le bloc « au démarrage » (exécuté une fois) et le bloc « répéter ' +
             'indéfiniment » (catégorie Boucles), accroché en dessous. Les autres blocs s\'emboîtent dedans, comme des pièces ' +
             'de puzzle : par exemple « matrice : afficher le motif » (catégorie Matrice LED). Un bloc posé seul, hors de ' +
             'ces blocs, est grisé et n\'est pas exécuté.',
@@ -467,7 +467,7 @@ const ETAPES_CONSOLE = [
     },
     {
         titre: 'Poser le bloc',
-        texte: 'Le bloc « afficher … dans la console » se glisse dans « répéter indéfiniment » (ou « au démarrage de la carte ' +
+        texte: 'Le bloc « afficher … dans la console » se glisse dans « répéter indéfiniment » (ou « au démarrage ' +
             '»), avec un bloc de texte (catégorie Texte) ou un capteur, par exemple « température » (catégorie Capteurs). ' +
             'Un bloc « attendre » d\'une seconde en dessous est indispensable : sans pause, le programme écrirait des ' +
             'centaines de lignes à la seconde.',
@@ -620,7 +620,7 @@ const echapper = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&l
 const texteOption = t => (typeof t === 'string' ? t : (t && t.textContent) || '');
 function retirerDecor() { document.querySelectorAll('.tuto-faux').forEach(el => el.remove()); }
 
-/** Le bloc montre par le menu simule : le premier qui n'est ni « au démarrage de la carte » ni « répéter indéfiniment », sinon le premier. */
+/** Le bloc montre par le menu simule : le premier qui n'est ni « au démarrage » ni « répéter indéfiniment », sinon le premier. */
 function blocExemple() {
     const w = window.workspace;
     if (!w) return null;

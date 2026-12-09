@@ -13,8 +13,8 @@
           "consigne": "Fais apparaître un cœur sur la matrice de LED dès que le programme démarre.",
           "indices": [
             "Les blocs d'affichage sont rangés dans la catégorie « Matrice LED ».",
-            "Il faut le bloc « matrice : afficher le motif », à glisser à l'intérieur du bloc « au démarrage de la carte ».",
-            "Dans « au démarrage de la carte », pose « matrice : afficher le motif » et choisis « Cœur » dans la liste. Lance ensuite la simulation."
+            "Il faut le bloc « matrice : afficher le motif », à glisser à l'intérieur du bloc « au démarrage ».",
+            "Dans « au démarrage », pose « matrice : afficher le motif » et choisis « Cœur » dans la liste. Lance ensuite la simulation."
           ],
           "regle": { "bloc": "afficher_icone", "champ": { "ICONE": "HEART" }, "dans": ["au_demarrage"] },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "afficher_icone", "fields": { "ICONE": "HEART" } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -26,7 +26,7 @@
           "indices": [
             "Pour écrire du texte, regarde encore dans la catégorie « Matrice LED ».",
             "Le bloc « matrice : faire défiler le texte » contient un texte : clique dessus pour le modifier.",
-            "Pose « matrice : faire défiler le texte » dans « au démarrage de la carte », puis remplace « Bonjour ! » par ton prénom."
+            "Pose « matrice : faire défiler le texte » dans « au démarrage », puis remplace « Bonjour ! » par ton prénom."
           ],
           "regle": { "bloc": "faire_defiler", "dans": ["au_demarrage"], "texte_sauf": "Bonjour !" },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "faire_defiler", "inputs": { "VALEUR": { "block": { "type": "text", "fields": { "TEXT": "Léa" } } } } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -38,7 +38,7 @@
           "indices": [
             "Cherche encore dans « Matrice LED », mais pas l'icône cette fois.",
             "Le bloc « afficher l'image » a une grille de 25 cases à cocher.",
-            "Pose « afficher l'image » dans « au démarrage de la carte » et coche les cases des LED que tu veux allumer (au moins trois)."
+            "Pose « afficher l'image » dans « au démarrage » et coche les cases des LED que tu veux allumer (au moins trois)."
           ],
           "regle": { "bloc": "afficher_image_matrice", "dans": ["au_demarrage"], "leds_min": 3 },
           "solution": { "blocks": [ { "type": "au_demarrage", "x": 40, "y": 40, "inputs": { "DO": { "block": { "type": "afficher_image_matrice", "fields": { "LED_2_0": "TRUE", "LED_2_1": "TRUE", "LED_2_2": "TRUE", "LED_2_3": "TRUE", "LED_2_4": "TRUE" } } } }, "next": { "block": { "type": "boucle_infinie" } } } ] }
@@ -50,7 +50,7 @@
           "indices": [
             "Les deux blocs sont dans la catégorie « Matrice LED ». L'ordre des blocs compte : le premier s'exécute d'abord.",
             "Il faut « matrice : faire défiler le texte » puis « matrice : afficher le motif », l'un sous l'autre.",
-            "Dans « au démarrage de la carte » : « matrice : faire défiler le texte » avec le texte « Bonjour », puis en dessous « matrice : afficher le motif » Heureux."
+            "Dans « au démarrage » : « matrice : faire défiler le texte » avec le texte « Bonjour », puis en dessous « matrice : afficher le motif » Heureux."
           ],
           "regle": {"tous": [{"bloc": "faire_defiler", "dans": ["au_demarrage"]}, {"bloc": "afficher_icone", "champ": {"ICONE": "HAPPY"}, "dans": ["au_demarrage"]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "text", "fields": {"TEXT": "Bonjour"}}}}, "next": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -62,7 +62,7 @@
           "indices": [
             "Pour montrer un nombre, il existe un autre bloc que « matrice : faire défiler le texte » dans « Matrice LED ».",
             "Le bloc « afficher » montre un nombre ; le nombre se trouve dans la catégorie « Maths » (bloc « 0 »).",
-            "Dans « au démarrage de la carte » : « afficher » avec le nombre 25 (ou le calcul 5 × 5 de la catégorie « Maths »)."
+            "Dans « au démarrage » : « afficher » avec le nombre 25 (ou le calcul 5 × 5 de la catégorie « Maths »)."
           ],
           "regle": {"bloc": "afficher_valeur", "dans": ["au_demarrage"], "contient": {"bloc": ["math_number", "math_arithmetic"]}},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -124,7 +124,7 @@
           "indices": [
             "Quand on connaît le nombre de répétitions, on utilise « répéter … fois » de la catégorie « Boucles ».",
             "Dans « répéter 3 fois » : afficher le cœur, attendre, effacer l'écran, attendre.",
-            "Dans « au démarrage de la carte » : « répéter 3 fois » qui contient « matrice : afficher le motif » Cœur, « attendre 0,5 s », « effacer la matrice », « attendre 0,5 s »."
+            "Dans « au démarrage » : « répéter 3 fois » qui contient « matrice : afficher le motif » Cœur, « attendre 0,5 s », « effacer la matrice », « attendre 0,5 s »."
           ],
           "regle": {"bloc": "controls_repeat_ext", "entrees": {"TIMES": 3}, "contient": ["afficher_icone", "effacer_ecran", "attendre_temps"]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 3}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
@@ -136,7 +136,7 @@
           "indices": [
             "Les blocs du chronomètre sont dans la catégorie « Temps ».",
             "« remettre le chronomètre à zéro » se place une seule fois au début ; « chronomètre » se place dans « afficher ».",
-            "« au démarrage de la carte » : « remettre le chronomètre à zéro ». « répéter indéfiniment » : « afficher » (chronomètre en s), puis « attendre 1 seconde »."
+            "« au démarrage » : « remettre le chronomètre à zéro ». « répéter indéfiniment » : « afficher » (chronomètre en s), puis « attendre 1 seconde »."
           ],
           "regle": {"tous": [{"bloc": "reset_chrono"}, {"bloc": "afficher_valeur", "ancetre": "boucle_infinie", "contient": "valeur_chrono"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "reset_chrono"}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "valeur_chrono", "fields": {"UNITE": "s"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -358,7 +358,7 @@
           "indices": [
             "Les blocs de communication sont dans la catégorie « Radio ». Il faut d'abord allumer la radio.",
             "Il te faut : « allumer la radio », un bloc d'envoi, un bloc « quand la radio reçoit » et un bloc de son (« Actionneurs (Audio) »).",
-            "« au démarrage de la carte » : « allumer la radio ». « lorsque le bouton A » : « envoyer msg radio ». « quand la radio reçoit » : « jouer la musique »."
+            "« au démarrage » : « allumer la radio ». « lorsque le bouton A » : « envoyer msg radio ». « quand la radio reçoit » : « jouer la musique »."
           ],
           "regle": { "tous": [
             { "bloc": "radio_activer" },
@@ -407,7 +407,7 @@
           "indices": [
             "Les blocs de tracé sont dans la catégorie « Graphique ».",
             "Le bloc « tracer … dans la courbe » reçoit la mesure ; il doit se répéter, avec une attente.",
-            "« au démarrage de la carte » : « nommer les axes ». « répéter indéfiniment » : « tracer » (température) « dans la courbe Courbe 1 », puis « attendre 1 seconde »."
+            "« au démarrage » : « nommer les axes ». « répéter indéfiniment » : « tracer » (température) « dans la courbe Courbe 1 », puis « attendre 1 seconde »."
           ],
           "regle": {"tous": [{"bloc": "graph_tracer", "ancetre": "boucle_infinie", "contient": "capteur_temperature"}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "graph_axes", "fields": {"NOM_X": "Temps (s)", "NOM_Y": "Température (°C)"}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "graph_tracer", "fields": {"COURBE": "Courbe 1"}, "inputs": {"VAL": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -437,7 +437,7 @@
           "consigne": "Fais sonner un buzzer Grove (sur P1) chaque fois qu'on appuie sur le bouton poussoir Grove (sur P0).",
           "indices": [
             "Il faut deux modules : un bouton poussoir et un buzzer, dans la catégorie « Grove ».",
-            "Le bouton a un bloc « lorsque … est appuyé » qui se pose seul dans la zone, comme « au démarrage de la carte ».",
+            "Le bouton a un bloc « lorsque … est appuyé » qui se pose seul dans la zone, comme « au démarrage ».",
             "Pose « lorsque le bouton poussoir sur P0 est appuyé » et mets dedans « bip du buzzer sur P1 pendant 300 ms »."
           ],
           "regle": {"bloc": "grove_bouton_lorsque", "contient": "grove_buzzer_bip"},
@@ -498,7 +498,7 @@
           "indices": [
             "Les blocs du ruban sont dans « Grove », sous-catégorie « LED ». Le ruban se définit une seule fois, au démarrage.",
             "« colorer tout le ruban en … » change la couleur ; il en faut trois, chacun suivi d'une attente.",
-            "« au démarrage de la carte » : « définir le ruban RGB sur P0 ». « répéter indéfiniment » : ruban en rouge, attendre 1 s, en vert, attendre 1 s, en bleu, attendre 1 s."
+            "« au démarrage » : « définir le ruban RGB sur P0 ». « répéter indéfiniment » : ruban en rouge, attendre 1 s, en vert, attendre 1 s, en bleu, attendre 1 s."
           ],
           "regle": {"tous": [{"bloc": "grove_ruban_definir"}, {"bloc": "grove_ruban_couleur", "ancetre": "boucle_infinie", "min": 3}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie", "min": 3}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "grove_ruban_definir", "fields": {"BROCHE": "pin0", "NB": 16}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "grove_ruban_couleur", "fields": {"COULEUR": "0xFF0000"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "grove_ruban_couleur", "fields": {"COULEUR": "0x00FF00"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "grove_ruban_couleur", "fields": {"COULEUR": "0x0000FF"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}}}}}}}}, "x": 40, "y": 40}]}
@@ -596,7 +596,7 @@
           "indices": [
             "Une liste range plusieurs valeurs dans une seule variable : catégories « Listes » et « Variables ».",
             "« créer une liste avec » reçoit trois textes ; « dans la liste … obtenir » peut choisir l'élément « au hasard ».",
-            "« au démarrage de la carte » : « définir prenoms à » « créer une liste avec » trois prénoms. « lorsque secouer » : « matrice : faire défiler le texte » « dans la liste prenoms obtenir au hasard »."
+            "« au démarrage » : « définir prenoms à » « créer une liste avec » trois prénoms. « lorsque secouer » : « matrice : faire défiler le texte » « dans la liste prenoms obtenir au hasard »."
           ],
           "regle": {"tous": [{"bloc": "lists_create_with"}, {"bloc": "lorsque_geste", "contient": [{"bloc": "faire_defiler"}, {"bloc": "lists_getIndex", "champ": {"WHERE": "RANDOM"}}]}]},
           "solution": {"variables": [{"name": "prenoms", "id": "vl"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vl"}}, "inputs": {"VALUE": {"block": {"type": "lists_create_with", "extraState": {"itemCount": 3}, "inputs": {"ADD0": {"block": {"type": "text", "fields": {"TEXT": "Léa"}}}, "ADD1": {"block": {"type": "text", "fields": {"TEXT": "Sam"}}}, "ADD2": {"block": {"type": "text", "fields": {"TEXT": "Noé"}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_geste", "fields": {"GESTE": "shake"}, "inputs": {"DO": {"block": {"type": "faire_defiler", "inputs": {"VALEUR": {"block": {"type": "lists_getIndex", "fields": {"MODE": "GET", "WHERE": "RANDOM"}, "inputs": {"VALUE": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vl"}}}}}}}}}}}, "x": 40, "y": 220}]}
@@ -654,7 +654,7 @@
           "indices": [
             "Les blocs du feu sont dans la catégorie « Kitronik », tiroir « STOP:bit ».",
             "Le bloc « STOP:bit : mettre le feu sur » allume les bons feux et éteint les autres.",
-            "Dans « au démarrage de la carte », pose « STOP:bit : mettre le feu sur » et choisis « Stop (rouge) ». Lance la simulation."
+            "Dans « au démarrage », pose « STOP:bit : mettre le feu sur » et choisis « Stop (rouge) ». Lance la simulation."
           ],
           "regle": {"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}, "dans": ["au_demarrage"]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
@@ -676,9 +676,9 @@
           "titre": "Le bouton piéton",
           "consigne": "Le feu est vert au démarrage. Quand un piéton appuie sur le bouton A, le feu passe à l'orange pendant 1 seconde, puis au rouge.",
           "indices": [
-            "Il faut deux parties : « au démarrage de la carte » pour le vert, et un bloc « lorsque le bouton A est appuyé » (catégorie « Entrées/Sorties »).",
+            "Il faut deux parties : « au démarrage » pour le vert, et un bloc « lorsque le bouton A est appuyé » (catégorie « Entrées/Sorties »).",
             "Dans « lorsque le bouton A est appuyé », enchaîne l'orange, une attente, puis le rouge.",
-            "« au démarrage de la carte » : « Passez (vert) ». « lorsque le bouton A est appuyé » : « Prêt à s'arrêter (orange) », attendre 1 s, « Stop (rouge) »."
+            "« au démarrage » : « Passez (vert) ». « lorsque le bouton A est appuyé » : « Prêt à s'arrêter (orange) », attendre 1 s, « Stop (rouge) »."
           ],
           "regle": {"tous": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 0, 1"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 1, 0"}}, "attendre_temps", {"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}}]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 220, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 1, 0"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}}}}}}}}}]}
@@ -711,7 +711,7 @@
           "indices": [
             "Les blocs du lampadaire sont dans la catégorie « Kitronik », tiroir « LAMP:bit ».",
             "Le bloc « LAMP:bit : lampe » allume ou éteint la lampe.",
-            "Dans « au démarrage de la carte », pose « LAMP:bit : lampe allumée ». Lance la simulation."
+            "Dans « au démarrage », pose « LAMP:bit : lampe allumée ». Lance la simulation."
           ],
           "regle": {"bloc": "lampbit_lampe", "champ": {"ETAT": "1"}, "dans": ["au_demarrage"]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "lampbit_lampe", "fields": {"ETAT": "1"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
@@ -756,7 +756,7 @@
           "indices": [
             "Les blocs de la barrière sont dans la catégorie « Kitronik », tiroir « ACCESS:bit ».",
             "Le bloc « ACCESS:bit : lever / baisser la barrière » commande le servomoteur.",
-            "Dans « au démarrage de la carte », pose « ACCESS:bit : lever la barrière ». Lance la simulation."
+            "Dans « au démarrage », pose « ACCESS:bit : lever la barrière ». Lance la simulation."
           ],
           "regle": {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
@@ -780,7 +780,7 @@
           "indices": [
             "Le buzzer se commande avec « ACCESS:bit : bip court … fois ».",
             "L'ordre compte : les bips d'abord, la barrière ensuite.",
-            "« au démarrage de la carte » : lever la barrière. « lorsque le bouton A est appuyé » : bip court 2 fois, puis baisser la barrière."
+            "« au démarrage » : lever la barrière. « lorsque le bouton A est appuyé » : bip court 2 fois, puis baisser la barrière."
           ],
           "regle": {"tous": [{"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "accessbit_bip", "entrees": {"NOMBRE": 2}}, {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 220, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "accessbit_bip", "fields": {"DUREE": "200"}, "inputs": {"NOMBRE": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}}}}}}}]}
@@ -812,8 +812,8 @@
           "consigne": "Au démarrage, les voitures passent : feu vert et barrière levée. Quand le train arrive (bouton A) : feu rouge, trois bips, barrière baissée ; 5 secondes plus tard, le train est passé : barrière levée et feu vert.",
           "indices": [
             "Ce projet réunit la STOP:bit et l'ACCESS:bit : leurs deux tiroirs sont dans « Kitronik ».",
-            "Prépare d'abord « au démarrage de la carte », puis écris l'arrivée du train dans « lorsque le bouton A est appuyé ».",
-            "« au démarrage de la carte » : « Passez (vert) », lever la barrière. Bouton A : « Stop (rouge) », bip court 3 fois, baisser la barrière, attendre 5 s, lever la barrière, « Passez (vert) »."
+            "Prépare d'abord « au démarrage », puis écris l'arrivée du train dans « lorsque le bouton A est appuyé ».",
+            "« au démarrage » : « Passez (vert) », lever la barrière. Bouton A : « Stop (rouge) », bip court 3 fois, baisser la barrière, attendre 5 s, lever la barrière, « Passez (vert) »."
           ],
           "regle": {"tous": [{"bloc": "stopbit_etat", "champ": {"ETAT": "0, 0, 1"}, "dans": ["au_demarrage"]}, {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}, "dans": ["au_demarrage"]}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": [{"bloc": "stopbit_etat", "champ": {"ETAT": "1, 0, 0"}}, "accessbit_bip", {"bloc": "accessbit_barriere", "champ": {"POSITION": "90"}}, "attendre_temps", {"bloc": "accessbit_barriere", "champ": {"POSITION": "0"}}]}]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}}}}}}, "next": {"block": {"type": "boucle_infinie"}}}, {"type": "lorsque_bouton", "x": 40, "y": 240, "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "1, 0, 0"}, "next": {"block": {"type": "accessbit_bip", "fields": {"DUREE": "200"}, "inputs": {"NOMBRE": {"block": {"type": "math_number", "fields": {"NUM": 3}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "90"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "accessbit_barriere", "fields": {"POSITION": "0"}, "next": {"block": {"type": "stopbit_etat", "fields": {"ETAT": "0, 0, 1"}}}}}}}}}}}}}}}]}
@@ -834,7 +834,7 @@
           "indices": [
             "Les blocs de la pergola sont dans la catégorie « Technologie Services », tiroir « Pergola ».",
             "Le bloc « Pergola : ouvrir les lames » fait tourner le servomoteur jusqu'à 85°.",
-            "Dans « au démarrage de la carte », pose « Pergola : ouvrir les lames ». Lance la simulation : les lames se redressent."
+            "Dans « au démarrage », pose « Pergola : ouvrir les lames ». Lance la simulation : les lames se redressent."
           ],
           "regle": {"bloc": "pergola_lames", "champ": {"POSITION": "85"}, "dans": ["au_demarrage"]},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "pergola_lames", "fields": {"POSITION": "85"}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
@@ -857,8 +857,8 @@
           "consigne": "Au démarrage, allume la LED n° 1 du ruban en rouge, la LED n° 5 en orange et la LED n° 10 en vert.",
           "indices": [
             "Le bloc « Pergola : LED n° … en … » allume une seule LED : les LED sont numérotées de 1 à 10.",
-            "Il faut trois blocs « Pergola : LED n° », l'un sous l'autre, dans « au démarrage de la carte ».",
-            "Dans « au démarrage de la carte » : LED n° 1 en rouge, LED n° 5 en orange, LED n° 10 en vert. Regarde le ruban dans le simulateur."
+            "Il faut trois blocs « Pergola : LED n° », l'un sous l'autre, dans « au démarrage ».",
+            "Dans « au démarrage » : LED n° 1 en rouge, LED n° 5 en orange, LED n° 10 en vert. Regarde le ruban dans le simulateur."
           ],
           "regle": {"bloc": "pergola_led", "dans": ["au_demarrage"], "min": 3},
           "solution": {"blocks": [{"type": "au_demarrage", "x": 40, "y": 40, "inputs": {"DO": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0xFF0000"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0xFF7F00"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 5}}}}, "next": {"block": {"type": "pergola_led", "fields": {"COULEUR": "0x00FF00"}, "inputs": {"NUMERO": {"block": {"type": "math_number", "fields": {"NUM": 10}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}}]}
@@ -1631,7 +1631,7 @@
           "indices": [
             "Deux blocs du tiroir « Cartes d'extension > IoT:bit » suffisent : la connexion au WiFi (une fois, au démarrage) et l'envoi à ThingSpeak (en boucle).",
             "La clé d'écriture de ThingSpeak est un texte quelconque en simulation (par exemple ABCD1234) ; le champ 1 reçoit « température (° C) » (catégorie Capteurs).",
-            "« au démarrage de la carte » : se connecter au WiFi « Labo ». « répéter indéfiniment » : envoyer à ThingSpeak clé « ABCD1234 » champ 1 = température, puis attendre 20 secondes. Lance ensuite la simulation."
+            "« au démarrage » : se connecter au WiFi « Labo ». « répéter indéfiniment » : envoyer à ThingSpeak clé « ABCD1234 » champ 1 = température, puis attendre 20 secondes. Lance ensuite la simulation."
           ],
           "regle": {
             "tous": [
