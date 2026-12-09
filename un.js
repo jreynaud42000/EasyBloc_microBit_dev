@@ -7234,6 +7234,13 @@ try {
         };
     }
 
+    // Dans la colonne de blocs, un clic sur un menu (« P0 »...) ou sur une case (nombre, texte) l'ouvre pour la
+    // modifier, au lieu de poser le bloc dans le programme (dec. 2026) : Blockly ne le permet par defaut que dans
+    // une colonne qui ne se referme pas toute seule. Le bloc garde ensuite ce reglage quand on le fait glisser.
+    if (Blockly.Field && Blockly.Field.prototype.isClickableInFlyout) {
+        Blockly.Field.prototype.isClickableInFlyout = function () { return true; };
+    }
+
     if (boiteAOutils && tiroir && typeof tiroir.createBlock === 'function') {
         // Au moment ou un bloc sort de la colonne : categorie ouverte (ou contenu affiche, pour une recherche) et
         // defilement, pour tout remettre en place au lacher.

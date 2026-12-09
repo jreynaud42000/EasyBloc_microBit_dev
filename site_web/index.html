@@ -2164,12 +2164,12 @@
        pastilles du type, une carte par classe a gauche (Une photo / Plusieurs photos / Ajouter des images, ou Enregistrer
        pour les sons), camera, test et aide a droite. Couleurs : --texte-code (clair / sombre) par color-mix ; contraste
        eleve : bords pleins. Comportement : fin d'ia.js (onglets, pastilles, pied, fermeture) et ia-immediat.js (cartes). */
-    #ia-panneau { --ia-or: #cf4400; --ia-or-vif: #f76707; --ia-or-texte: #ff8f50;
+    #ia-panneau { --ia-or: #607610; --ia-or-vif: #8aa82a; --ia-or-texte: #b5d15a;   /* vert olive de la categorie IA (dec. 2026) */
         --ia-doux: color-mix(in srgb, var(--texte-code) 64%, transparent);
         --ia-trait: color-mix(in srgb, var(--texte-code) 16%, transparent);
         --ia-trait-fort: color-mix(in srgb, var(--texte-code) 32%, transparent);
         --ia-fond-carte: color-mix(in srgb, var(--texte-code) 4%, transparent); }
-    :root[data-theme="light"] #ia-panneau { --ia-or-texte: #a8430f; }
+    :root[data-theme="light"] #ia-panneau { --ia-or-texte: #4d5f0c; }
     :root #ia-panneau { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: center; justify-content: center;
         padding: 16px; max-height: none; overflow: hidden; background: rgba(0, 0, 0, 0.5); border: none; }
     #ia-fenetre { display: flex; flex-direction: column; width: min(1140px, 100%); max-height: 100%; border-radius: 12px; overflow: hidden;
