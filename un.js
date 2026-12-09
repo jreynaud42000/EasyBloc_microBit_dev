@@ -6223,10 +6223,18 @@ try {
             return [{ kind: 'button', text: window.tr('＋ Créer une variable'), callbackKey: 'EB_CREER_VARIABLE', 'web-class': 'eb-creer eb-creer-variable' },
                     { kind: 'label', text: window.tr('Une variable garde en mémoire une valeur (un nombre, un texte…).'), 'web-class': 'eb-creer-aide' }].concat(defs);
         });
+        // Colonne simplifiee (dec. 2026) : en haut, le bouton, la phrase d'aide et « Mes fonctions » (un bloc d'appel par
+        // fonction du programme) ; en bas, sous « Avancé », les blocs complets de Blockly (fonction qui renvoie une
+        // valeur, « si … retourner »), avec leur roue dentee pour les parametres.
         ws.registerToolboxCategoryCallback('PROCEDURE', w => {
             const defs = enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn');
+            const appel = d => d.type === 'procedures_callnoreturn' || d.type === 'procedures_callreturn';
+            const titre = texte => ({ kind: 'label', text: window.tr(texte), 'web-class': 'groupe-flyout' });
+            const appels = defs.filter(appel);
             return [{ kind: 'button', text: window.tr('＋ Créer une fonction'), callbackKey: 'EB_CREER_FONCTION', 'web-class': 'eb-creer eb-creer-fonction' },
-                    { kind: 'label', text: window.tr('Une fonction regroupe des blocs sous un nom.'), 'web-class': 'eb-creer-aide' }].concat(defs);
+                    { kind: 'label', text: window.tr('Ensemble d’instructions réutilisables dans un programme.'), 'web-class': 'eb-creer-aide' }]
+                .concat(appels.length ? [titre('Mes fonctions')].concat(appels) : [])
+                .concat([titre('Avancé')], defs.filter(d => !appel(d)));
         });
     })();
 
