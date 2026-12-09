@@ -753,8 +753,14 @@ function placer() {
     // A cote de la zone eclairee, du cote ou il y a la place (droite, gauche, dessous, dessus) ; sur la zone seulement
     // s'il n'y a aucune autre place.
     const centreY = Math.min(Math.max(8, r.top), vh - bh - 8), centreX = Math.min(Math.max(8, r.left), vw - bw - 8);
+    // Categorie ouverte : la bulle se place a droite de sa colonne de blocs, pour ne pas la cacher.
+    let droite = x + l;
+    if (c.closest && c.closest('.blocklyToolboxDiv')) {
+        const volet = [...document.querySelectorAll('.blocklyFlyout')].map(f => f.getBoundingClientRect()).find(q => q.width > 0 && q.height > 0);
+        if (volet) droite = Math.max(droite, volet.right);
+    }
     const essais = [
-        [x + l + e, centreY], [x - bw - e, centreY],
+        [droite + e, centreY], [x - bw - e, centreY],
         [centreX, y + h + e], [centreX, y - bh - e],
     ];
     let pos = null;
