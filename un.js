@@ -11852,6 +11852,42 @@ try {
         leds.push(led);
     }
 
+    // Police 5 x 5 des DEL (dec. 2026) : dessin original pour les caracteres ASCII imprimables. Chaque caractere
+    // = 5 rangees, bit 4 = colonne de gauche. Les accents sont retires (« é » devient « e »), comme sur la vraie carte.
+    const POLICE_DEL = {" ": [0,0,0,0,0], "!": [4,4,4,0,4], "\"": [10,10,0,0,0], "#": [10,31,10,31,10], "$": [15,20,14,5,30], "%": [25,26,4,11,19], "&": [12,18,12,18,13], "'": [4,4,0,0,0], "(": [2,4,4,4,2], ")": [8,4,4,4,8], "*": [0,10,4,10,0], "+": [0,4,14,4,0], ",": [0,0,0,4,8], "-": [0,0,14,0,0], ".": [0,0,0,0,4], "/": [1,2,4,8,16], "0": [12,18,18,18,12], "1": [4,12,4,4,14], "2": [28,2,12,16,30], "3": [30,2,4,18,12], "4": [6,10,18,31,2], "5": [31,16,30,1,30], "6": [2,4,14,17,14], "7": [31,2,4,8,16], "8": [14,17,14,17,14], "9": [14,17,14,4,8], ":": [0,8,0,8,0], ";": [0,4,0,4,8], "<": [2,4,8,4,2], "=": [0,14,0,14,0], ">": [8,4,2,4,8], "?": [14,1,6,0,4], "@": [14,17,21,22,12], "A": [12,18,30,18,18], "B": [28,18,28,18,28], "C": [14,16,16,16,14], "D": [28,18,18,18,28], "E": [30,16,28,16,30], "F": [30,16,28,16,16], "G": [14,16,19,17,14], "H": [18,18,30,18,18], "I": [14,4,4,4,14], "J": [7,2,2,18,12], "K": [18,20,24,20,18], "L": [16,16,16,16,30], "M": [17,27,21,17,17], "N": [17,25,21,19,17], "O": [12,18,18,18,12], "P": [28,18,28,16,16], "Q": [12,18,18,12,3], "R": [28,18,28,20,18], "S": [14,16,12,2,28], "T": [31,4,4,4,4], "U": [18,18,18,18,12], "V": [17,17,17,10,4], "W": [17,17,21,27,17], "X": [17,10,4,10,17], "Y": [17,10,4,4,4], "Z": [30,2,4,8,30], "[": [14,8,8,8,14], "\\": [16,8,4,2,1], "]": [14,2,2,2,14], "^": [4,10,0,0,0], "_": [0,0,0,0,31], "`": [8,4,0,0,0], "a": [0,14,18,18,15], "b": [16,16,28,18,28], "c": [0,14,16,16,14], "d": [2,2,14,18,14], "e": [12,18,28,16,14], "f": [6,8,28,8,8], "g": [14,18,14,2,12], "h": [16,16,28,18,18], "i": [4,0,4,4,4], "j": [2,0,2,18,12], "k": [16,20,24,20,18], "l": [8,8,8,8,6], "m": [0,10,21,21,21], "n": [0,28,18,18,18], "o": [0,12,18,18,12], "p": [0,28,18,28,16], "q": [0,14,18,14,2], "r": [0,14,16,16,16], "s": [0,6,8,4,24], "t": [8,30,8,8,6], "u": [0,18,18,18,14], "v": [0,17,17,10,4], "w": [0,17,21,21,10], "x": [0,18,12,12,18], "y": [0,18,14,2,12], "z": [0,30,4,8,30], "{": [6,8,24,8,6], "|": [4,4,4,4,4], "}": [24,4,6,4,24], "~": [0,8,21,2,0]};
+    function glypheDel(c) {
+        const g = POLICE_DEL[c] || POLICE_DEL[c.normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || POLICE_DEL['?'];
+        const colonnes = [];
+        for (let x = 0; x < 5; x++) colonnes.push(g.map(rang => (rang >> (4 - x)) & 1));
+        return colonnes;
+    }
+    const COLONNE_VIDE = [0, 0, 0, 0, 0];
+    // « faire défiler » : le texte entre par la droite et sort par la gauche, une colonne toutes les 150 ms (vitesse de
+    // la vraie carte). Les colonnes vides autour de chaque caractere sont retirees, une colonne separe deux caracteres.
+    function etapesDefilement(texte) {
+        const colonnes = [COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE];
+        for (const c of String(texte)) {
+            let g = glypheDel(c);
+            if (c === ' ') g = [COLONNE_VIDE, COLONNE_VIDE];
+            else {
+                while (g.length > 1 && !g[0].some(Boolean)) g = g.slice(1);
+                while (g.length > 1 && !g[g.length - 1].some(Boolean)) g = g.slice(0, -1);
+            }
+            colonnes.push(...g, COLONNE_VIDE);
+        }
+        colonnes.push(COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE, COLONNE_VIDE);
+        const etapes = [];
+        for (let p = 1; p + 5 <= colonnes.length; p++) etapes.push({ colonnes: colonnes.slice(p, p + 5), duree: 150 });
+        return etapes;
+    }
+    // « afficher » un texte ou un nombre : un caractere a la fois, 400 ms chacun ; le dernier reste affiche.
+    function etapesAffichage(texte) {
+        return Array.from(String(texte)).map(c => ({ colonnes: glypheDel(c), duree: 400 }));
+    }
+    function dessinerColonnesDel(colonnes) {
+        for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) leds[y * 5 + x].classList.toggle('on', !!colonnes[x][y]);
+    }
+
     window.simuQueue = [];
 
     // Numéro de l'exécution en cours. Les suites différées (pauses, défilement,
@@ -13270,39 +13306,19 @@ try {
             pattern.forEach(index => { if(leds[index]) leds[index].classList.add('on'); });
             window.simu_playQueue();
         }
-        // GESTION MAGIQUE DE L'AFFICHAGE ET DÉFILEMENT DU TEXTE
         else if (action.type === 'showText' || action.type === 'scrollText') {
-            leds.forEach(led => led.classList.remove('on')); // Éteindre les LEDs
-            if (textContainer && textContent) {
-                textContainer.style.display = 'flex';
-                textContent.textContent = action.value;
-
-                if (action.type === 'scrollText') {
-                    textContent.style.animation = 'none';
-                    void textContent.offsetWidth; // Force le redémarrage de l'animation
-                    let duration = Math.max(2, action.value.length * 0.3); // Le défilement s'adapte à la longueur
-                    textContent.style.animation = `scroll-left ${duration}s linear forwards`;
-
-                    const jeton = jetonSimulation;
-                    setTimeout(() => {
-                        if (jeton !== jetonSimulation) return;
-                        textContainer.style.display = 'none';
-                        window.simu_playQueue();
-                    }, duration * 1000);
-                } else {
-                    // Affichage fixe (show)
-                    textContent.style.animation = 'none';
-                    textContent.style.transform = 'none';
-                    const jeton = jetonSimulation;
-                    setTimeout(() => {
-                        if (jeton !== jetonSimulation) return;
-                        textContainer.style.display = 'none';
-                        window.simu_playQueue();
-                    }, 1000); // Reste affiché 1 seconde avant de continuer
-                }
-            } else {
-                window.simu_playQueue();
-            }
+            // Texte dessine par les 25 DEL (police POLICE_DEL), comme sur la vraie carte (dec. 2026).
+            if (textContainer) textContainer.style.display = 'none';
+            const etapes = action.type === 'scrollText' ? etapesDefilement(action.value) : etapesAffichage(action.value);
+            const jeton = jetonSimulation;
+            let i = 0;
+            const suivante = () => {
+                if (jeton !== jetonSimulation) return;
+                if (i >= etapes.length) { window.simu_playQueue(); return; }
+                dessinerColonnesDel(etapes[i].colonnes);
+                setTimeout(suivante, etapes[i++].duree);
+            };
+            suivante();
         }
         else if (action.type === 'son') {
             // On enchaîne après la dernière note, pour que le son reste dans
