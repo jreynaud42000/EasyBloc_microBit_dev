@@ -1,11 +1,13 @@
 // Vue 3D du kit pergola Technologie Services (dec. 2026), panneau Peripheriques > Pergola.
 // Three.js r128 local (lib/three) : l'exe fonctionne hors ligne. Sans WebGL, le dessin SVG d'origine reste affiche.
-// API : window.pergola3D.maj(angle, leds)  (angle 0-180, leds = 10 couleurs 0xRRGGBB, 0 = eteinte)
-//       window.pergola3D.pluie(niveau)     (0-1023, curseur « Pluie »)
+// API : window.pergola3D.maj(angle, leds, n)  (angle 0-180, leds = 10 couleurs 0xRRGGBB, 0 = eteinte, n = numero 1 a 3)
+//       window.pergola3D.pluie(niveau, n)     (0-1023, curseur « Pluie »)
 // La scene n'est construite qu'a la premiere apparition de la section ; l'animation tourne seulement quand elle est visible.
 (function () {
     'use strict';
-    let angleCible = 0, ledsCible = new Array(10).fill(0), niveauPluie = 0;
+    // Plusieurs pergolas (dec. 2026) : un etat par numero d'exemplaire (1 a 3)
+    const etats = [1, 2, 3].map(() => ({ angle: 0, leds: new Array(10).fill(0), pluie: 0 }));
+    const etatN = n => etats[Math.max(1, Math.min(3, Number(n) || 1)) - 1];
     let api = null;          // fonctions internes de la scene, une fois construite
     let echec = false;
 
@@ -16,8 +18,8 @@
 
     // Maquette de la pergola construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
     const instances = [];
-    function fabriquer(THREE) {
-        const kit = new THREE.Group();
+    function fabriquer(THREE, n) {
+        const kit = new THREE.Group(), e = etatN(n);
         // Textures dessinees (aucune image externe). Graine fixe : le bois et les plantes ont toujours le meme aspect.
         let graine = 7;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
@@ -95,10 +97,10 @@
         const eclabousser = (x, y, z) => { posEcl[iEcl] = [x, y, z]; vieEcl[iEcl] = 1; iEcl = (iEcl + 1) % NE; };
         const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        let angle = angleCible;
+        let angle = e.angle;
         function appliquerLeds() {
             let r = 0, v = 0, b = 0, n = 0;
-            ledMat.forEach((m, i) => { const c = ledsCible[i] || 0;
+            ledMat.forEach((m, i) => { const c = e.leds[i] || 0;
                 m.color.setHex(c || 0x333333); m.emissive.setHex(c); m.emissiveIntensity = c ? 1.8 : 0;
                 if (c) { r += c >> 16 & 255; v += c >> 8 & 255; b += c & 255; n++; } });
             // Lumiere d'ambiance : couleur moyenne des LED allumees, intensite selon leur nombre
@@ -109,9 +111,9 @@
 
         // Une image : lames, bielle, pluie et eclaboussures (coordonnees du groupe)
         function etape() {
-            angle += (angleCible - angle) * (reduit ? 1 : 0.08); const r = angle * Math.PI / 180;
+            angle += (e.angle - angle) * (reduit ? 1 : 0.08); const r = angle * Math.PI / 180;
             lames.forEach(l => { l.rotation.z = -r; }); palonnier.rotation.z = -r; bielle.position.x = -0.1 + Math.sin(r) * 0.12;
-            const n = Math.round(NMAX * Math.min(1, niveauPluie / 900)), ferme = angle < 25, vit = reduit ? 0.04 : 0.11 + niveauPluie / 9000;
+            const n = Math.round(NMAX * Math.min(1, e.pluie / 900)), ferme = angle < 25, vit = reduit ? 0.04 : 0.11 + e.pluie / 9000;
             pluie.count = n;
             for (let i = 0; i < n; i++) { const g = gouttes[i];
                 g.y -= vit * g.v; g.x -= vit * g.v * incl;
@@ -127,7 +129,7 @@
                 vieEcl[i] = Math.max(0, v - 0.06); }
             tmp.scale.set(1, 1, 1); ecl.instanceMatrix.needsUpdate = true;
         }
-        const inst = { groupe: kit, etape, appliquerLeds };
+        const inst = { groupe: kit, etape, appliquerLeds, n: Number(n) || 1 };
         instances.push(inst);
         return inst;
     }
@@ -465,12 +467,13 @@
     window.EB_kits.pergola = fabriquer;
 
     window.pergola3D = {
-        maj(angle, leds) {
-            angleCible = Math.max(0, Math.min(180, Number(angle) || 0));
-            if (leds) ledsCible = leds.slice(0, 10);
-            instances.forEach(k => k.appliquerLeds());
+        maj(angle, leds, n) {
+            const e = etatN(n);
+            e.angle = Math.max(0, Math.min(180, Number(angle) || 0));
+            if (leds) e.leds = leds.slice(0, 10);
+            instances.filter(k => k.n === (Number(n) || 1)).forEach(k => k.appliquerLeds());
         },
-        pluie(niveau) { niveauPluie = Math.max(0, Math.min(1023, Number(niveau) || 0)); },
+        pluie(niveau, n) { etatN(n).pluie = Math.max(0, Math.min(1023, Number(niveau) || 0)); },
         actif: () => !!api,
         reevaluer() {},
         appelsRendu: () => (api ? api.rendu() : 0),

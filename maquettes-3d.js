@@ -7,12 +7,20 @@
 // Les legendes et les commandes (curseur Pluie, boutons de la porte) restent dans les sections des kits.
 // Les maquettes viennent de pergola-3d.js, portail-3d.js et porte-3d.js (window.EB_kits) ; leur etat suit les vues seules.
 // API : window.maquettes3D.kits({ pergola, portail, porte }) puis .reevaluer()  (un.js, rafraichirPanneauGrove)
+// Plusieurs exemplaires (dec. 2026) : chaque valeur est le nombre d'exemplaires du kit (0 a 3). Les exemplaires 2 et 3 sont
+// construits a la demande, decales d'un rang (DECALAGES) ; le plan de travail s'allonge et la camera recule d'autant.
 (function () {
     'use strict';
     const CLE_DECOR = 'maquettes3dDecor';
     let api = null, echec = false;
     let decor = 'table';
-    let kitsVisibles = { pergola: true, portail: true, porte: true };
+    let kitsVisibles = { pergola: 1, portail: 1, porte: 1 };
+    // Decalage (x, z) d'un exemplaire au suivant, par decor : un rang derriere sur la table, vers le jardin sinon
+    const DECALAGES = {
+        table: { pergola: [0, -6.6], portail: [0, -6.6], porte: [0, -6.6] },
+        jardin: { pergola: [0, 7.2], portail: [0, 4.2], porte: [0, -3.6] },
+    };
+    const NOMS_KITS = { pergola: 'Pergola', portail: 'Portail', porte: "Porte d'entrée" };
     try { if (localStorage.getItem(CLE_DECOR) === 'jardin') decor = 'jardin'; } catch (e) { /* stockage indisponible */ }
 
     // Hauteur du dessous de la pergola (socle) : le plan de travail et la pelouse sont a ce niveau.
@@ -37,10 +45,20 @@
         const v = window.EB_vue3D.creerVue(box, { cam: DECORS[decor].cam, cible: DECORS[decor].cible, dmin: 6, dmax: 28, hemi: 0.62,
             soleil: [7, 13, 6, 1.05], ombre: 10, cibleSoleil: [1, 0, 0] });
         const THREE = v.THREE;
-        const pergola = window.EB_kits.pergola(THREE), portail = window.EB_kits.portail(THREE), porte = window.EB_kits.porte(THREE);
-        v.scene.add(pergola.groupe, portail.groupe, porte.groupe);
-        v.surImage(pergola.etape); v.surImage(portail.etape); v.surImage(porte.etape);
-        pergola.appliquerLeds();
+        // Exemplaires de chaque kit, construits a la demande (n = 1 a 3) : exemplaires[kit][n - 1]
+        const exemplaires = { pergola: [], portail: [], porte: [] };
+        let boitierOpaque = null;
+        function exemplaire(id, n) {
+            if (!exemplaires[id][n - 1]) {
+                const k = window.EB_kits[id](THREE, n);
+                v.scene.add(k.groupe); v.surImage(k.etape);
+                if (k.appliquerLeds) k.appliquerLeds();
+                if (id === 'portail' && boitierOpaque !== null && k.boitierOpaque) k.boitierOpaque(boitierOpaque);
+                exemplaires[id][n - 1] = k;
+            }
+            return exemplaires[id][n - 1];
+        }
+        const pergola = exemplaire('pergola', 1), portail = exemplaire('portail', 1), porte = exemplaire('porte', 1);
 
         const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.85 }, o));
         const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
@@ -52,8 +70,17 @@
         const table = new THREE.Group(); v.scene.add(table);
         const plateau = tex(512, 256, (g, w, h) => { g.fillStyle = '#c99a62'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,75,35,.3)';
             for (let i = 0; i < 40; i++) { g.beginPath(); const y = alea() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 6, w * .6, y - 6, w, y + 2); g.stroke(); } });
-        add(new THREE.BoxGeometry(17, 0.35, 9.5), std({ map: plateau, roughness: 0.7 }), 0.9, Y_SOL - 0.175, 0.2, table);
-        [[-7.2, -4.2], [-7.2, 4.6], [9, -4.2], [9, 4.6]].forEach(([x, z]) => add(new THREE.BoxGeometry(0.4, 3, 0.4), std({ color: 0x6b4a33 }), x, Y_SOL - 1.85, z, table));
+        const plateauTable = add(new THREE.BoxGeometry(17, 0.35, 9.5), std({ map: plateau, roughness: 0.7 }), 0.9, Y_SOL - 0.175, 0.2, table);
+        const piedsArriere = [];
+        [[-7.2, -4.2], [-7.2, 4.6], [9, -4.2], [9, 4.6]].forEach(([x, z]) => {
+            const pied = add(new THREE.BoxGeometry(0.4, 3, 0.4), std({ color: 0x6b4a33 }), x, Y_SOL - 1.85, z, table);
+            if (z < 0) piedsArriere.push(pied); });
+        // Plusieurs rangs d'exemplaires : plateau allonge vers l'arriere
+        function allongerTable(rangs) {
+            const extra = 6.6 * (rangs - 1);
+            plateauTable.scale.z = (9.5 + extra) / 9.5; plateauTable.position.z = 0.2 - extra / 2;
+            piedsArriere.forEach(p => { p.position.z = -4.2 - extra; });
+        }
 
         // ---- Decor « Jardin » : pelouse, allee de gravier du portail a la terrasse, haies et massifs ----
         const jardin = new THREE.Group(); v.scene.add(jardin);
@@ -80,36 +107,63 @@
             for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.09, 8, 6), std({ color: c, roughness: 0.6 }), x + (alea() - 0.5) * 0.7, Y_SOL + 0.62, z + (alea() - 0.5) * 0.5, jardin); });
 
         // Disposition choisie par l'utilisateur (bouton « Disposer », EB_vue3D.preparerDisposition) : x, z et r memorises
-        const kits = { pergola, portail, porte };
+        // Identifiant d'un exemplaire pour « Disposer » : « pergola » pour le premier (dispositions deja memorisees), puis
+        // « pergola2 », « pergola3 »
+        const idDispo = (id, n) => (n > 1 ? id + n : id);
+        const tr = t => (window.tr ? window.tr(t) : t);
         const dispo = window.EB_vue3D.preparerDisposition(v, box, { cle: 'maquettes3dDisposition', decor: () => decor,
-            modules: () => [['pergola', 'Pergola'], ['portail', 'Portail'], ['porte', "Porte d'entrée"]]
-                .filter(([id]) => kitsVisibles[id]).map(([id, nom]) => ({ id, nom, groupe: kits[id].groupe })),
+            modules: () => ['pergola', 'portail', 'porte'].flatMap(id => Array.from({ length: kitsVisibles[id] }, (x, k) => ({
+                id: idDispo(id, k + 1), nom: tr(NOMS_KITS[id]) + (kitsVisibles[id] > 1 ? ' ' + (k + 1) : ''), groupe: exemplaire(id, k + 1).groupe }))),
             replacer: () => choisir(decor, false) });
-        function placer(k, p, yBas, id) {
-            const m = Object.assign({}, p, dispo.lire(decor, id) || {});
+        function placer(id, n, p, yBas) {
+            const [dx, dz] = DECALAGES[decor][id];
+            const base = Object.assign({}, p, { x: p.x + dx * (n - 1), z: p.z + dz * (n - 1) });
+            const m = Object.assign(base, dispo.lire(decor, idDispo(id, n)) || {});
+            const k = exemplaire(id, n);
             k.groupe.position.set(m.x, yBas, m.z); k.groupe.rotation.y = m.r; k.groupe.scale.setScalar(p.e);
         }
+        const rangs = () => Math.max(1, kitsVisibles.pergola, kitsVisibles.portail, kitsVisibles.porte);
+        let rangsCadres = 1;
         function choisir(d, recadrer) {
             decor = d;
             const D = DECORS[d];
             table.visible = d === 'table'; jardin.visible = d === 'jardin';
             v.scene.background.setHex(d === 'jardin' ? 0x9fc3df : 0x1b1e24);
-            placer(pergola, D.pergola, 0, 'pergola');
-            // Le dessous des plaques du portail (y = 0,05 dans son groupe) pose sur le plan de travail ou la pelouse
-            placer(portail, D.portail, Y_SOL - 0.05 * D.portail.e, 'portail');
-            placer(porte, D.porte, D.porte.y !== undefined ? D.porte.y : Y_SOL, 'porte');
+            for (let n = 1; n <= 3; n++) {
+                if (n <= kitsVisibles.pergola || exemplaires.pergola[n - 1]) placer('pergola', n, D.pergola, 0);
+                // Le dessous des plaques du portail (y = 0,05 dans son groupe) pose sur le plan de travail ou la pelouse
+                if (n <= kitsVisibles.portail || exemplaires.portail[n - 1]) placer('portail', n, D.portail, Y_SOL - 0.05 * D.portail.e);
+                if (n <= kitsVisibles.porte || exemplaires.porte[n - 1]) placer('porte', n, D.porte, D.porte.y !== undefined ? D.porte.y : Y_SOL);
+            }
             montrer();
-            if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
+            if (recadrer) cadrer();
+        }
+        // Camera du decor, reculee par exemplaire supplementaire (table : rangs vers l'arriere ; jardin : pergolas vers
+        // la camera, portes vers la maison)
+        function cadrer() {
+            const D = DECORS[decor], recul = rangs() - 1, table = decor === 'table';
+            v.cam.position.set(D.cam[0], D.cam[1] + (table ? 3 : 4) * recul, D.cam[2] + (table ? 2 : 7) * recul);
+            v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2] + (table ? -3.3 : 1.8) * recul);
+            v.ctl.update();
+            rangsCadres = rangs();
         }
         // Seuls les kits du programme sont montres ; le bouton du boitier n'a de sens qu'avec le portail
         function montrer() {
-            pergola.groupe.visible = kitsVisibles.pergola; portail.groupe.visible = kitsVisibles.portail; porte.groupe.visible = kitsVisibles.porte;
-            alleePorte.visible = kitsVisibles.porte;
+            ['pergola', 'portail', 'porte'].forEach(id => {
+                for (let n = 1; n <= kitsVisibles[id]; n++) if (!exemplaires[id][n - 1]) { exemplaire(id, n); placer(id, n, DECORS[decor][id], id === 'pergola' ? 0 : id === 'portail' ? Y_SOL - 0.05 * DECORS[decor].portail.e : (DECORS[decor].porte.y !== undefined ? DECORS[decor].porte.y : Y_SOL)); }
+                exemplaires[id].forEach((k, i) => { if (k) k.groupe.visible = i < kitsVisibles[id]; });
+            });
+            alleePorte.visible = kitsVisibles.porte > 0;
+            allongerTable(decor === 'table' ? rangs() : 1);
+            if (rangs() !== rangsCadres) cadrer();
             const b = box.querySelector('.vue3d-second'); if (b) b.hidden = !kitsVisibles.portail;
             dispo.majListe();
         }
         choisir(decor, false);
-        return { demarrer: v.demarrer, choisir, montrer, boitierOpaque: portail.boitierOpaque, anglePortail: portail.angle, anglePorte: porte.angle };
+        return { demarrer: v.demarrer, choisir, montrer, anglePortail: portail.angle, anglePorte: porte.angle,
+            boitierOpaque: o => { boitierOpaque = o; exemplaires.portail.forEach(k => { if (k && k.boitierOpaque) k.boitierOpaque(o); }); },
+            exemplaires: () => ({ pergola: exemplaires.pergola.filter(k => k && k.groupe.visible).length,
+                portail: exemplaires.portail.filter(k => k && k.groupe.visible).length, porte: exemplaires.porte.filter(k => k && k.groupe.visible).length }) };
     }
 
     // Choix du decor : deux boutons groupes en haut a gauche de la vue (aria-pressed sur le decor actif)
@@ -166,7 +220,12 @@
         // La scene commune n'existe que si WebGL et les deux maquettes sont disponibles (sinon : vues separees)
         disponible: () => !echec && !!(window.THREE && window.EB_kits && window.EB_kits.pergola && window.EB_kits.portail
             && window.EB_kits.porte && window.EB_vue3D && window.EB_vue3D.webglDisponible()),
-        kits(k) { kitsVisibles = { pergola: !!k.pergola, portail: !!k.portail, porte: !!k.porte }; if (api) api.montrer(); },
+        kits(k) {
+            const nb = x => Math.max(0, Math.min(3, x === true ? 1 : Number(x) || 0));
+            kitsVisibles = { pergola: nb(k.pergola), portail: nb(k.portail), porte: nb(k.porte) };
+            if (api) api.montrer();
+        },
+        exemplaires: () => (api ? api.exemplaires() : null),
         reevaluer: () => evaluer(),
         actif: () => !!api,
         decor: () => decor,

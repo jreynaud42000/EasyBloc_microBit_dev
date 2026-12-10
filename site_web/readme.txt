@@ -2293,3 +2293,31 @@ Avant, une seule STOP:bit etait geree : le deuxieme bloc « cabler » etait igno
   Parking : a la sortie ; Passage pieton : trottoir d'en face), deplacable avec « Disposer ».
 Verifie dans l'apercu : programme de la capture (feu 1 sur P13-P15, feu 2 sur P0-P2), feu 1 au rouge et feu 2 au vert
 pendant la simulation, montage Motor:bit et Grove, trois decors 3D avec LAMP:bit et ACCESS:bit.
+
+76. JUSQU'A TROIS EXEMPLAIRES DE CHAQUE CARTE KITRONIK ET DE CHAQUE KIT TECHNOLOGIE SERVICES (dec. 2026, demande de
+l'utilisateur : STOP:bit, LAMP:bit, ACCESS:bit, pergola, portail, porte d'entree ; affichage cote a cote)
+Generalise la section 75 a tous ces modules, et jusqu'a trois exemplaires.
+- Blocs : chaque bloc du module recoit un menu numero (1 a 3 ; champ FEU pour la STOP:bit, NUM pour les autres), place
+  apres le nom du module (« LAMP:bit [2] : lampe »). Il n'est montre que si le programme a plusieurs exemplaires (deux
+  blocs « cabler », ou un bloc deja sur le numero 2 ou 3). Un bloc « cabler » du meme numero qu'un autre prend le
+  premier numero libre ; au-dela de trois blocs « cabler », triangle d'avertissement. « Porte : fermee » et « Porte :
+  champ de l'aimant » n'ont pas de numero : la boussole de la micro:bit ne mesure que la porte 1 (choix de
+  l'utilisateur) ; les detecteurs de mouvement des portes sont numerotes. un.js : enveloppe de init des blocs,
+  majChampsNumeros (ecouteur), numeroModule.
+- Cablage : cles ext2 et ext3 de CABLAGE_KITRONIK (stopbit2, lampbit3, pergola2...) ; un exemplaire 2 ou 3 est
+  toujours relie par des fils (cablage automatique).
+- Code Python : un programme a un seul exemplaire garde exactement le meme code. Avec plusieurs : une ligne de broches
+  par exemplaire (_LAMPBIT, _LAMPBIT2...), un numero sans aucun bloc vaut None, le tuple _LAMPBITS, et un dernier
+  argument n=1 aux fonctions du pilote (_lampbit_lampe(1, 2) pour le lampadaire 2). L'import d'un .py relit ces lignes,
+  recree un bloc « cabler » par exemplaire et le numero de chaque appel.
+- Peripheriques : dans chaque section, les exemplaires sont cote a cote (grille, deux ou trois par ligne selon la
+  largeur), titres « Feu 1 », « Lampadaire 2 »... ; chacun a sa legende, son curseur (lumiere, pluie) ou ses boutons.
+  Portes 2 et 3 : seulement « Passage devant le detecteur » (aimant non mesure). Copies creees par exemplairesSection.
+- Montage : un module par exemplaire (« LAMP:bit 2 », servomoteur, ruban et capteur de pluie notes « pergola 2 »...),
+  chacun avec son etat.
+- Scenes 3D : deux exemplaires suffisent a afficher la scene commune. Maquettes : exemplaires 2 et 3 construits a la
+  demande, un rang derriere sur la table (plateau allonge, camera reculee) et vers le jardin sinon. Cartes Kitronik :
+  jusqu'a trois cartes de chaque sorte, decalees dans chaque decor. Tous deplacables avec « Disposer » (« Pergola 2 »...).
+Verifie dans l'apercu : code Python avec et sans blocs « cabler », aller-retour Python -> blocs identique, trois feux en
+cablage automatique (rouge, vert, orange sur des broches differentes), deux lampadaires, deux pergolas, deux portes et un
+portail en simulation, montage, scenes Table et Jardin.

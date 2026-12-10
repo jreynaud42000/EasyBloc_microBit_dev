@@ -3,18 +3,21 @@
 // Chaine de transmission (d'apres la photo du kit) : servomoteur -> pignon (18 dents) -> secteur dente avec son bras
 // -> biellette -> vantail. Bras, biellette, vantail et plaques forment un parallelogramme : la biellette garde sa
 // longueur et reste parallele a elle-meme, le vantail tourne exactement comme le bras (variante validee, dec. 2026).
-// API : window.portail3D.maj(angle)  (angle du servomoteur, 0 = ferme, 175 = ouvert)
+// API : window.portail3D.maj(angle, n)  (angle du servomoteur, 0 = ferme, 175 = ouvert ; n = numero 1 a 3)
 // La scene n'est construite qu'a la premiere apparition de la section ; l'animation tourne seulement quand elle est visible.
 (function () {
     'use strict';
-    let angleCible = 0;
+    // Plusieurs portails (dec. 2026) : un angle par numero d'exemplaire (1 a 3)
+    const angles = [0, 0, 0];
+    const k3 = n => Math.max(1, Math.min(3, Number(n) || 1)) - 1;
     let api = null, echec = false;
     const OUVERTURE_VANTAIL = 90;                       // degres du vantail quand le servomoteur est a 175 deg (estimation)
     // Rayons primitifs : le secteur tourne de 90 deg quand le pignon tourne de 175 deg (rapport 90 / 175)
     const R_SECTEUR = 1.05, R_PIGNON = R_SECTEUR * OUVERTURE_VANTAIL / 175;
 
     // Maquette du portail construite dans un groupe : vue seule (construire) ou scene commune (maquettes-3d.js).
-    function fabriquer(THREE) {
+    function fabriquer(THREE, n) {
+        const i3 = k3(n);
         const kit = new THREE.Group();
         let graine = 11;
         const alea = () => { graine = (graine * 16807) % 2147483647; return (graine - 1) / 2147483646; };
@@ -154,7 +157,7 @@
         void carte;
 
         const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let angle = angleCible;
+        let angle = angles[i3];
         const tmpA = new THREE.Vector3(), AXE_Y = new THREE.Vector3(0, 1, 0);
         function poser() {
             const r = angle * Math.PI / 180;
@@ -173,7 +176,7 @@
         function etape() {
             // Vitesse d'un SG90 : environ 60 deg en 0,1 s ; ralentie ici pour que le mouvement se voie (~1 s pour 175 deg)
             const pas = reduit ? 999 : 3;
-            angle += Math.max(-pas, Math.min(pas, angleCible - angle));
+            angle += Math.max(-pas, Math.min(pas, angles[i3] - angle));
             poser();
         }
         function boitierOpaque(oui) {
@@ -236,7 +239,7 @@
     }
 
     window.portail3D = {
-        maj(angle) { angleCible = Math.max(0, Math.min(180, Number(angle) || 0)); },
+        maj(angle, n) { angles[k3(n)] = Math.max(0, Math.min(180, Number(angle) || 0)); },
         actif: () => !!api,
         angleAffiche: () => (api ? api.angle() : 0),
         reevaluer() {},

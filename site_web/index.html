@@ -1671,10 +1671,16 @@
     #grove-relais { display: flex; flex-wrap: wrap; gap: 8px; }
     /* Extension Kitronik STOP:bit (nov. 2026) : feu tricolore dessine, allume d'apres P0 (rouge), P1 (orange), P2 (vert). */
     .stopbit-module { display: flex; align-items: center; gap: 12px; }
-    #grove-stopbit-visuel, #grove-stopbit2-visuel { flex: 0 0 auto; }
-    .stopbit-paire { display: flex; flex-wrap: wrap; gap: 12px 20px; }
-    .stopbit-module[hidden], .stopbit-numero[hidden] { display: none; }
-    .stopbit-numero { font-weight: 600; font-size: 12px; }
+    [id^="grove-stopbit-visuel"] { flex: 0 0 auto; }
+    /* Plusieurs exemplaires (dec. 2026) : cote a cote, numerotes, passant a la ligne si la colonne est etroite */
+    .exemplaires.plusieurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 12px; }
+    .exemplaires.plusieurs > .exemplaire { box-sizing: border-box; min-width: 0; padding: 6px 8px; border: 1px solid var(--bordure, #555); border-radius: 6px; }
+    .exemplaire[hidden], .exemplaire-titre[hidden] { display: none; }
+    .exemplaire-titre { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+    .exemplaires.plusieurs .stopbit-module { flex-wrap: wrap; }
+    .exemplaires.plusieurs input[type="range"] { width: 100%; }
+    /* Portes 2 et 3 : la boussole ne mesure que la porte 1, seul le passage devant le detecteur se simule */
+    .exemplaire:not([data-n="1"]) .porte-choix { display: none; }
     .stopbit-carte { fill: #26262b; stroke: #0d0d10; stroke-width: 2; }
     .stopbit-visiere { fill: #111114; }
     .stopbit-feu { transition: fill .12s, filter .12s; }
@@ -1757,10 +1763,10 @@
     .vue3d-decor button[aria-pressed="true"] { background: #f1f1f1; color: #1b1e24; font-weight: 600; }
     .vue3d-decor button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .grove-bloc.vue3d-commune .vue3d, .grove-bloc.vue3d-commune .vue3d-poignee, .grove-bloc.vue3d-commune .vue3d-aide,
-    .grove-bloc.vue3d-commune #grove-pergola-visuel { display: none !important; }
+    .grove-bloc.vue3d-commune [id^="grove-pergola-visuel"] { display: none !important; }
     /* Scene des cartes Kitronik (kitronik-3d.js) : elle remplace les petits dessins du feu, du lampadaire et de la barriere */
-    .grove-bloc.vue3d-commune #grove-stopbit-visuel, .grove-bloc.vue3d-commune #grove-stopbit2-visuel, .grove-bloc.vue3d-commune #grove-lampbit-visuel,
-    .grove-bloc.vue3d-commune #grove-accessbit-visuel { display: none !important; }
+    .grove-bloc.vue3d-commune [id^="grove-stopbit-visuel"], .grove-bloc.vue3d-commune [id^="grove-lampbit-visuel"],
+    .grove-bloc.vue3d-commune [id^="grove-accessbit-visuel"] { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
     .relais-boitier { fill: #2f63c9; stroke: #1a3f86; stroke-width: 2; }
@@ -2758,6 +2764,8 @@
         <!-- Extension Kitronik LAMP:bit (nov. 2026) : un.js, dessinerLampbit (P0) et simu_lampbitLumiere (curseur) -->
         <div class="grove-bloc" id="grove-sec-lampbit">
           <span class="grove-titre">Lampadaire LAMP:bit</span>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="stopbit-module">
             <svg id="grove-lampbit-visuel" width="70" height="110" viewBox="0 0 70 110" role="img" aria-label="Lampadaire LAMP:bit">
               <ellipse class="lampbit-halo" cx="44" cy="40" rx="24" ry="14"/>
@@ -2773,11 +2781,14 @@
             </div>
           </div>
           <input type="range" id="grove-lampbit-lumiere" min="0" max="1023" value="600" aria-label="Lumière ambiante du LAMP:bit (0 à 1023)">
+          </div></div>
         </div>
 
         <!-- Extension Kitronik ACCESS:bit (nov. 2026) : un.js, dessinerAccessbit (action « accessbit » de la file) ; bip par simu_jouerNote -->
         <div class="grove-bloc" id="grove-sec-accessbit">
           <span class="grove-titre">Barrière ACCESS:bit</span>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="stopbit-module">
             <svg id="grove-accessbit-visuel" width="130" height="90" viewBox="0 0 130 90" role="img" aria-label="Barrière ACCESS:bit">
               <rect class="accessbit-poteau" x="12" y="62" width="16" height="26" rx="2"/>
@@ -2791,6 +2802,7 @@
             </svg>
             <div class="stopbit-legende" id="grove-accessbit-etat" aria-live="polite">Barrière : baissée</div>
           </div>
+          </div></div>
         </div>
 
         <!-- Scene commune des kits Technologie Services (dec. 2026) : maquettes-3d.js ; montree par un.js quand le programme
@@ -2811,6 +2823,8 @@
           <div id="grove-pergola-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
                aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
           <div id="grove-pergola-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="stopbit-module">
             <svg id="grove-pergola-visuel" width="170" height="110" viewBox="0 0 170 110" role="img" aria-label="Pergola : lames, éclairage et capteur de pluie">
               <g id="grove-pergola-gouttes" style="opacity:0"><line x1="44" y1="4" x2="42" y2="10"/><line x1="70" y1="9" x2="68" y2="15"/><line x1="96" y1="3" x2="94" y2="9"/><line x1="122" y1="8" x2="120" y2="14"/><line x1="140" y1="2" x2="138" y2="8"/><line x1="58" y1="40" x2="56" y2="46"/><line x1="110" y1="44" x2="108" y2="50"/><line x1="136" y1="56" x2="134" y2="62"/><line x1="84" y1="62" x2="82" y2="68"/></g>
@@ -2829,6 +2843,7 @@
             </div>
           </div>
           <input type="range" id="grove-pergola-pluie" min="0" max="1023" value="0" aria-label="Niveau d'eau du capteur de pluie de la pergola (0 à 1023)">
+          </div></div>
         </div>
 
         <!-- Kit portail a bras articule Technologie Services (dec. 2026) : un.js, dessinerPortail ; vue 3D portail-3d.js -->
@@ -2838,7 +2853,10 @@
           <div id="grove-portail-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
                aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
           <div id="grove-portail-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="portail-legende" id="grove-portail-etat" aria-live="polite">Portail : fermé</div>
+          </div></div>
         </div>
 
         <!-- Kit systeme domotique porte d'entree Technologie Services (dec. 2026) : un.js, dessinerPorte ; vue 3D porte-3d.js -->
@@ -2848,6 +2866,8 @@
           <div id="grove-porte-3d-poignee" class="vue3d-poignee" hidden role="separator" aria-orientation="horizontal" tabindex="0"
                aria-label="Hauteur de la vue 3D (glisser, ou flèches haut et bas)" title="Glisser pour changer la hauteur de la vue 3D"></div>
           <div id="grove-porte-3d-aide" class="vue3d-aide" hidden>Glisser : tourner · molette : zoom</div>
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="porte-commandes">
             <div class="porte-choix" role="group" aria-label="Position de la porte">
               <button type="button" id="grove-porte-fermee" aria-pressed="true">Fermée</button>
@@ -2856,13 +2876,14 @@
             <button type="button" class="porte-passage" id="grove-porte-passage" title="Le détecteur reste actif 3 secondes">Passage devant le détecteur</button>
           </div>
           <div class="portail-legende" id="grove-porte-etat" aria-live="polite">Porte : fermée</div>
+          </div></div>
         </div>
 
         <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
         <div class="grove-bloc" id="grove-sec-stopbit">
           <span class="grove-titre">Feu STOP:bit</span>
-          <!-- Deux STOP:bit (dec. 2026) : feu 1 et feu 2 cote a cote ; numeros et feu 2 montres seulement avec deux feux -->
-          <div class="stopbit-paire">
+          <!-- Plusieurs exemplaires (dec. 2026) : copies cote a cote creees par un.js (exemplairesSection) -->
+          <div class="exemplaires"><div class="exemplaire" data-n="1"><div class="exemplaire-titre" hidden></div>
           <div class="stopbit-module">
             <svg id="grove-stopbit-visuel" width="48" height="128" viewBox="0 0 48 128" role="img" aria-label="Feu tricolore STOP:bit">
               <rect class="stopbit-carte" x="4" y="2" width="40" height="124" rx="10"/>
@@ -2874,22 +2895,9 @@
               <circle class="stopbit-feu vert" cx="24" cy="96" r="11"/>
               <text class="stopbit-marque" x="24" y="119" text-anchor="middle">STOP:bit</text>
             </svg>
-            <div class="stopbit-legende"><div class="stopbit-numero" hidden>Feu 1</div><div id="grove-stopbit-etat" aria-live="polite"></div></div>
+            <div class="stopbit-legende" id="grove-stopbit-etat" aria-live="polite"></div>
           </div>
-          <div class="stopbit-module" id="grove-stopbit2-module" hidden>
-            <svg id="grove-stopbit2-visuel" width="48" height="128" viewBox="0 0 48 128" role="img" aria-label="Feu tricolore STOP:bit n° 2">
-              <rect class="stopbit-carte" x="4" y="2" width="40" height="124" rx="10"/>
-              <path class="stopbit-visiere" d="M10 16 a14 14 0 0 1 28 0 z"/>
-              <path class="stopbit-visiere" d="M10 51 a14 14 0 0 1 28 0 z"/>
-              <path class="stopbit-visiere" d="M10 86 a14 14 0 0 1 28 0 z"/>
-              <circle class="stopbit-feu rouge" cx="24" cy="26" r="11"/>
-              <circle class="stopbit-feu orange" cx="24" cy="61" r="11"/>
-              <circle class="stopbit-feu vert" cx="24" cy="96" r="11"/>
-              <text class="stopbit-marque" x="24" y="119" text-anchor="middle">STOP:bit</text>
-            </svg>
-            <div class="stopbit-legende"><div class="stopbit-numero">Feu 2</div><div id="grove-stopbit2-etat" aria-live="polite"></div></div>
-          </div>
-          </div>
+          </div></div>
         </div>
 
         <!-- Deuxieme lot Grove (un.js : simu_barreLed, simu_rtc, simu_mesure('pression' | 'cov')) -->
@@ -3784,26 +3792,27 @@
         window.simu_groveSortie('buzzer', broche.id_pin, 0)
     def _grove_relais(broche, etat): window.simu_groveSortie('relais', broche.id_pin, 1 if etat else 0)
     # Extensions Kitronik (nov. 2026) : LAMP:bit (lampe P0, lumiere ambiante du curseur) et ACCESS:bit (barriere, bips)
-    def _lampbit_lampe(etat): window.simu_led(window.simu_kitronikBroche('lampbit', 0), 1023 if etat else 0)
-    def _lampbit_lumiere(): return int(window.simu_lampbitLumiere())
-    def _accessbit_barriere(angle):
-        window.simu_accessbit(int(angle))
+    # Plusieurs exemplaires (dec. 2026) : numero n en dernier argument (1 par defaut)
+    def _lampbit_lampe(etat, n=1): window.simu_led(window.simu_kitronikBroche('lampbit', 0, n), 1023 if etat else 0)
+    def _lampbit_lumiere(n=1): return int(window.simu_lampbitLumiere(n))
+    def _accessbit_barriere(angle, n=1):
+        window.simu_accessbit(int(angle), n)
         sleep(1000)
-    def _accessbit_bip(duree, nombre):
+    def _accessbit_bip(duree, nombre, n=1):
         for _ in range(max(1, min(10, int(nombre)))):
             window.simu_jouerNote(1025, int(duree))
             sleep(int(duree))
     # Kit pergola Technologie Services (dec. 2026) : lames, 10 LED et capteur de pluie dessines (un.js : simu_pergola*)
-    def _pergola_lames(angle): window.simu_pergola('lames', max(0, min(180, int(angle))), 0)
-    def _pergola_eclairage(couleur): window.simu_pergola('tout', int(couleur) & 0xFFFFFF, 0)
-    def _pergola_led(numero, couleur): window.simu_pergola('led', int(numero), int(couleur) & 0xFFFFFF)
-    def _pergola_eteindre(): window.simu_pergola('tout', 0, 0)
-    def _pergola_eau(): return int(window.simu_pergolaEau())
+    def _pergola_lames(angle, n=1): window.simu_pergola('lames', max(0, min(180, int(angle))), 0, n)
+    def _pergola_eclairage(couleur, n=1): window.simu_pergola('tout', int(couleur) & 0xFFFFFF, 0, n)
+    def _pergola_led(numero, couleur, n=1): window.simu_pergola('led', int(numero), int(couleur) & 0xFFFFFF, n)
+    def _pergola_eteindre(n=1): window.simu_pergola('tout', 0, 0, n)
+    def _pergola_eau(n=1): return int(window.simu_pergolaEau(n))
     # Kit portail a bras articule (dec. 2026) : angle du servomoteur (un.js : simu_portail ; vue 3D portail-3d.js)
-    def _portail_servo(angle): window.simu_portail(max(0, min(180, int(angle))))
-    def _portail_angle(): return int(window.simu_portailAngle())
+    def _portail_servo(angle, n=1): window.simu_portail(max(0, min(180, int(angle))), n)
+    def _portail_angle(n=1): return int(window.simu_portailAngle(n))
     # Kit porte d'entree (dec. 2026) : boutons Fermee / Ouverte et Passage de « Peripheriques » (un.js : simu_porte*)
-    def _porte_mouvement(): return bool(window.simu_porteMouvement())
+    def _porte_mouvement(n=1): return bool(window.simu_porteMouvement(n))
     def _porte_force(): return int(window.simu_porteForce())
     # Extension ELECFREAKS IoT:bit (nov. 2026) : aucune vraie connexion. Le WiFi reussit si le nom du reseau n'est pas
     # vide, MQTT si le WiFi est connecte et l'hote donne ; un message publie sur un sujet auquel la carte est abonnee lui

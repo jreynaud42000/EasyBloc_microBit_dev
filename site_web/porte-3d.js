@@ -3,15 +3,18 @@
 // D'apres la notice : mur noir imprime en 3D, deux volets sur charnieres replies vers l'arriere, carte Grove et micro:bit
 // a gauche, capteur de mouvement PIR Grove en haut a droite, porte sous le PIR (charniere a droite) avec l'aimant colle
 // dans son coin haut gauche, juste a cote de la micro:bit (sa boussole mesure le champ de l'aimant : porte fermee).
-// API : window.porte3D.maj({ ouverte, mouvement }). Maquette aussi dans la scene commune (window.EB_kits.porte).
+// API : window.porte3D.maj({ ouverte, mouvement }, n) (n = numero 1 a 3). Maquette aussi dans la scene commune (window.EB_kits.porte).
 // La scene n'est construite qu'a la premiere apparition de la section ; l'animation tourne seulement quand elle est visible.
 (function () {
     'use strict';
-    let ouverteCible = false, mouvementCible = false;
+    // Plusieurs portes (dec. 2026) : un etat par numero d'exemplaire (1 a 3)
+    const etats = [1, 2, 3].map(() => ({ ouverte: false, mouvement: false }));
+    const etatN = n => etats[Math.max(1, Math.min(3, Number(n) || 1)) - 1];
     let api = null, echec = false;
     const OUVERTURE = 100;   // degres de la porte ouverte (vers l'exterieur, cote camera)
 
-    function fabriquer(THREE) {
+    function fabriquer(THREE, n) {
+        const e = etatN(n);
         const kit = new THREE.Group();
         const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8 }, o));
         const add = (g, m, x, y, z, par) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (par || kit).add(o); return o; };
@@ -89,15 +92,15 @@
         etiq.position.set(-LP / 2 - 0.1, 2.1, EP / 2 + 0.002); porte.add(etiq);
 
         const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let angle = ouverteCible ? OUVERTURE : 0, lueur = 0;
+        let angle = e.ouverte ? OUVERTURE : 0, lueur = 0;
         function poser() { porte.rotation.y = angle * Math.PI / 180; }
         poser();
         function etape() {
-            const cible = ouverteCible ? OUVERTURE : 0, pas = reduit ? 999 : 4;
+            const cible = e.ouverte ? OUVERTURE : 0, pas = reduit ? 999 : 4;
             angle += Math.max(-pas, Math.min(pas, cible - angle));
             poser();
             // Dome du PIR : lueur orangee pendant un mouvement detecte
-            const lc = mouvementCible ? 1 : 0;
+            const lc = e.mouvement ? 1 : 0;
             lueur += (lc - lueur) * (reduit ? 1 : 0.2);
             domeMat.emissive.setRGB(0.9 * lueur, 0.42 * lueur, 0.05 * lueur);
         }
@@ -142,7 +145,7 @@
     }
 
     window.porte3D = {
-        maj(etat) { ouverteCible = !!(etat && etat.ouverte); mouvementCible = !!(etat && etat.mouvement); },
+        maj(etat, n) { const e = etatN(n); e.ouverte = !!(etat && etat.ouverte); e.mouvement = !!(etat && etat.mouvement); },
         actif: () => !!api,
         angleAffiche: () => (api ? api.angle() : 0),
         reevaluer() {},

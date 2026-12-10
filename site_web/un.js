@@ -2729,8 +2729,6 @@ try {
     const BROCHES_MATRICE = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
     const CABLAGE_KITRONIK = {
         stopbit:   { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'] },
-        // Deuxieme STOP:bit (dec. 2026, demande de l'utilisateur) : memes blocs, champ FEU = 2 (feuStopbit).
-        stopbit2:  { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'], feu: '2' },
         lampbit:   { bloc: 'lampbit_cablage',   champs: ['LAMPE', 'CAPTEUR'],        defaut: ['pin0', 'pin1'] },
         accessbit: { bloc: 'accessbit_cablage', champs: ['SERVO', 'BUZZER'],         defaut: ['pin0', 'pin1'] },
         // Kit pergola Technologie Services (dec. 2026) : servomoteur, ruban de LED, capteur de pluie (analogique).
@@ -2740,6 +2738,23 @@ try {
         // Kit porte d'entree Technologie Services (dec. 2026) : detecteur de mouvement PIR Grove (prise P1/P15 sur la notice).
         porte:     { bloc: 'porte_cablage',     champs: ['PIR'],                     defaut: ['pin1'] },
     };
+    // PLUSIEURS EXEMPLAIRES (dec. 2026, demande de l'utilisateur) : jusqu'a 3 exemplaires de chaque carte Kitronik et de
+    // chaque kit Technologie Services. Exemplaire n >= 2 : cle « ext + n » (stopbit2, lampbit3, pergola2...), memes
+    // blocs, numero du bloc (numeroModule : champ FEU de la STOP:bit, NUM des autres) = n.
+    const MAX_EXEMPLAIRES = 3;
+    const EXTS_MULTI = ['stopbit', 'lampbit', 'accessbit', 'pergola', 'portail', 'porte'];
+    const cleExemplaire = (ext, n) => (Number(n) > 1 ? ext + Number(n) : ext);
+    const extDeCle = cle => String(cle).replace(/\d+$/, '');
+    const numeroDeCle = cle => Number((/(\d+)$/.exec(cle) || [0, 1])[1]);
+    EXTS_MULTI.forEach(e => {
+        for (let n = 2; n <= MAX_EXEMPLAIRES; n++) CABLAGE_KITRONIK[e + n] = Object.assign({}, CABLAGE_KITRONIK[e], { num: String(n) });
+    });
+    /** Numero d'exemplaire d'un bloc (1 sans champ : anciens programmes, blocs de la porte lus par la boussole). */
+    function numeroModule(b) {
+        const c = b && b.getField && (b.getField('FEU') || b.getField('NUM'));
+        return c ? String(c.getValue()) : '1';
+    }
+    window.numeroModule = numeroModule;
     // CABLAGE AUTOMATIQUE (nov. 2026) : des que deux ou trois cartes Kitronik sont utilisees, ou une seule avec des
     // blocs Motor:bit, chaque carte SANS bloc « cabler » recoit des
     // broches libres : ni celles des autres blocs du programme, ni celles d'un bloc « cabler », ni P0 / P1 / P2 / P8 /
@@ -2767,12 +2782,13 @@ try {
         const cle = blocs.map(b => b.id + ':' + b.inputList.map(en => en.fieldRow.map(ch => (ch.getValue ? ch.getValue() : '')).join('/')).join('/')).join(',') + '|' + choix;
         if (cacheCablage && cacheCablage.cle === cle) return cacheCablage.res;
         const exts = Object.keys(CABLAGE_KITRONIK);
-        // STOP:bit : feu 1 et feu 2 comptent comme deux cartes (champ FEU des blocs « stopbit_ »).
-        const utilisees = exts.filter(e => e === 'stopbit' ? blocs.some(b => /^stopbit_/.test(b.type) && feuStopbit(b) !== '2')
-            : e === 'stopbit2' ? blocs.some(b => /^stopbit_/.test(b.type) && feuStopbit(b) === '2')
-            : types.some(t => t.startsWith(e + '_')));
-        // Un feu n° 2 est toujours relie par des fils (une seule carte peut etre vissee sur la micro:bit).
-        const auto = utilisees.length >= 2 || (utilisees.length >= 1 && blocsMotorbit) || utilisees.includes('stopbit2');
+        // Chaque exemplaire compte comme une carte (numero des blocs : numeroModule).
+        const utilisees = exts.filter(e => {
+            const base = extDeCle(e), num = String(numeroDeCle(e));
+            return blocs.some(b => b.type.startsWith(base + '_') && numeroModule(b) === num);
+        });
+        // Un exemplaire n >= 2 est toujours relie par des fils (une seule carte peut etre vissee sur la micro:bit).
+        const auto = utilisees.length >= 2 || (utilisees.length >= 1 && blocsMotorbit) || utilisees.some(e => numeroDeCle(e) > 1);
         const occupees = new Set(['pin5', 'pin11']);
         // Carte Grove Shield (carte du montage par defaut) : P0 / P14, P1 / P15 et P2 / P16 sortent sur le MEME port ;
         // une broche prise reserve aussi sa partenaire (sinon deux cartes se retrouvaient sur un port partage).
@@ -2786,7 +2802,7 @@ try {
         const res = {};
         exts.forEach(e => {
             const c = CABLAGE_KITRONIK[e];
-            const bloc = blocs.find(b => b.type === c.bloc && (c.bloc !== 'stopbit_cablage' || feuStopbit(b) === (c.feu || '1')));
+            const bloc = blocs.find(b => b.type === c.bloc && numeroModule(b) === (c.num || '1'));
             if (bloc) { res[e] = { pins: c.champs.map(ch => bloc.getFieldValue(ch)), mode: 'manuel', utilisee: true }; res[e].pins.forEach(occuper); }
         });
         // Les broches d'une meme carte peuvent partager un port (elles vont au meme module) : on reserve les
@@ -2824,13 +2840,14 @@ try {
         // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
         // Kit portail (dec. 2026) : meme regle que la pergola (sa carte Grove est remplacee par celle du montage).
         // Kit porte d'entree (dec. 2026) : meme regle (une entree numerique).
-        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit', 'stopbit2'].forEach(e => {
+        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit']
+            .flatMap(x => Array.from({ length: MAX_EXEMPLAIRES }, (y, k) => cleExemplaire(x, k + 1))).forEach(e => {
             if (res[e]) return;
-            const c = CABLAGE_KITRONIK[e];
-            const autoCarte = auto || ((e === 'pergola' || e === 'portail' || e === 'porte') && brochageImpossible(c.defaut));
+            const c = CABLAGE_KITRONIK[e], base = extDeCle(e);
+            const autoCarte = auto || ((base === 'pergola' || base === 'portail' || base === 'porte') && brochageImpossible(c.defaut));
             if (!autoCarte || !utilisees.includes(e)) { res[e] = { pins: c.defaut.slice(), mode: 'kitronik', utilisee: utilisees.includes(e) }; return; }
-            const listes = e === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
-                         : e === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+            const listes = base === 'lampbit' ? [ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
+                         : base === 'pergola' ? [ORDRE_AUTO_KITRONIK, ORDRE_AUTO_KITRONIK, ANALOGIQUES_AUTO_KITRONIK]
                          : c.defaut.map(() => ORDRE_AUTO_KITRONIK);
             const meilleur = regles && choisir(listes);
             let pins;
@@ -2840,9 +2857,9 @@ try {
                 meilleur.occupe.forEach(o => places.add(o));
             } else {
                 // Sans montage (ou sans solution) : attribution simple dans l'ordre de preference.
-                pins = e === 'lampbit'
+                pins = base === 'lampbit'
                     ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin1'); return [prendre(ORDRE_AUTO_KITRONIK, 'pin0'), capteur]; })()
-                    : e === 'pergola'
+                    : base === 'pergola'
                     ? (() => { const capteur = prendre(ANALOGIQUES_AUTO_KITRONIK, 'pin0');
                                return [prendre(ORDRE_AUTO_KITRONIK, 'pin2'), prendre(ORDRE_AUTO_KITRONIK, 'pin1'), capteur]; })()
                     : c.defaut.map(d => prendre(ORDRE_AUTO_KITRONIK, d));
@@ -2857,19 +2874,48 @@ try {
     /** Broches d'une carte Kitronik : bloc « cabler », sinon cablage automatique, sinon celles de Kitronik. */
     function cablageKitronik(ext) { return calculerCablageKitronik()[ext].pins.slice(); }
     function modeCablageKitronik(ext) { return calculerCablageKitronik()[ext].mode; }
-    window.simu_kitronikBroche = (ext, i) => String(cablageKitronik(String(ext))[Number(i)] || 'pin0').replace('pin', '');
+    // n : numero d'exemplaire (1 par defaut ; le simulateur le passe pour les exemplaires 2 et 3)
+    window.simu_kitronikBroche = (ext, i, n) => String(cablageKitronik(cleExemplaire(String(ext), n || 1))[Number(i)] || 'pin0').replace('pin', '');
+    /** Nombre d'exemplaires d'un module : le plus grand numero utilise (1 a 3). */
+    function nombreExemplaires(ext) {
+        const res = calculerCablageKitronik();
+        let nb = 1;
+        for (let n = 2; n <= MAX_EXEMPLAIRES; n++) if (res[cleExemplaire(ext, n)] && res[cleExemplaire(ext, n)].utilisee) nb = n;
+        return nb;
+    }
+    window.nombreExemplaires = nombreExemplaires;
+    window.cleExemplaire = cleExemplaire;
+    const suffixeAuto = cle => (modeCablageKitronik(cle) === 'auto' ? ' (cablage automatique)' : '');
+    /** Code des pilotes a plusieurs exemplaires : une ligne de broches par exemplaire (_NOM, _NOM2, _NOM3, dans l'ordre des
+        champs du bloc « cabler »), puis le tuple _NOMS ; matrice de LED eteinte si une broche en fait partie. */
+    function lignesExemplaires(ext, nom, nb, legende, contenu) {
+        const lignes = [], res = calculerCablageKitronik();
+        for (let n = 1; n <= nb; n++) {
+            const cle = cleExemplaire(ext, n), p = cablageKitronik(cle);
+            // Numero sans aucun bloc (ex. seule la barriere 3 est utilisee) : pas de broche, pour ne rien occuper
+            if (!(res[cle] && res[cle].utilisee)) { lignes.push('_' + nom + (n > 1 ? n : '') + ' = None   # ' + legende + ' ' + n + ' : inutilise'); continue; }
+            matriceKitronik(p);
+            lignes.push('_' + nom + (n > 1 ? n : '') + ' = (' + p.join(', ') + (p.length === 1 ? ',' : '') + ')   # ' + legende + ' ' + n +
+                ' : ' + contenu + suffixeAuto(cle));
+        }
+        lignes.push('_' + nom + 'S = (' + Array.from({ length: nb }, (x, k) => '_' + nom + (k ? k + 1 : '')).join(', ') + (nb === 1 ? ',' : '') + ')', '');
+        return lignes;
+    }
+    /** Numero ajoute en dernier argument des fonctions des pilotes (rien pour l'exemplaire 1 : code inchange). */
+    const argNum = block => (numeroModule(block) !== '1' ? ', ' + numeroModule(block) : '');
+    const argNumSeul = block => (numeroModule(block) !== '1' ? numeroModule(block) : '');
     window.cablageKitronik = cablageKitronik;
     window.cablageKitronikEtat = () => calculerCablageKitronik();
     /** Cartes vissees sur la micro:bit (brochage de Kitronik, utilisees dans le programme) : le montage les dessine
         fixees a la carte, sans fils. */
     window.kitronikVissees = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && e !== 'porte' && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
+        return Object.keys(res).filter(e => !/^(pergola|portail|porte)/.test(e) && res[e].mode === 'kitronik' && res[e].utilisee);   // kits TS : montage.js
     };
     /** Cartes reliees par des fils (bloc « cabler » ou cablage automatique) : le montage les dessine. */
     window.kitronikCables = () => {
         const res = calculerCablageKitronik();
-        return Object.keys(res).filter(e => e !== 'pergola' && e !== 'portail' && e !== 'porte' && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
+        return Object.keys(res).filter(e => !/^(pergola|portail|porte)/.test(e) && res[e].mode !== 'kitronik' && res[e].utilisee).map(e => ({ ext: e, pins: res[e].pins.slice(), mode: res[e].mode }));
     };
     function matriceKitronik(broches) {
         if (broches.some(p => BROCHES_MATRICE.includes(p))) {
@@ -2880,9 +2926,7 @@ try {
     }
     function blocCablage(type, titre, morceaux, aide) {
         Blockly.Blocks[type] = { init: function() {
-            const ligne = this.appendDummyInput();
-            // STOP:bit (dec. 2026) : « STOP:bit [n°] : cabler », numero du feu montre seulement avec deux feux.
-            if (type === 'stopbit_cablage') champFeuStopbit(ligne, ": câbler"); else ligne.appendField(titre);
+            const ligne = this.appendDummyInput().appendField(titre);
             morceaux.forEach(([libelle, champ, liste, defaut]) => {
                 const menu = new Blockly.FieldDropdown(liste);
                 menu.setValue(defaut);
@@ -2895,7 +2939,7 @@ try {
         }};
         P.forBlock[type] = function(block) {
             const texte = morceaux.map(([libelle, champ]) => libelle.trim() + ' P' + block.getFieldValue(champ).slice(3)).join(', ');
-            const nom = titre.replace(/ :.*$/, '') + (type === 'stopbit_cablage' && block.getFieldValue('FEU') === '2' ? ' 2' : '');
+            const nom = titre.replace(/ :.*$/, '') + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '');
             return 'pass  # ' + nom + ' : ' + texte + '\n';
         };
     }
@@ -2915,27 +2959,16 @@ try {
         "Choisit les broches reliées aux pastilles 0 (servomoteur de la barrière) et 1 (buzzer) de l'ACCESS:bit." + AIDE_CABLAGE);
 
     const COULEUR_STOPBIT = '#6B7280';
-    // DEUX STOP:bit (dec. 2026, demande de l'utilisateur) : chaque bloc STOP:bit porte un champ FEU (1 ou 2), montre
-    // seulement quand le programme a deux feux (deux blocs « cabler », ou un bloc deja sur le feu 2 : majChampsFeu).
-    // Un programme a un seul feu garde exactement le meme code Python qu'avant.
-    function feuStopbit(b) { return b.getField && b.getField('FEU') ? b.getFieldValue('FEU') : '1'; }
-    function champFeuStopbit(ligne, suite) {
-        const menu = new Blockly.FieldDropdown([["1", "1"], ["2", "2"]]);
-        ligne.appendField("STOP:bit").appendField(menu, 'FEU').appendField(suite);
-        menu.setVisible(!!(window.workspace && deuxFeuxStopbit(window.workspace)));
-    }
-    function deuxFeuxStopbit(ws) {
-        const blocs = ws.getAllBlocks(false).filter(b => /^stopbit_/.test(b.type));
-        return blocs.filter(b => b.type === 'stopbit_cablage').length >= 2 || blocs.some(b => feuStopbit(b) === '2');
-    }
+    // PLUSIEURS STOP:bit (dec. 2026) : numero du feu sur chaque bloc (champ FEU, numerotation commune a tous les modules :
+    // « NUMERO D'EXEMPLAIRE », plus bas). Un programme a un seul feu garde exactement le meme code Python qu'avant.
     function piloteStopbit() {
         importerMicrobit();
-        const p = cablageKitronik('stopbit'), res = calculerCablageKitronik(), deux = res.stopbit2.utilisee;
-        const auto = ext => (modeCablageKitronik(ext) === 'auto' ? ' (cablage automatique)' : '');
-        matriceKitronik(p);
-        if (!deux) {
+        const nb = nombreExemplaires('stopbit');
+        if (nb < 2) {
+            const p = cablageKitronik('stopbit');
+            matriceKitronik(p);
             pilote('stopbit', [
-                '_STOPBIT = (' + p.join(', ') + ')   # rouge, orange, vert' + auto('stopbit'),
+                '_STOPBIT = (' + p.join(', ') + ')   # rouge, orange, vert' + suffixeAuto('stopbit'),
                 '',
                 'def _stopbit_feu(rouge, orange, vert):',
                 '    _STOPBIT[0].write_digital(rouge)',
@@ -2947,23 +2980,17 @@ try {
             ]);
             return;
         }
-        const p2 = cablageKitronik('stopbit2');
-        matriceKitronik(p2);
-        pilote('stopbit', [
-            '_STOPBIT = (' + p.join(', ') + ')   # feu 1 : rouge, orange, vert' + auto('stopbit'),
-            '_STOPBIT2 = (' + p2.join(', ') + ')   # feu 2 : rouge, orange, vert' + auto('stopbit2'),
-            '',
+        pilote('stopbit', lignesExemplaires('stopbit', 'STOPBIT', nb, 'feu', 'rouge, orange, vert').concat([
             'def _stopbit_feu(rouge, orange, vert, feu=1):',
-            '    broches = _STOPBIT2 if feu == 2 else _STOPBIT',
+            '    broches = _STOPBITS[feu - 1]',
             '    broches[0].write_digital(rouge)',
             '    broches[1].write_digital(orange)',
             '    broches[2].write_digital(vert)',
             '',
             'def _stopbit_led(broche, etat):',
             '    broche.write_digital(1 if etat else 0)',
-        ]);
+        ]));
     }
-    const argFeu = block => (feuStopbit(block) === '2' ? ', 2' : '');
     const ETATS_STOPBIT = [
         ["Stop (rouge)", "1, 0, 0"],
         ["Prêt à démarrer (rouge et orange)", "1, 1, 0"],
@@ -2971,9 +2998,8 @@ try {
         ["Prêt à s'arrêter (orange)", "0, 1, 0"],
     ];
     Blockly.Blocks['stopbit_etat'] = { init: function() {
-        const ligne = this.appendDummyInput();
-        champFeuStopbit(ligne, ": mettre le feu sur");
-        ligne.appendField(new Blockly.FieldDropdown(ETATS_STOPBIT), "ETAT");
+        this.appendDummyInput().appendField("STOP:bit : mettre le feu sur")
+            .appendField(new Blockly.FieldDropdown(ETATS_STOPBIT), "ETAT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_STOPBIT);
@@ -2981,12 +3007,11 @@ try {
     }};
     P.forBlock['stopbit_etat'] = function(block) {
         piloteStopbit();
-        return '_stopbit_feu(' + block.getFieldValue('ETAT') + argFeu(block) + ')\n';
+        return '_stopbit_feu(' + block.getFieldValue('ETAT') + argNum(block) + ')\n';
     };
     Blockly.Blocks['stopbit_led'] = { init: function() {
-        const ligne = this.appendDummyInput();
-        champFeuStopbit(ligne, ": feu");
-        ligne.appendField(new Blockly.FieldDropdown([["rouge", "pin0"], ["orange", "pin1"], ["vert", "pin2"]]), "COULEUR")
+        this.appendDummyInput().appendField("STOP:bit : feu")
+            .appendField(new Blockly.FieldDropdown([["rouge", "pin0"], ["orange", "pin1"], ["vert", "pin2"]]), "COULEUR")
             .appendField(new Blockly.FieldDropdown([["allumé", "1"], ["éteint", "0"]]), "ETAT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -2995,12 +3020,12 @@ try {
     }};
     P.forBlock['stopbit_led'] = function(block) {
         piloteStopbit();
-        // Champ COULEUR : pin0 / pin1 / pin2 = rouge / orange / vert, ramene a la broche cablee.
-        const broche = cablageKitronik(feuStopbit(block) === '2' ? 'stopbit2' : 'stopbit')[Number(block.getFieldValue('COULEUR').slice(3))] || block.getFieldValue('COULEUR');
+        // Champ COULEUR : pin0 / pin1 / pin2 = rouge / orange / vert, ramene a la broche cablee du bon feu.
+        const broche = cablageKitronik(cleExemplaire('stopbit', numeroModule(block)))[Number(block.getFieldValue('COULEUR').slice(3))] || block.getFieldValue('COULEUR');
         return '_stopbit_led(' + broche + ', ' + block.getFieldValue('ETAT') + ')\n';
     };
     Blockly.Blocks['stopbit_eteindre'] = { init: function() {
-        champFeuStopbit(this.appendDummyInput(), ": éteindre les trois feux");
+        this.appendDummyInput().appendField("STOP:bit : éteindre les trois feux");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_STOPBIT);
@@ -3008,38 +3033,8 @@ try {
     }};
     P.forBlock['stopbit_eteindre'] = function(block) {
         piloteStopbit();
-        return '_stopbit_feu(0, 0, 0' + argFeu(block) + ')\n';
+        return '_stopbit_feu(0, 0, 0' + argNum(block) + ')\n';
     };
-    /** Numero de feu montre sur tous les blocs STOP:bit des que le programme a deux feux ; un deuxieme bloc « cabler »
-        pose a cote d'un premier prend le feu 2 ; deux blocs « cabler » du meme feu : avertissement (un seul compte). */
-    let majFeuxPrevue = false;
-    function majChampsFeu() {
-        majFeuxPrevue = false;
-        const ws = window.workspace;
-        if (!ws || ws.isDragging && ws.isDragging()) return;
-        const cablages = ws.getAllBlocks(true).filter(b => b.type === 'stopbit_cablage');
-        if (cablages.length === 2 && cablages.every(b => feuStopbit(b) === '1')) cablages[1].setFieldValue('2', 'FEU');
-        const deux = deuxFeuxStopbit(ws);
-        ws.getAllBlocks(false).filter(b => /^stopbit_/.test(b.type)).forEach(b => {
-            const champ = b.getField('FEU');
-            if (champ && champ.isVisible() !== deux) { champ.setVisible(deux); if (b.rendered) b.queueRender ? b.queueRender() : b.render(); }
-        });
-        cablages.forEach(b => {
-            const double = cablages.some(x => x !== b && feuStopbit(x) === feuStopbit(b));
-            if (b.setWarningText) b.setWarningText(double ? "Deux blocs « STOP:bit : câbler » pour le même feu : un seul compte. Choisissez le feu 1 pour l'un, le feu 2 pour l'autre." : null);
-        });
-    }
-    // L'espace de travail est cree plus loin (Blockly.inject) : l'ecouteur s'installe des qu'il existe.
-    (function ecouterFeux() {
-        if (!window.workspace || !window.workspace.addChangeListener) { setTimeout(ecouterFeux, 100); return; }
-        window.workspace.addChangeListener(e => {
-            if (e.isUiEvent || majFeuxPrevue) return;
-            majFeuxPrevue = true;
-            setTimeout(majChampsFeu, 0);
-        });
-    })();
-
-    // ======================================================================
     // EXTENSION ELECFREAKS IOT:BIT (nov. 2026) : carte d'extension WiFi, buzzer et horloge.
     // ======================================================================
     // Carte EF03426 (fiche produit et wiki ELECFREAKS) : module WiFi Ai-WB2-12F (ESP-12F jusqu'a la V1.4) relie a la
@@ -3217,6 +3212,17 @@ try {
     const COULEUR_LAMPBIT = '#6B7280';
     function piloteLampbit() {
         importerMicrobit();
+        const nb = nombreExemplaires('lampbit');
+        if (nb > 1) {
+            pilote('lampbit', lignesExemplaires('lampbit', 'LAMPBIT', nb, 'lampadaire', 'lampe, capteur de lumiere').concat([
+                'def _lampbit_lampe(etat, n=1):',
+                '    _LAMPBITS[n - 1][0].write_digital(1 if etat else 0)',
+                '',
+                'def _lampbit_lumiere(n=1):',
+                '    return _LAMPBITS[n - 1][1].read_analog()',
+            ]));
+            return;
+        }
         const p = cablageKitronik('lampbit');
         matriceKitronik(p);
         pilote('lampbit', [
@@ -3239,7 +3245,7 @@ try {
     }};
     P.forBlock['lampbit_lampe'] = function(block) {
         piloteLampbit();
-        return '_lampbit_lampe(' + block.getFieldValue('ETAT') + ')\n';
+        return '_lampbit_lampe(' + block.getFieldValue('ETAT') + argNum(block) + ')\n';
     };
     Blockly.Blocks['lampbit_lumiere'] = { init: function() {
         this.appendDummyInput().appendField("LAMP:bit : niveau de lumière");
@@ -3247,9 +3253,9 @@ try {
         this.setColour(COULEUR_LAMPBIT);
         this.setTooltip("Lumière mesurée par le capteur du LAMP:bit (P1), de 0 (noir) à 1023 (très éclairé).");
     }};
-    P.forBlock['lampbit_lumiere'] = function() {
+    P.forBlock['lampbit_lumiere'] = function(block) {
         piloteLampbit();
-        return ['_lampbit_lumiere()', P.ORDER_FUNCTION_CALL];
+        return ['_lampbit_lumiere(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
     };
     Blockly.Blocks['lampbit_sombre'] = { init: function() {
         this.appendValueInput("SEUIL").setCheck("Number").appendField("LAMP:bit : il fait sombre (lumière sous");
@@ -3262,7 +3268,7 @@ try {
     P.forBlock['lampbit_sombre'] = function(block) {
         piloteLampbit();
         const seuil = P.valueToCode(block, 'SEUIL', P.ORDER_RELATIONAL) || '350';
-        return ['_lampbit_lumiere() < ' + seuil, P.ORDER_RELATIONAL];
+        return ['_lampbit_lumiere(' + argNumSeul(block) + ') < ' + seuil, P.ORDER_RELATIONAL];
     };
 
     // ======================================================================
@@ -3276,6 +3282,23 @@ try {
     function piloteAccessbit() {
         importerMicrobit();
         importerModule('music');
+        const nb = nombreExemplaires('accessbit');
+        if (nb > 1) {
+            pilote('accessbit', lignesExemplaires('accessbit', 'ACCESSBIT', nb, 'barriere', 'servomoteur, buzzer').concat([
+                'def _accessbit_barriere(angle, n=1):',
+                '    servo = _ACCESSBITS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+                '    sleep(1000)',
+                '    servo.write_digital(0)',
+                '',
+                'def _accessbit_bip(duree, nombre, n=1):',
+                '    for _ in range(max(1, min(10, int(nombre)))):',
+                '        music.pitch(1025, duree, pin=_ACCESSBITS[n - 1][1])',
+                '        sleep(duree)',
+            ]));
+            return;
+        }
         const [servo, buzzer] = cablageKitronik('accessbit');
         matriceKitronik([servo, buzzer]);
         pilote('accessbit', [
@@ -3304,7 +3327,7 @@ try {
     }};
     P.forBlock['accessbit_barriere'] = function(block) {
         piloteAccessbit();
-        return '_accessbit_barriere(' + block.getFieldValue('POSITION') + ')\n';
+        return '_accessbit_barriere(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
     };
     Blockly.Blocks['accessbit_bip'] = { init: function() {
         this.appendValueInput("NOMBRE").setCheck("Number").appendField("ACCESS:bit :")
@@ -3319,7 +3342,7 @@ try {
     P.forBlock['accessbit_bip'] = function(block) {
         piloteAccessbit();
         const nombre = P.valueToCode(block, 'NOMBRE', P.ORDER_NONE) || '1';
-        return '_accessbit_bip(' + block.getFieldValue('DUREE') + ', ' + nombre + ')\n';
+        return '_accessbit_bip(' + block.getFieldValue('DUREE') + ', ' + nombre + argNum(block) + ')\n';
     };
 
     // ======================================================================
@@ -3337,15 +3360,49 @@ try {
     const SEUIL_PLUIE_PERGOLA = 300;                            // « il pleut » : niveau d'eau au-dessus de ce seuil
     /** Broches du kit pergola : bloc « Pergola : câbler », sinon brochage du kit (P2, P1, P0), sinon cablage automatique
         quand la carte d'extension du montage ne le permet pas (calculerCablageKitronik). */
-    function cablagePergola() {
-        try { return cablageKitronik('pergola'); } catch (erreur) { return CABLAGE_PERGOLA_DEFAUT.slice(); }
+    // n : numero d'exemplaire (plusieurs pergolas, dec. 2026)
+    function cablagePergola(n) {
+        try { return cablageKitronik(cleExemplaire('pergola', n || 1)); } catch (erreur) { return CABLAGE_PERGOLA_DEFAUT.slice(); }
     }
     window.cablagePergola = cablagePergola;
-    window.modeCablagePergola = () => modeCablageKitronik('pergola');
-    window.simu_pergolaBroche = i => String(cablagePergola()[Number(i)] || 'pin0').replace('pin', '');
+    window.modeCablagePergola = n => modeCablageKitronik(cleExemplaire('pergola', n || 1));
+    window.simu_pergolaBroche = (i, n) => String(cablagePergola(n)[Number(i)] || 'pin0').replace('pin', '');
     function pilotePergola() {
         importerMicrobit();
         importerModule('neopixel');
+        const nb = nombreExemplaires('pergola');
+        if (nb > 1) {
+            pilote('pergola', ['# Kits pergola Technologie Services'].concat(
+                lignesExemplaires('pergola', 'PERGOLA', nb, 'pergola', 'servomoteur, ruban de 10 LED, capteur de pluie'), [
+                '_pergola_rubans = [neopixel.NeoPixel(p[1], 10) if p else None for p in _PERGOLAS]',
+                '',
+                'def _pergola_lames(angle, n=1):',
+                '    angle = max(0, min(180, int(angle)))',
+                '    servo = _PERGOLAS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + angle * 2000 / 180) * 1023 / 20000))',
+                '',
+                'def _pergola_rvb(couleur):',
+                '    return ((couleur >> 16) & 255, (couleur >> 8) & 255, couleur & 255)',
+                '',
+                'def _pergola_eclairage(couleur, n=1):',
+                '    _pergola_rubans[n - 1].fill(_pergola_rvb(couleur))',
+                '    _pergola_rubans[n - 1].show()',
+                '',
+                'def _pergola_led(numero, couleur, n=1):',
+                '    i = int(numero) - 1',
+                '    if 0 <= i < 10:',
+                '        _pergola_rubans[n - 1][i] = _pergola_rvb(couleur)',
+                '        _pergola_rubans[n - 1].show()',
+                '',
+                'def _pergola_eteindre(n=1):',
+                '    _pergola_rubans[n - 1].clear()',
+                '',
+                'def _pergola_eau(n=1):',
+                '    return _PERGOLAS[n - 1][2].read_analog()',
+            ]));
+            return;
+        }
         const [servo, led, pluie] = cablagePergola();
         matriceKitronik([servo, led, pluie]);
         pilote('pergola', [
@@ -3390,7 +3447,7 @@ try {
     }};
     P.forBlock['pergola_lames'] = function(block) {
         pilotePergola();
-        return '_pergola_lames(' + block.getFieldValue('POSITION') + ')\n';
+        return '_pergola_lames(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
     };
     Blockly.Blocks['pergola_angle'] = { init: function() {
         this.appendValueInput("ANGLE").setCheck("Number").appendField("Pergola : orienter les lames à");
@@ -3403,7 +3460,7 @@ try {
     }};
     P.forBlock['pergola_angle'] = function(block) {
         pilotePergola();
-        return '_pergola_lames(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + ')\n';
+        return '_pergola_lames(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + argNum(block) + ')\n';
     };
     Blockly.Blocks['pergola_eclairage'] = { init: function() {
         this.appendDummyInput().appendField("Pergola : éclairage en").appendField(menuCouleur(), "COULEUR");
@@ -3414,7 +3471,7 @@ try {
     }};
     P.forBlock['pergola_eclairage'] = function(block) {
         pilotePergola();
-        return '_pergola_eclairage(' + block.getFieldValue('COULEUR') + ')\n';
+        return '_pergola_eclairage(' + block.getFieldValue('COULEUR') + argNum(block) + ')\n';
     };
     Blockly.Blocks['pergola_led'] = { init: function() {
         this.appendValueInput("NUMERO").setCheck("Number").appendField("Pergola : LED n°");
@@ -3427,7 +3484,7 @@ try {
     }};
     P.forBlock['pergola_led'] = function(block) {
         pilotePergola();
-        return '_pergola_led(' + (P.valueToCode(block, 'NUMERO', P.ORDER_NONE) || '1') + ', ' + block.getFieldValue('COULEUR') + ')\n';
+        return '_pergola_led(' + (P.valueToCode(block, 'NUMERO', P.ORDER_NONE) || '1') + ', ' + block.getFieldValue('COULEUR') + argNum(block) + ')\n';
     };
     Blockly.Blocks['pergola_eteindre'] = { init: function() {
         this.appendDummyInput().appendField("Pergola : éteindre l'éclairage");
@@ -3436,9 +3493,9 @@ try {
         this.setColour(COULEUR_PERGOLA);
         this.setTooltip("Éteint les 10 LED du ruban.");
     }};
-    P.forBlock['pergola_eteindre'] = function() {
+    P.forBlock['pergola_eteindre'] = function(block) {
         pilotePergola();
-        return '_pergola_eteindre()\n';
+        return '_pergola_eteindre(' + argNumSeul(block) + ')\n';
     };
     Blockly.Blocks['pergola_pluie'] = { init: function() {
         this.appendDummyInput().appendField("Pergola : il pleut");
@@ -3446,9 +3503,9 @@ try {
         this.setColour(COULEUR_PERGOLA);
         this.setTooltip("Vrai quand le capteur de pluie (P0) est mouillé : niveau d'eau au-dessus de " + SEUIL_PLUIE_PERGOLA + ".");
     }};
-    P.forBlock['pergola_pluie'] = function() {
+    P.forBlock['pergola_pluie'] = function(block) {
         pilotePergola();
-        return ['_pergola_eau() > ' + SEUIL_PLUIE_PERGOLA, P.ORDER_RELATIONAL];
+        return ['_pergola_eau(' + argNumSeul(block) + ') > ' + SEUIL_PLUIE_PERGOLA, P.ORDER_RELATIONAL];
     };
     Blockly.Blocks['pergola_eau'] = { init: function() {
         this.appendDummyInput().appendField("Pergola : niveau d'eau");
@@ -3456,9 +3513,9 @@ try {
         this.setColour(COULEUR_PERGOLA);
         this.setTooltip("Mesure du capteur de pluie (P0), de 0 (sec) à 1023 (très mouillé).");
     }};
-    P.forBlock['pergola_eau'] = function() {
+    P.forBlock['pergola_eau'] = function(block) {
         pilotePergola();
-        return ['_pergola_eau()', P.ORDER_FUNCTION_CALL];
+        return ['_pergola_eau(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
     };
     Blockly.Blocks['pergola_cablage'] = { init: function() {
         const menu = (liste, defaut) => { const m = new Blockly.FieldDropdown(liste); m.setValue(defaut); return m; };
@@ -3473,7 +3530,7 @@ try {
     }};
     P.forBlock['pergola_cablage'] = function(block) {
         const p = c => 'P' + block.getFieldValue(c).slice(3);
-        return 'pass  # Pergola : servomoteur ' + p('SERVO') + ', LED ' + p('LED') + ', capteur de pluie ' + p('PLUIE') + '\n';
+        return 'pass  # Pergola' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : servomoteur ' + p('SERVO') + ', LED ' + p('LED') + ', capteur de pluie ' + p('PLUIE') + '\n';
     };
 
     // ======================================================================
@@ -3487,14 +3544,31 @@ try {
     const COULEUR_PORTAIL = '#C2410C';
     const CABLAGE_PORTAIL_DEFAUT = ['pin0'];
     const ANGLE_PORTAIL_OUVERT = 175;
-    function cablagePortail() {
-        try { return cablageKitronik('portail'); } catch (erreur) { return CABLAGE_PORTAIL_DEFAUT.slice(); }
+    function cablagePortail(n) {
+        try { return cablageKitronik(cleExemplaire('portail', n || 1)); } catch (erreur) { return CABLAGE_PORTAIL_DEFAUT.slice(); }
     }
     window.cablagePortail = cablagePortail;
-    window.modeCablagePortail = () => modeCablageKitronik('portail');
-    window.simu_portailBroche = () => String(cablagePortail()[0] || 'pin0').replace('pin', '');
+    window.modeCablagePortail = n => modeCablageKitronik(cleExemplaire('portail', n || 1));
+    window.simu_portailBroche = n => String(cablagePortail(n)[0] || 'pin0').replace('pin', '');
     function pilotePortail() {
         importerMicrobit();
+        const nb = nombreExemplaires('portail');
+        if (nb > 1) {
+            pilote('portail', ['# Kits portail a bras articule Technologie Services'].concat(
+                lignesExemplaires('portail', 'PORTAIL', nb, 'portail', 'servomoteur'), [
+                '_portail_a = [0] * ' + nb,
+                '',
+                'def _portail_servo(angle, n=1):',
+                '    _portail_a[n - 1] = max(0, min(180, int(angle)))',
+                '    servo = _PORTAILS[n - 1][0]',
+                '    servo.set_analog_period(20)',
+                '    servo.write_analog(int((500 + _portail_a[n - 1] * 2000 / 180) * 1023 / 20000))',
+                '',
+                'def _portail_angle(n=1):',
+                '    return _portail_a[n - 1]',
+            ]));
+            return;
+        }
         const [servo] = cablagePortail();
         matriceKitronik([servo]);
         pilote('portail', [
@@ -3523,7 +3597,7 @@ try {
     }};
     P.forBlock['portail_mouvement'] = function(block) {
         pilotePortail();
-        return '_portail_servo(' + block.getFieldValue('POSITION') + ')\n';
+        return '_portail_servo(' + block.getFieldValue('POSITION') + argNum(block) + ')\n';
     };
     Blockly.Blocks['portail_angle'] = { init: function() {
         this.appendValueInput("ANGLE").setCheck("Number").appendField("Portail : servomoteur à");
@@ -3536,7 +3610,7 @@ try {
     }};
     P.forBlock['portail_angle'] = function(block) {
         pilotePortail();
-        return '_portail_servo(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + ')\n';
+        return '_portail_servo(' + (P.valueToCode(block, 'ANGLE', P.ORDER_NONE) || '0') + argNum(block) + ')\n';
     };
     Blockly.Blocks['portail_ouvert'] = { init: function() {
         this.appendDummyInput().appendField("Portail : ouvert");
@@ -3544,9 +3618,9 @@ try {
         this.setColour(COULEUR_PORTAIL);
         this.setTooltip("Vrai quand le dernier angle demandé au servomoteur est d'au moins 90° (portail à moitié ouvert ou plus).");
     }};
-    P.forBlock['portail_ouvert'] = function() {
+    P.forBlock['portail_ouvert'] = function(block) {
         pilotePortail();
-        return ['_portail_angle() >= 90', P.ORDER_RELATIONAL];
+        return ['_portail_angle(' + argNumSeul(block) + ') >= 90', P.ORDER_RELATIONAL];
     };
     Blockly.Blocks['portail_angle_valeur'] = { init: function() {
         this.appendDummyInput().appendField("Portail : angle du servomoteur");
@@ -3554,9 +3628,9 @@ try {
         this.setColour(COULEUR_PORTAIL);
         this.setTooltip("Dernier angle demandé au servomoteur du portail (0 à 180°).");
     }};
-    P.forBlock['portail_angle_valeur'] = function() {
+    P.forBlock['portail_angle_valeur'] = function(block) {
         pilotePortail();
-        return ['_portail_angle()', P.ORDER_FUNCTION_CALL];
+        return ['_portail_angle(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
     };
     Blockly.Blocks['portail_cablage'] = { init: function() {
         const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin0');
@@ -3567,7 +3641,7 @@ try {
         this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le servomoteur est sur P0, comme sur la notice du kit.");
     }};
     P.forBlock['portail_cablage'] = function(block) {
-        return 'pass  # Portail : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
+        return 'pass  # Portail' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : servomoteur P' + block.getFieldValue('SERVO').slice(3) + '\n';
     };
 
     // ======================================================================
@@ -3581,14 +3655,27 @@ try {
     const COULEUR_PORTE = '#C2410C';
     const CABLAGE_PORTE_DEFAUT = ['pin1'];
     const SEUIL_AIMANT_PORTE = 100;
-    function cablagePorte() {
-        try { return cablageKitronik('porte'); } catch (erreur) { return CABLAGE_PORTE_DEFAUT.slice(); }
+    function cablagePorte(n) {
+        try { return cablageKitronik(cleExemplaire('porte', n || 1)); } catch (erreur) { return CABLAGE_PORTE_DEFAUT.slice(); }
     }
     window.cablagePorte = cablagePorte;
-    window.modeCablagePorte = () => modeCablageKitronik('porte');
-    window.simu_porteBroche = () => String(cablagePorte()[0] || 'pin1').replace('pin', '');
+    window.modeCablagePorte = n => modeCablageKitronik(cleExemplaire('porte', n || 1));
+    window.simu_porteBroche = n => String(cablagePorte(n)[0] || 'pin1').replace('pin', '');
     function pilotePorte() {
         importerMicrobit();
+        const nb = nombreExemplaires('porte');
+        if (nb > 1) {
+            // La boussole ne mesure que l'aimant de la porte 1 (la seule pres de la micro:bit)
+            pilote('porte', ["# Kits porte d'entree Technologie Services ; aimant de la porte 1 mesure par la boussole"].concat(
+                lignesExemplaires('porte', 'PORTE', nb, 'porte', 'detecteur de mouvement'), [
+                'def _porte_mouvement(n=1):',
+                '    return _PORTES[n - 1][0].read_digital() == 1',
+                '',
+                'def _porte_force():',
+                '    return compass.get_x() / 1000',
+            ]));
+            return;
+        }
         const [pir] = cablagePorte();
         matriceKitronik([pir]);
         pilote('porte', [
@@ -3605,7 +3692,8 @@ try {
         this.appendDummyInput().appendField("Porte : fermée");
         this.setOutput(true, "Boolean");
         this.setColour(COULEUR_PORTE);
-        this.setTooltip("Vrai quand l'aimant de la porte est contre la micro:bit : champ magnétique de plus de 100 µT sur l'axe x.");
+        this.setTooltip("Vrai quand l'aimant de la porte est contre la micro:bit : champ magnétique de plus de 100 µT sur l'axe x. " +
+            "Avec plusieurs portes, seule la porte 1 est mesurée : la micro:bit n'a qu'une boussole.");
     }};
     P.forBlock['porte_fermee'] = function() {
         pilotePorte();
@@ -3627,9 +3715,9 @@ try {
         this.setColour(COULEUR_PORTE);
         this.setTooltip("Vrai quand le détecteur de mouvement PIR voit passer quelqu'un devant la porte.");
     }};
-    P.forBlock['porte_mouvement'] = function() {
+    P.forBlock['porte_mouvement'] = function(block) {
         pilotePorte();
-        return ['_porte_mouvement()', P.ORDER_FUNCTION_CALL];
+        return ['_porte_mouvement(' + argNumSeul(block) + ')', P.ORDER_FUNCTION_CALL];
     };
     Blockly.Blocks['porte_cablage'] = { init: function() {
         const m = new Blockly.FieldDropdown(BROCHES_KITRONIK); m.setValue('pin1');
@@ -3640,8 +3728,83 @@ try {
         this.setTooltip("Facultatif, dans « au démarrage » : sans ce bloc, le détecteur est sur P1, comme sur la notice du kit.");
     }};
     P.forBlock['porte_cablage'] = function(block) {
-        return 'pass  # Porte : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
+        return 'pass  # Porte' + (numeroModule(block) !== '1' ? ' ' + numeroModule(block) : '') + ' : detecteur de mouvement P' + block.getFieldValue('PIR').slice(3) + '\n';
     };
+
+
+    // ======================================================================
+    // NUMERO D'EXEMPLAIRE DES CARTES KITRONIK ET DES KITS (dec. 2026, demande de l'utilisateur : jusqu'a 3 exemplaires)
+    // ======================================================================
+    // Chaque bloc de ces modules recoit un menu « numero » (1 a 3 ; champ FEU pour la STOP:bit, NUM pour les autres),
+    // place juste apres le nom du module : « LAMP:bit [2] : lampe ». Il n'est montre que si le programme a plusieurs
+    // exemplaires de ce module (deux blocs « cabler », ou un bloc deja sur le numero 2 ou 3). Un bloc « cabler » pose a cote
+    // d'un autre du meme numero prend le premier numero libre ; au-dela de trois, avertissement.
+    // « Porte : fermee » et « Porte : champ de l'aimant » n'ont pas de numero : la boussole de la micro:bit ne mesure que la
+    // porte 1 (choix de l'utilisateur).
+    const BLOCS_SANS_NUMERO = /^porte_(fermee|force)$/;
+    const extDuBloc = type => EXTS_MULTI.find(e => type.startsWith(e + '_')) || '';
+    const nomChampNumero = ext => (ext === 'stopbit' ? 'FEU' : 'NUM');
+    function plusieursExemplaires(ws, ext) {
+        const blocs = ws.getAllBlocks(false).filter(b => extDuBloc(b.type) === ext);
+        return blocs.filter(b => b.type === ext + '_cablage').length >= 2 || blocs.some(b => numeroModule(b) !== '1');
+    }
+    Object.keys(Blockly.Blocks).filter(t => extDuBloc(t) && !BLOCS_SANS_NUMERO.test(t)).forEach(type => {
+        const init = Blockly.Blocks[type].init;
+        Blockly.Blocks[type].init = function() {
+            init.call(this);
+            const ext = extDuBloc(type), entree = this.inputList[0];
+            const i = entree ? entree.fieldRow.findIndex(ch => ch instanceof Blockly.FieldLabel) : -1;
+            if (i < 0) return;
+            // « LAMP:bit : lampe » -> « LAMP:bit » + numero + « : lampe » (les deux-points du nom, « LAMP:bit », restent)
+            const libelle = entree.fieldRow[i], m = /^(.+?)(\s?:(?:\s.*)?)$/.exec(String(libelle.getValue()));
+            const menu = new Blockly.FieldDropdown(Array.from({ length: MAX_EXEMPLAIRES }, (x, k) => [String(k + 1), String(k + 1)]));
+            if (m) libelle.setValue(m[1]);
+            entree.insertFieldAt(i + 1, menu, nomChampNumero(ext));
+            if (m && m[2].trim()) entree.insertFieldAt(i + 2, new Blockly.FieldLabel(m[2].trim()));
+            menu.setVisible(!!(window.workspace && plusieursExemplaires(window.workspace, ext)));
+        };
+    });
+    let majNumerosPrevue = false, dernierNumeroChange = '';
+    function majChampsNumeros() {
+        majNumerosPrevue = false;
+        const ws = window.workspace;
+        if (!ws || (ws.isDragging && ws.isDragging())) return;
+        EXTS_MULTI.forEach(ext => {
+            const champ = nomChampNumero(ext);
+            // Le bloc dont l'eleve vient de changer le numero garde son choix ; un doublon prend le premier numero libre.
+            const cablages = ws.getAllBlocks(true).filter(b => b.type === ext + '_cablage')
+                .sort((a, b) => (b.id === dernierNumeroChange) - (a.id === dernierNumeroChange));
+            const pris = new Set();
+            cablages.forEach(b => {
+                let n = numeroModule(b);
+                if (pris.has(n)) {
+                    const libre = Array.from({ length: MAX_EXEMPLAIRES }, (x, k) => String(k + 1)).find(x => !pris.has(x));
+                    if (libre) { b.setFieldValue(libre, champ); n = libre; }
+                }
+                pris.add(n);
+            });
+            const plusieurs = plusieursExemplaires(ws, ext);
+            ws.getAllBlocks(false).filter(b => extDuBloc(b.type) === ext).forEach(b => {
+                const f = b.getField(champ);
+                if (f && f.isVisible() !== plusieurs) { f.setVisible(plusieurs); if (b.rendered) { if (b.queueRender) b.queueRender(); else b.render(); } }
+            });
+            ws.getAllBlocks(true).filter(b => b.type === ext + '_cablage').forEach((b, k) => {
+                if (b.setWarningText) b.setWarningText(k >= MAX_EXEMPLAIRES ? "Trois exemplaires au plus : ce bloc « câbler » est ignoré." : null);
+            });
+        });
+        dernierNumeroChange = '';
+    }
+    // L'espace de travail est cree plus loin (Blockly.inject) : l'ecouteur s'installe des qu'il existe.
+    (function ecouterNumeros() {
+        if (!window.workspace || !window.workspace.addChangeListener) { setTimeout(ecouterNumeros, 100); return; }
+        window.workspace.addChangeListener(e => {
+            if (e.isUiEvent) return;
+            if (e.type === Blockly.Events.BLOCK_CHANGE && (e.name === 'FEU' || e.name === 'NUM')) dernierNumeroChange = e.blockId;
+            if (majNumerosPrevue) return;
+            majNumerosPrevue = true;
+            setTimeout(majChampsNumeros, 0);
+        });
+    })();
 
     // --- Ecran OLED 0,96" 128x64 (Grove OLED Display 0.96", SSD1315 / SSD1306, I2C 0x3C) ---
     //
@@ -9084,8 +9247,8 @@ try {
         stopbit_cablage: "Quand la STOP:bit est reliée par des fils (pinces crocodile ou cavaliers) au lieu d'être vissée sur la " +
             "carte, choisit la broche de chaque feu. Indispensable pour l'utiliser avec la Motor:bit ou avec le LAMP:bit et " +
             "l'ACCESS:bit, qui prennent aussi P0 à P2. Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) l'éteint. " +
-            "Deux feux : posez deux blocs « câbler » ; le deuxième prend le feu 2, et chaque bloc STOP:bit affiche alors " +
-            "le numéro du feu qu'il commande.",
+            "Plusieurs feux (trois au plus) : posez un bloc « câbler » par feu ; chacun prend un numéro, et chaque bloc " +
+            "STOP:bit affiche alors le numéro du feu qu'il commande. Il en va de même pour le LAMP:bit, l'ACCESS:bit et les kits.",
         lampbit_cablage: "Quand le LAMP:bit est relié par des fils, choisit la broche de la lampe et celle du capteur de lumière " +
             "(entrée analogique : P0, P1, P2, P3, P4 ou P10). Une broche de la matrice de LED l'éteint.",
         iotbit_wifi: "Met en route le module WiFi de la carte ELECFREAKS IoT:bit (relié par P8 et P12) et le connecte au " +
@@ -11174,10 +11337,10 @@ try {
         }
 
         // ---- STOP:bit : _stopbit_feu(r, o, v) avec 0 ou 1, _stopbit_led(pin0 | pin1 | pin2, 0 ou 1) ----
-        // Deux feux (dec. 2026) : 4e argument de _stopbit_feu = numero du feu ; _stopbit_led : broche du feu 1 ou du feu 2.
+        // Plusieurs feux (dec. 2026) : 4e argument de _stopbit_feu = numero du feu ; _stopbit_led : broche de l'un des feux.
         if (estAppel(appel, '_stopbit_feu') && (appel.args.length === 3 || appel.args.length === 4)) {
             const etat = appel.args.slice(0, 3).map(valeurConstante).join(', ');
-            const feu = appel.args.length === 4 && valeurConstante(appel.args[3]) === 2 ? '2' : '1';
+            const feu = numeroImport(appel.args[3]);
             if (etat === '0, 0, 0') return { bloc: { type: 'stopbit_eteindre', fields: { FEU: feu } }, consommees: 1 };
             if (['1, 0, 0', '1, 1, 0', '0, 0, 1', '0, 1, 0'].includes(etat)) {
                 return { bloc: { type: 'stopbit_etat', fields: { ETAT: etat, FEU: feu } }, consommees: 1 };
@@ -11186,8 +11349,8 @@ try {
         if (estAppel(appel, '_stopbit_led') && appel.args.length === 2) {
             // Broche cablee -> couleur (rouge, orange, vert = rang 0, 1, 2 du cablage relu dans le pilote, P0 a P2 sinon).
             const broche = identifiantNom(appel.args[0]), etat = valeurConstante(appel.args[1]);
-            const rang1 = cablageStopbitImport.indexOf(broche), rang2 = cablageStopbit2Import.indexOf(broche);
-            const rang = rang1 >= 0 ? rang1 : rang2, feu = rang1 >= 0 ? '1' : '2';
+            const k = cablagesStopbitImport.findIndex(c => c.includes(broche));
+            const rang = k >= 0 ? cablagesStopbitImport[k].indexOf(broche) : -1, feu = String(k + 1);
             if (rang >= 0 && (etat === 0 || etat === 1)) {
                 return { bloc: { type: 'stopbit_led', fields: { COULEUR: 'pin' + rang, ETAT: String(etat), FEU: feu } }, consommees: 1 };
             }
@@ -11210,18 +11373,19 @@ try {
         }
 
         // ---- LAMP:bit : _lampbit_lampe(0 ou 1) ; ACCESS:bit : _accessbit_barriere(0 ou 90), _accessbit_bip(200 ou 800, n) ----
-        if (estAppel(appel, '_lampbit_lampe') && appel.args.length === 1) {
+        // Plusieurs exemplaires (dec. 2026) : numero en dernier argument (absent = 1).
+        if (estAppel(appel, '_lampbit_lampe') && (appel.args.length === 1 || appel.args.length === 2)) {
             const etat = valeurConstante(appel.args[0]);
-            if (etat === 0 || etat === 1) return { bloc: { type: 'lampbit_lampe', fields: { ETAT: String(etat) } }, consommees: 1 };
+            if (etat === 0 || etat === 1) return { bloc: { type: 'lampbit_lampe', fields: { ETAT: String(etat), NUM: numeroImport(appel.args[1]) } }, consommees: 1 };
         }
-        if (estAppel(appel, '_accessbit_barriere') && appel.args.length === 1) {
+        if (estAppel(appel, '_accessbit_barriere') && (appel.args.length === 1 || appel.args.length === 2)) {
             const angle = valeurConstante(appel.args[0]);
-            if (angle === 0 || angle === 90) return { bloc: { type: 'accessbit_barriere', fields: { POSITION: String(angle) } }, consommees: 1 };
+            if (angle === 0 || angle === 90) return { bloc: { type: 'accessbit_barriere', fields: { POSITION: String(angle), NUM: numeroImport(appel.args[1]) } }, consommees: 1 };
         }
-        if (estAppel(appel, '_accessbit_bip') && appel.args.length === 2) {
+        if (estAppel(appel, '_accessbit_bip') && (appel.args.length === 2 || appel.args.length === 3)) {
             const duree = valeurConstante(appel.args[0]);
             if (duree === 200 || duree === 800) {
-                return { bloc: { type: 'accessbit_bip', fields: { DUREE: String(duree) },
+                return { bloc: { type: 'accessbit_bip', fields: { DUREE: String(duree), NUM: numeroImport(appel.args[2]) },
                                  inputs: { NOMBRE: { block: reconstruireExpression(appel.args[1]) } } }, consommees: 1 };
             }
         }
@@ -11609,28 +11773,40 @@ try {
             blocs.push({ type: c.bloc, fields });
         };
         const lire = (ext, motif) => { const m = pilotes[ext] && motif.exec(pilotes[ext]); return m ? m.slice(1) : []; };
-        // Deux STOP:bit (dec. 2026) : un bloc « cabler » par feu, recree meme sur P0 a P2 (sinon le cablage
-        // automatique les deplacerait) ; un feu en cablage automatique n'en a pas besoin.
-        const feu2 = pilotes.stopbit && /^_STOPBIT2 = \((pin\d+), (pin\d+), (pin\d+)\)(.*)$/m.exec(pilotes.stopbit);
-        if (feu2) {
-            [[/^_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)(.*)$/m.exec(pilotes.stopbit), '1'], [feu2, '2']].forEach(([m, feu]) => {
-                if (!m || /cablage automatique/.test(m[4])) return;
-                blocs.push({ type: 'stopbit_cablage', fields: { FEU: feu, ROUGE: m[1], ORANGE: m[2], VERT: m[3] } });
-            });
-        } else ajouter('stopbit', ['ROUGE', 'ORANGE', 'VERT'], lire('stopbit', /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/));
-        ajouter('lampbit', ['LAMPE', 'CAPTEUR'], [lire('lampbit', /(pin\d+)\.write_digital/)[0], lire('lampbit', /return (pin\d+)\.read_analog/)[0]]);
-        ajouter('accessbit', ['SERVO', 'BUZZER'], [lire('accessbit', /(pin\d+)\.set_analog_period/)[0], lire('accessbit', /pin=(pin\d+)/)[0]]);
+        // Plusieurs exemplaires (dec. 2026) : pilote a lignes « _NOM2 = (broches)   # ... » et tuple « _NOMS ». Un bloc
+        // « cabler » par exemplaire, recree meme sur les broches d'origine (sinon le cablage automatique les deplacerait) ;
+        // un exemplaire en cablage automatique n'en a pas besoin.
+        const multi = {};
+        Object.keys(pilotes).forEach(nom => {
+            const base = extDeCle(nom), c = CABLAGE_KITRONIK[base];
+            if (!c || !new RegExp('^_' + base.toUpperCase() + 'S = ', 'm').test(pilotes[nom])) return;
+            multi[base] = true;
+            const motif = new RegExp('^_' + base.toUpperCase() + '(\\d?) = \\(([^)]*)\\)(.*)$', 'gm');
+            let m;
+            while ((m = motif.exec(pilotes[nom]))) {
+                const broches = m[2].split(',').map(x => x.trim()).filter(Boolean);
+                if (/cablage automatique/.test(m[3]) || broches.length !== c.champs.length || broches.some(x => !/^pin\d+$/.test(x))) continue;
+                const fields = { [base === 'stopbit' ? 'FEU' : 'NUM']: m[1] || '1' };
+                c.champs.forEach((ch, i) => { fields[ch] = broches[i]; });
+                blocs.push({ type: c.bloc, fields });
+            }
+        });
+        if (!multi.stopbit) ajouter('stopbit', ['ROUGE', 'ORANGE', 'VERT'], lire('stopbit', /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/));
+        if (!multi.lampbit) ajouter('lampbit', ['LAMPE', 'CAPTEUR'], [lire('lampbit', /(pin\d+)\.write_digital/)[0], lire('lampbit', /return (pin\d+)\.read_analog/)[0]]);
+        if (!multi.accessbit) ajouter('accessbit', ['SERVO', 'BUZZER'], [lire('accessbit', /(pin\d+)\.set_analog_period/)[0], lire('accessbit', /pin=(pin\d+)/)[0]]);
         return blocs;
     }
 
     // Broches de la STOP:bit pendant une reconstruction (reconstruction de « feu ... allume / eteint »).
-    let cablageStopbitImport = ['pin0', 'pin1', 'pin2'], cablageStopbit2Import = [];
+    // Broches de chaque feu relues dans le pilote (feu 1, 2, 3) ; numero d'exemplaire en dernier argument d'un appel.
+    let cablagesStopbitImport = [['pin0', 'pin1', 'pin2']];
+    const numeroImport = arg => { const v = arg ? valeurConstante(arg) : 1; return v === 2 || v === 3 ? String(v) : '1'; };
     function reconstruireDepuisCode(code) {
         const cablages = cablagesDuCode(code);
-        const feu = /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/.exec(code);
-        cablageStopbitImport = feu ? feu.slice(1) : ['pin0', 'pin1', 'pin2'];
-        const feu2 = /_STOPBIT2 = \((pin\d+), (pin\d+), (pin\d+)\)/.exec(code);
-        cablageStopbit2Import = feu2 ? feu2.slice(1) : [];
+        cablagesStopbitImport = [1, 2, 3].map(n => {
+            const feu = new RegExp('_STOPBIT' + (n > 1 ? n : '') + ' = \\((pin\\d+), (pin\\d+), (pin\\d+)\\)').exec(code);
+            return feu ? feu.slice(1) : n === 1 ? ['pin0', 'pin1', 'pin2'] : [];
+        });
         const resultatJson = window.analyserCodePython(retirerPilotes(code));
         const resultat = JSON.parse(resultatJson);
         if (!resultat.ok) return null;
@@ -12548,60 +12724,103 @@ try {
      * d'avance sur quelle broche la LED est câblée, et montrer les neuf broches
      * ferait un mur de pastilles éteintes.
      */
+    // ---- PLUSIEURS EXEMPLAIRES (dec. 2026, demande de l'utilisateur : jusqu'a 3 de chaque module, cote a cote) ----
+    // Dans chaque section, les exemplaires sont dans « .exemplaires » : le premier est dans la page, les suivants sont des
+    // copies dont les id prennent « -2 », « -3 » (idN). Titre « Lampadaire 1 », « Lampadaire 2 »... montre a partir de deux.
+    const MAX_EXEMPLAIRES_SIMU = 3;
+    const idN = (id, n) => (Number(n) > 1 ? id + '-' + Number(n) : id);
+    const elN = (id, n) => document.getElementById(idN(id, n));
+    const nbExemplaires = ext => (window.nombreExemplaires ? window.nombreExemplaires(ext) : 1);
+    const TITRES_EXEMPLAIRE = { stopbit: 'Feu', lampbit: 'Lampadaire', accessbit: 'Barrière', pergola: 'Pergola', portail: 'Portail', porte: 'Porte' };
+    function exemplairesSection(ext, nb) {
+        const conteneur = document.querySelector('#grove-sec-' + ext + ' .exemplaires');
+        if (!conteneur) return;
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const liste = [...conteneur.children].filter(e => e.classList.contains('exemplaire'));
+        const modele = liste[0];
+        while (modele && liste.length < nb) {
+            const n = liste.length + 1, copie = modele.cloneNode(true);
+            copie.dataset.n = String(n);
+            copie.querySelectorAll('[id]').forEach(e => { e.id = idN(e.id, n); });
+            copie.querySelectorAll('label[for]').forEach(e => e.setAttribute('for', idN(e.getAttribute('for'), n)));
+            copie.querySelectorAll('[aria-label]').forEach(e => e.setAttribute('aria-label', e.getAttribute('aria-label') + ' (' + n + ')'));
+            copie.querySelectorAll('input[type="range"]').forEach(e => { e.value = e.defaultValue; });
+            copie.querySelectorAll('.allume, .actif').forEach(e => e.classList.remove('allume', 'actif'));
+            conteneur.appendChild(copie);
+            liste.push(copie);
+        }
+        liste.forEach((e, k) => {
+            e.hidden = k >= nb;
+            const t = e.querySelector('.exemplaire-titre');
+            if (t) { t.hidden = nb < 2; t.textContent = tr(TITRES_EXEMPLAIRE[ext]) + ' ' + (k + 1); }
+        });
+        conteneur.classList.toggle('plusieurs', nb > 1);
+    }
+    /** Numero de l'exemplaire qui contient un element (1 hors copie). */
+    const numeroExemplaire = el => { const e = el && el.closest && el.closest('.exemplaire'); return e ? Number(e.dataset.n || 1) : 1; };
+
     // Feu Kitronik STOP:bit : rouge P0, orange P1, vert P2 (allume des que la broche n'est pas a 0, comme la vraie LED).
     const FEUX_STOPBIT = [['rouge', 0, 'Rouge'], ['orange', 1, 'Orange'], ['vert', 2, 'Vert']];
-    // Deux STOP:bit (dec. 2026) : le feu 2 a son dessin et sa legende (#grove-stopbit2-...), montres s'il est utilise.
     function dessinerStopbit() {
         const tr = t => (window.tr ? window.tr(t) : t);
-        const res = window.cablageKitronikEtat ? window.cablageKitronikEtat() : null;
-        const deux = !!(res && res.stopbit2 && res.stopbit2.utilisee);
-        const module2 = document.getElementById('grove-stopbit2-module');
-        if (module2) module2.hidden = !deux;
-        document.querySelectorAll('.stopbit-numero').forEach(e => { e.hidden = !deux; });
-        [['stopbit', 'grove-stopbit-visuel', 'grove-stopbit-etat'], ['stopbit2', 'grove-stopbit2-visuel', 'grove-stopbit2-etat']].forEach(([ext, idSvg, idEtat]) => {
-            const svg = document.getElementById(idSvg);
-            if (!svg || (ext === 'stopbit2' && !deux)) return;
+        const nb = nbExemplaires('stopbit');
+        exemplairesSection('stopbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const svg = elN('grove-stopbit-visuel', n);
+            if (!svg) continue;
             const lignes = FEUX_STOPBIT.map(([classe, i, nom]) => {
-                const broche = window.simu_kitronikBroche(ext, i);   // broche cablee (bloc « STOP:bit : cabler »)
+                const broche = window.simu_kitronikBroche('stopbit', i, n);   // broche cablee (bloc « STOP:bit : cabler »)
                 const allume = (etatLeds[broche] || 0) > 0;
                 svg.querySelector('.stopbit-feu.' + classe).classList.toggle('allume', allume);
                 return '<div><b>' + tr(nom) + '</b> (P' + broche + ') : ' + tr(allume ? 'allumé' : 'éteint') + '</div>';
             });
-            const zone = document.getElementById(idEtat);
+            const zone = elN('grove-stopbit-etat', n);
             if (zone) zone.innerHTML = lignes.join('');
-        });
+        }
     }
 
-    // LAMP:bit : lampe allumee d'apres P0 (_lampbit_lampe passe par simu_led), lumiere ambiante lue sur le curseur.
+    // LAMP:bit : lampe allumee d'apres sa broche (_lampbit_lampe passe par simu_led), lumiere ambiante lue sur son curseur.
     function dessinerLampbit() {
-        const svg = document.getElementById('grove-lampbit-visuel');
-        if (!svg) return;
-        const brocheLampe = window.simu_kitronikBroche('lampbit', 0);
-        const capteur = document.getElementById('grove-lampbit-capteur');
-        if (capteur) capteur.textContent = 'P' + window.simu_kitronikBroche('lampbit', 1);
-        const allumee = (etatLeds[brocheLampe] || 0) > 0;
-        svg.classList.toggle('allume', allumee);
-        const zone = document.getElementById('grove-lampbit-etat');
-        if (zone) zone.textContent = (window.tr ? window.tr('Lampe') : 'Lampe') + ' (P' + brocheLampe + ') : ' +
-            (window.tr ? window.tr(allumee ? 'allumée' : 'éteinte') : (allumee ? 'allumée' : 'éteinte'));
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('lampbit');
+        exemplairesSection('lampbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const svg = elN('grove-lampbit-visuel', n);
+            if (!svg) continue;
+            const brocheLampe = window.simu_kitronikBroche('lampbit', 0, n);
+            const capteur = elN('grove-lampbit-capteur', n);
+            if (capteur) capteur.textContent = 'P' + window.simu_kitronikBroche('lampbit', 1, n);
+            const allumee = (etatLeds[brocheLampe] || 0) > 0;
+            svg.classList.toggle('allume', allumee);
+            const zone = elN('grove-lampbit-etat', n);
+            if (zone) zone.textContent = tr('Lampe') + ' (P' + brocheLampe + ') : ' + tr(allumee ? 'allumée' : 'éteinte');
+        }
     }
-    const curseurLampbit = document.getElementById('grove-lampbit-lumiere');
-    function afficherLumiereLampbit() {
-        const v = document.getElementById('grove-lampbit-lumiere-val');
-        if (v && curseurLampbit) v.textContent = curseurLampbit.value;
+    function afficherLumiereLampbit(n) {
+        const v = elN('grove-lampbit-lumiere-val', n), c = elN('grove-lampbit-lumiere', n);
+        if (v && c) v.textContent = c.value;
     }
-    if (curseurLampbit) { curseurLampbit.addEventListener('input', afficherLumiereLampbit); afficherLumiereLampbit(); }
-    window.simu_lampbitLumiere = () => (curseurLampbit ? Number(curseurLampbit.value) : 600);
+    // Curseurs des copies : un seul ecouteur sur la section (les copies sont creees plus tard)
+    const secLampbit = document.getElementById('grove-sec-lampbit');
+    if (secLampbit) secLampbit.addEventListener('input', e => {
+        if (e.target && /^grove-lampbit-lumiere(-\d)?$/.test(e.target.id)) afficherLumiereLampbit(numeroExemplaire(e.target));
+    });
+    afficherLumiereLampbit(1);
+    window.simu_lampbitLumiere = n => { const c = elN('grove-lampbit-lumiere', n || 1); return c ? Number(c.value) : 600; };
 
     // ACCESS:bit : barriere dessinee, baissee (90 deg) au depart comme apres l'initialisation de Kitronik.
-    let angleAccessbit = 90;
+    let anglesAccessbit = new Array(MAX_EXEMPLAIRES_SIMU).fill(90);
     function dessinerAccessbit() {
-        const bras = document.getElementById('grove-accessbit-bras');
-        if (bras) bras.setAttribute('transform', 'rotate(' + (angleAccessbit - 90) + ' 20 70)');
-        const zone = document.getElementById('grove-accessbit-etat');
-        const levee = angleAccessbit < 45;
-        if (zone) zone.textContent = (window.tr ? window.tr('Barrière') : 'Barrière') + ' : ' +
-            (window.tr ? window.tr(levee ? 'levée' : 'baissée') : (levee ? 'levée' : 'baissée'));
+        const tr = t => (window.tr ? window.tr(t) : t);
+        const nb = nbExemplaires('accessbit');
+        exemplairesSection('accessbit', nb);
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesAccessbit[n - 1];
+            const bras = elN('grove-accessbit-bras', n);
+            if (bras) bras.setAttribute('transform', 'rotate(' + (angle - 90) + ' 20 70)');
+            const zone = elN('grove-accessbit-etat', n);
+            if (zone) zone.textContent = tr('Barrière') + ' : ' + tr(angle < 45 ? 'levée' : 'baissée');
+        }
     }
     // ---- Extension IoT:bit (nov. 2026) : etat affiche dans « Peripheriques » (aucune vraie connexion) ----
     let etatIot = null;
@@ -12628,95 +12847,120 @@ try {
     window.simu_iotRecevoir = function() { const m = messageIotEnAttente; messageIotEnAttente = ''; return m; };
     window.iotTest = { etat: () => etatIot };
 
-    // ---- Kit pergola Technologie Services (dec. 2026) : lames inclinees, 10 LED, curseur « Pluie » ----
-    let anglePergola = 0;
-    let ledsPergola = new Array(10).fill(0);
+    // ---- Kit pergola Technologie Services (dec. 2026) : lames inclinees, 10 LED, curseur « Pluie » ; un etat par pergola ----
+    let anglesPergola = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
+    let ledsPergolas = Array.from({ length: MAX_EXEMPLAIRES_SIMU }, () => new Array(10).fill(0));
     function dessinerPergola() {
-        const svg = document.getElementById('grove-pergola-visuel');
-        if (!svg) return;
         const tr = t => (window.tr ? window.tr(t) : t);
-        svg.querySelectorAll('.pergola-lame').forEach(l => { l.style.transform = 'rotate(' + (-anglePergola) + 'deg)'; });
-        svg.querySelectorAll('.pergola-led').forEach((c, i) => {
-            const v = ledsPergola[i] || 0, hex = '#' + v.toString(16).padStart(6, '0');
-            c.setAttribute('fill', v ? hex : '#3b3b3b');
-            c.style.filter = v ? 'drop-shadow(0 0 2.5px ' + hex + ')' : '';
-        });
-        if (window.pergola3D) window.pergola3D.maj(anglePergola, ledsPergola);   // vue 3D (pergola-3d.js)
-        const servo = window.simu_pergolaBroche(0), led = window.simu_pergolaBroche(1);
-        const capteur = document.getElementById('grove-pergola-capteur');
-        if (capteur) capteur.textContent = 'P' + window.simu_pergolaBroche(2);
-        const lames = anglePergola <= 5 ? tr('fermées') : (anglePergola >= 80 && anglePergola <= 95) ? tr('ouvertes') : tr('inclinées à') + ' ' + anglePergola + '°';
-        const allumees = ledsPergola.filter(v => v).length;
-        const zone = document.getElementById('grove-pergola-etat');
-        if (zone) zone.innerHTML = '<div><b>' + tr('Lames') + '</b> (P' + servo + ') : ' + lames + '</div>' +
-            '<div><b>' + tr('Éclairage') + '</b> (P' + led + ') : ' + (allumees ? allumees + ' LED ' + tr('allumée(s)') : tr('éteint')) + '</div>';
+        const nb = nbExemplaires('pergola');
+        exemplairesSection('pergola', nb);
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesPergola[n - 1], leds = ledsPergolas[n - 1];
+            const svg = elN('grove-pergola-visuel', n);
+            if (svg) {
+                svg.querySelectorAll('.pergola-lame').forEach(l => { l.style.transform = 'rotate(' + (-angle) + 'deg)'; });
+                svg.querySelectorAll('.pergola-led').forEach((c, i) => {
+                    const v = leds[i] || 0, hex = '#' + v.toString(16).padStart(6, '0');
+                    c.setAttribute('fill', v ? hex : '#3b3b3b');
+                    c.style.filter = v ? 'drop-shadow(0 0 2.5px ' + hex + ')' : '';
+                });
+            }
+            if (window.pergola3D) window.pergola3D.maj(angle, leds, n);   // vues 3D (pergola-3d.js, scene commune)
+            const servo = window.simu_pergolaBroche(0, n), led = window.simu_pergolaBroche(1, n);
+            const capteur = elN('grove-pergola-capteur', n);
+            if (capteur) capteur.textContent = 'P' + window.simu_pergolaBroche(2, n);
+            const lames = angle <= 5 ? tr('fermées') : (angle >= 80 && angle <= 95) ? tr('ouvertes') : tr('inclinées à') + ' ' + angle + '°';
+            const allumees = leds.filter(v => v).length;
+            const zone = elN('grove-pergola-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Lames') + '</b> (P' + servo + ') : ' + lames + '</div>' +
+                '<div><b>' + tr('Éclairage') + '</b> (P' + led + ') : ' + (allumees ? allumees + ' LED ' + tr('allumée(s)') : tr('éteint')) + '</div>';
+        }
     }
-    const curseurPergola = document.getElementById('grove-pergola-pluie');
-    function afficherPluiePergola() {
-        const v = document.getElementById('grove-pergola-pluie-val');
-        if (v && curseurPergola) v.textContent = curseurPergola.value;
-        const gouttes = document.getElementById('grove-pergola-gouttes');
-        if (gouttes && curseurPergola) gouttes.style.opacity = String(Math.min(1, Number(curseurPergola.value) / 600));
-        if (window.pergola3D && curseurPergola) window.pergola3D.pluie(Number(curseurPergola.value));
+    function afficherPluiePergola(n) {
+        const c = elN('grove-pergola-pluie', n);
+        if (!c) return;
+        const v = elN('grove-pergola-pluie-val', n);
+        if (v) v.textContent = c.value;
+        const gouttes = elN('grove-pergola-gouttes', n);
+        if (gouttes) gouttes.style.opacity = String(Math.min(1, Number(c.value) / 600));
+        if (window.pergola3D) window.pergola3D.pluie(Number(c.value), n);
     }
-    if (curseurPergola) { curseurPergola.addEventListener('input', afficherPluiePergola); afficherPluiePergola(); }
-    window.simu_pergolaEau = () => (curseurPergola ? Number(curseurPergola.value) : 0);
-    window.simu_pergola = function(action, a, b) {
-        window.simuQueue.push({ type: 'pergola', action: String(action), a: Number(a), b: Number(b) });
+    const secPergola = document.getElementById('grove-sec-pergola');
+    if (secPergola) secPergola.addEventListener('input', e => {
+        if (e.target && /^grove-pergola-pluie(-\d)?$/.test(e.target.id)) afficherPluiePergola(numeroExemplaire(e.target));
+    });
+    afficherPluiePergola(1);
+    window.simu_pergolaEau = n => { const c = elN('grove-pergola-pluie', n || 1); return c ? Number(c.value) : 0; };
+    window.simu_pergola = function(action, a, b, n) {
+        window.simuQueue.push({ type: 'pergola', action: String(action), a: Number(a), b: Number(b), n: Number(n) || 1 });
     };
-    window.pergolaTest = { etat: () => ({ angle: anglePergola, leds: ledsPergola.slice() }) };
+    window.pergolaTest = { etat: n => ({ angle: anglesPergola[(n || 1) - 1], leds: ledsPergolas[(n || 1) - 1].slice() }) };
 
-    // ---- Kit portail a bras articule (dec. 2026) : angle du servomoteur, vue 3D (portail-3d.js) ----
-    let anglePortail = 0;
+    // ---- Kit portail a bras articule (dec. 2026) : angle du servomoteur de chaque portail, vues 3D (portail-3d.js) ----
+    let anglesPortail = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
     function dessinerPortail() {
         const tr = t => (window.tr ? window.tr(t) : t);
-        if (window.portail3D) window.portail3D.maj(anglePortail);
-        const etat = anglePortail <= 5 ? tr('fermé') : anglePortail >= 170 ? tr('ouvert') : tr('entrouvert');
-        const zone = document.getElementById('grove-portail-etat');
+        const nb = nbExemplaires('portail');
+        exemplairesSection('portail', nb);
         const dp = window.LANGUE === 'en' ? ': ' : ' : ';
-        if (zone) zone.innerHTML = '<div><b>' + tr('Portail') + '</b>' + dp + etat + '</div>' +
-            '<div><b>' + tr('Servomoteur') + '</b> (P' + window.simu_portailBroche() + ')' + dp + anglePortail + '°</div>';
+        for (let n = 1; n <= nb; n++) {
+            const angle = anglesPortail[n - 1];
+            if (window.portail3D) window.portail3D.maj(angle, n);
+            const etat = angle <= 5 ? tr('fermé') : angle >= 170 ? tr('ouvert') : tr('entrouvert');
+            const zone = elN('grove-portail-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Portail') + '</b>' + dp + etat + '</div>' +
+                '<div><b>' + tr('Servomoteur') + '</b> (P' + window.simu_portailBroche(n) + ')' + dp + angle + '°</div>';
+        }
     }
-    window.simu_portail = function(angle) { window.simuQueue.push({ type: 'portail', angle: Number(angle) }); };
-    window.simu_portailAngle = () => anglePortail;
-    window.portailTest = { etat: () => ({ angle: anglePortail }) };
+    window.simu_portail = function(angle, n) { window.simuQueue.push({ type: 'portail', angle: Number(angle), n: Number(n) || 1 }); };
+    window.simu_portailAngle = n => anglesPortail[(n || 1) - 1];
+    window.portailTest = { etat: n => ({ angle: anglesPortail[(n || 1) - 1] }) };
 
-    // ---- Kit porte d'entree (dec. 2026) : porte ouverte ou fermee (aimant), passage devant le PIR, vue 3D (porte-3d.js) ----
+    // ---- Kit porte d'entree (dec. 2026) : porte ouverte ou fermee (aimant), passage devant le PIR, vues 3D (porte-3d.js) ----
     // Fermee, l'aimant donne 150 µT sur l'axe x ; ouverte, il ne reste que le champ terrestre (30 µT). Un passage garde le
-    // detecteur actif 3 secondes, comme le PIR Grove.
+    // detecteur actif 3 secondes, comme le PIR Grove. Plusieurs portes : chacune s'ouvre et a son detecteur, mais la
+    // boussole de la micro:bit ne mesure que l'aimant de la porte 1 (choix de l'utilisateur).
     const FORCE_PORTE_FERMEE = 150, FORCE_PORTE_OUVERTE = 30, DUREE_PASSAGE_PORTE = 3000;
-    let porteOuverte = false, passagePorteJusqua = 0, minuteurPorte = null;
-    const mouvementPorte = () => Date.now() < passagePorteJusqua;
+    let portesOuvertes = new Array(MAX_EXEMPLAIRES_SIMU).fill(false);
+    let passagesPorte = new Array(MAX_EXEMPLAIRES_SIMU).fill(0);
+    const minuteursPorte = [];
+    const mouvementPorte = n => Date.now() < passagesPorte[(n || 1) - 1];
     function dessinerPorte() {
         const tr = t => (window.tr ? window.tr(t) : t);
-        const mouvement = mouvementPorte();
-        if (window.porte3D) window.porte3D.maj({ ouverte: porteOuverte, mouvement });
+        const nb = nbExemplaires('porte');
+        exemplairesSection('porte', nb);
         const dp = window.LANGUE === 'en' ? ': ' : ' : ';
-        const zone = document.getElementById('grove-porte-etat');
-        if (zone) zone.innerHTML = '<div><b>' + tr('Porte') + '</b>' + dp + tr(porteOuverte ? 'ouverte' : 'fermée') + ' (' + tr('aimant') + dp +
-            (porteOuverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE) + ' µT)</div>' +
-            '<div><b>' + tr('Mouvement') + '</b> (P' + window.simu_porteBroche() + ')' + dp + tr(mouvement ? 'oui' : 'non') + '</div>';
-        [['grove-porte-fermee', !porteOuverte], ['grove-porte-ouverte', porteOuverte]].forEach(([id, oui]) => {
-            const b = document.getElementById(id); if (b) b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
-        const passage = document.getElementById('grove-porte-passage');
-        if (passage) passage.classList.toggle('actif', mouvement);
+        for (let n = 1; n <= nb; n++) {
+            const ouverte = portesOuvertes[n - 1], mouvement = mouvementPorte(n);
+            if (window.porte3D) window.porte3D.maj({ ouverte, mouvement }, n);
+            const aimant = n === 1 ? ' (' + tr('aimant') + dp + (ouverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE) + ' µT)' : ' (' + tr('aimant non mesuré') + ')';
+            const zone = elN('grove-porte-etat', n);
+            if (zone) zone.innerHTML = '<div><b>' + tr('Porte') + '</b>' + dp + tr(ouverte ? 'ouverte' : 'fermée') + aimant + '</div>' +
+                '<div><b>' + tr('Mouvement') + '</b> (P' + window.simu_porteBroche(n) + ')' + dp + tr(mouvement ? 'oui' : 'non') + '</div>';
+            [['grove-porte-fermee', !ouverte], ['grove-porte-ouverte', ouverte]].forEach(([id, oui]) => {
+                const b = elN(id, n); if (b) b.setAttribute('aria-pressed', oui ? 'true' : 'false'); });
+            const passage = elN('grove-porte-passage', n);
+            if (passage) passage.classList.toggle('actif', mouvement);
+        }
     }
-    [['grove-porte-fermee', false], ['grove-porte-ouverte', true]].forEach(([id, ouverte]) => {
-        const b = document.getElementById(id);
-        if (b) b.addEventListener('click', () => { porteOuverte = ouverte; dessinerPorte(); });
+    const secPorte = document.getElementById('grove-sec-porte');
+    if (secPorte) secPorte.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('button');
+        if (!b || !b.id) return;
+        const n = numeroExemplaire(b);
+        if (/^grove-porte-(fermee|ouverte)(-\d)?$/.test(b.id)) { portesOuvertes[n - 1] = /ouverte/.test(b.id); dessinerPorte(); }
+        else if (/^grove-porte-passage(-\d)?$/.test(b.id)) {
+            passagesPorte[n - 1] = Date.now() + DUREE_PASSAGE_PORTE;
+            dessinerPorte();
+            clearTimeout(minuteursPorte[n - 1]);
+            minuteursPorte[n - 1] = setTimeout(dessinerPorte, DUREE_PASSAGE_PORTE + 50);
+        }
     });
-    const boutonPassagePorte = document.getElementById('grove-porte-passage');
-    if (boutonPassagePorte) boutonPassagePorte.addEventListener('click', () => {
-        passagePorteJusqua = Date.now() + DUREE_PASSAGE_PORTE;
-        dessinerPorte();
-        clearTimeout(minuteurPorte);
-        minuteurPorte = setTimeout(dessinerPorte, DUREE_PASSAGE_PORTE + 50);
-    });
-    window.simu_porteForce = () => (porteOuverte ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE);
-    window.simu_porteMouvement = () => mouvementPorte();
-    window.porteTest = { etat: () => ({ ouverte: porteOuverte, mouvement: mouvementPorte(), force: window.simu_porteForce() }) };
+    window.simu_porteForce = () => (portesOuvertes[0] ? FORCE_PORTE_OUVERTE : FORCE_PORTE_FERMEE);
+    window.simu_porteMouvement = n => mouvementPorte(n);
+    window.porteTest = { etat: n => ({ ouverte: portesOuvertes[(n || 1) - 1], mouvement: mouvementPorte(n), force: window.simu_porteForce() }) };
 
-    window.simu_accessbit = function(angle) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle) }); };
+    window.simu_accessbit = function(angle, n) { window.simuQueue.push({ type: 'accessbit', angle: Number(angle), n: Number(n) || 1 }); };
 
     function dessinerLeds() {
         dessinerStopbit();
@@ -12793,6 +13037,7 @@ try {
         dessinerPortail();
         dessinerPorte();
         dessinerLampbit();
+        dessinerAccessbit();
         const types = window.workspace.getAllBlocks(false).map(b => b.type);
         let auMoinsUne = false;
         for (const [id, motif] of SECTIONS_GROVE) {
@@ -12806,9 +13051,10 @@ try {
         if (panneau) panneau.classList.toggle('replie', !auMoinsUne);
         // Au moins deux des trois kits (pergola, portail, porte d'entree) : une seule scene 3D (section « Maquettes »,
         // maquettes-3d.js) remplace leurs vues et ne montre que les kits utilises ; legendes et commandes restent.
-        const kitsUtilises = { pergola: types.some(t => /^pergola_/.test(t)), portail: types.some(t => /^portail_/.test(t)),
-            porte: types.some(t => /^porte_/.test(t)) };
-        const commune = Object.values(kitsUtilises).filter(Boolean).length >= 2
+        // Plusieurs exemplaires (dec. 2026) : nombre de chaque kit ; deux exemplaires du meme kit suffisent a la scene commune.
+        const nbKit = ext => (types.some(t => t.startsWith(ext + '_')) ? nombreExemplaires(ext) : 0);
+        const kitsUtilises = { pergola: nbKit('pergola'), portail: nbKit('portail'), porte: nbKit('porte') };
+        const commune = Object.values(kitsUtilises).reduce((a, b) => a + b, 0) >= 2
             && !!(window.maquettes3D && window.maquettes3D.disponible());
         if (commune) window.maquettes3D.kits(kitsUtilises);
         const secMaquettes = document.getElementById('grove-sec-maquettes');
@@ -12819,11 +13065,9 @@ try {
         [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
         // Au moins deux cartes Kitronik (feu, lampadaire, barriere ; dec. 2026) : scene 3D commune (section « Cartes
         // Kitronik », kitronik-3d.js) avec les cartes utilisees ; leurs petits dessins 2D sont masques, legendes et curseur restent.
-        // Deuxieme STOP:bit (dec. 2026) : une carte de plus dans la scene (deux feux suffisent a la montrer).
-        const cablageK = window.cablageKitronikEtat();
-        const cartesKitronik = { stopbit: !!cablageK.stopbit.utilisee, stopbit2: !!cablageK.stopbit2.utilisee,
-            lampbit: types.some(t => /^lampbit_/.test(t)), accessbit: types.some(t => /^accessbit_/.test(t)) };
-        const sceneKitronik = Object.values(cartesKitronik).filter(Boolean).length >= 2
+        // Plusieurs exemplaires (dec. 2026) : nombre de cartes de chaque sorte (deux feux suffisent a montrer la scene).
+        const cartesKitronik = { stopbit: nbKit('stopbit'), lampbit: nbKit('lampbit'), accessbit: nbKit('accessbit') };
+        const sceneKitronik = Object.values(cartesKitronik).reduce((a, b) => a + b, 0) >= 2
             && !!(window.kitronik3D && window.kitronik3D.disponible());
         if (sceneKitronik) window.kitronik3D.cartes(cartesKitronik);
         const secKitronik = document.getElementById('grove-sec-kitronik');
@@ -13063,14 +13307,14 @@ try {
         dessinerMotorbit();
         etatLeds = {};
         dessinerLeds();
-        angleAccessbit = 90;
+        anglesAccessbit = anglesAccessbit.map(() => 90);
         dessinerAccessbit();
-        anglePergola = 0;
-        ledsPergola = new Array(10).fill(0);
+        anglesPergola = anglesPergola.map(() => 0);
+        ledsPergolas = ledsPergolas.map(() => new Array(10).fill(0));
         dessinerPergola();
-        anglePortail = 0;
+        anglesPortail = anglesPortail.map(() => 0);
         dessinerPortail();
-        passagePorteJusqua = 0;   // la position de la porte reste celle choisie par l'utilisateur
+        passagesPorte = passagesPorte.map(() => 0);   // la position des portes reste celle choisie par l'utilisateur
         dessinerPorte();
         etatIot = null;
         dessinerIot();
@@ -13478,19 +13722,20 @@ try {
             window.simu_playQueue();
         }
         else if (action.type === 'accessbit') {
-            angleAccessbit = action.angle;
+            anglesAccessbit[(action.n || 1) - 1] = action.angle;
             dessinerAccessbit();
             window.simu_playQueue();
         }
         else if (action.type === 'pergola') {
-            if (action.action === 'lames') anglePergola = Math.max(0, Math.min(180, Math.round(action.a)));
-            else if (action.action === 'tout') ledsPergola = ledsPergola.map(() => action.a);
-            else if (action.action === 'led' && action.a >= 1 && action.a <= 10) ledsPergola[Math.floor(action.a) - 1] = action.b;
+            const k = (action.n || 1) - 1;
+            if (action.action === 'lames') anglesPergola[k] = Math.max(0, Math.min(180, Math.round(action.a)));
+            else if (action.action === 'tout') ledsPergolas[k] = ledsPergolas[k].map(() => action.a);
+            else if (action.action === 'led' && action.a >= 1 && action.a <= 10) ledsPergolas[k][Math.floor(action.a) - 1] = action.b;
             dessinerPergola();
             window.simu_playQueue();
         }
         else if (action.type === 'portail') {
-            anglePortail = Math.max(0, Math.min(180, Math.round(action.angle)));
+            anglesPortail[(action.n || 1) - 1] = Math.max(0, Math.min(180, Math.round(action.angle)));
             dessinerPortail();
             window.simu_playQueue();
         }

@@ -68,11 +68,15 @@ const MODULES = [
 ];
 // Cartes Kitronik reliees par des fils (bloc « cabler » ou cablage automatique, un.js : window.kitronikCables) ;
 // enfichees sur la micro:bit, elles n'ont pas de cable a dessiner.
-// Deuxieme STOP:bit (dec. 2026) : meme dessin, son etat est lu dans #grove-stopbit2-visuel (data-v, LECTEURS.stopbit2).
+// Plusieurs exemplaires (dec. 2026) : cle « ext + n » (stopbit2, lampbit3...), meme dessin ; l'etat de l'exemplaire n est
+// lu dans les copies « -n » de « Peripheriques » (data-v, LECTEURS[ext]).
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
-                           stopbit2: { nom: 'STOP:bit 2', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'], vivant: 'stopbit2' },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
+const baseExt = ext => String(ext).replace(/\d+$/, '');
+const numeroExt = ext => Number((/(\d+)$/.exec(ext) || [0, 1])[1]);
+const idN = (id, n) => (Number(n) > 1 ? id + '-' + Number(n) : id);
+const numeroBloc = b => (window.numeroModule ? window.numeroModule(b) : '1');
 const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|porte_|(stopbit|lampbit|accessbit)_cablage$)/;
 // Lecteur de l'etat en direct (majVivant) quand il differe du dessin : plusieurs capteurs partagent le dessin « puce ».
 const VIVANT = {
@@ -339,56 +343,69 @@ function lireMontage() {
         }
         // Kit pergola Technologie Services (dec. 2026) : servomoteur des lames, ruban de 10 LED et capteur de pluie, sur
         // les broches du kit (un.js : window.cablagePergola), branches comme des modules ordinaires.
+        // Plusieurs exemplaires (dec. 2026) : un jeu de modules par pergola (ids « pergola-servo2 »...), numero dans la note.
         if (/^pergola_/.test(b.type)) {
             if (modules.has('pergola-servo')) continue;
-            const [servo, led, pluie] = window.cablagePergola ? window.cablagePergola() : ['pin2', 'pin1', 'pin0'];
+            const nbP = window.nombreExemplaires ? window.nombreExemplaires('pergola') : 1;
+            for (let n = 1; n <= nbP; n++) {
+            const suf = n > 1 ? String(n) : '', numero = nbP > 1 ? 'pergola ' + n : '';
+            const [servo, led, pluie] = window.cablagePergola ? window.cablagePergola(n) : ['pin2', 'pin1', 'pin0'];
             const brancher = (pins, estServo) => iotbit ? branchementIotbit(pins, estServo) : dfr ? branchementDfr(pins, estServo) :
                 motorbit ? branchementMotorbit(pins, estServo) : bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
             // Cablage automatique (carte d'extension sans place pour P2, P1, P0) : signale sous chaque module.
-            const auto = window.modeCablagePergola && window.modeCablagePergola() === 'auto';
+            const auto = window.modeCablagePergola && window.modeCablagePergola(n) === 'auto';
             // Bloc « Pergola : câbler » pose : chaque module est relie a son menu (SERVO, LED, PLUIE), pour que « Cabler
             // automatiquement » (cablerTout) puisse le deplacer, comme les cartes Kitronik cablees par un bloc.
-            const blocCablage = !auto && blocs.find(x => x.type === 'pergola_cablage');
+            const blocCablage = !auto && blocs.find(x => x.type === 'pergola_cablage' && numeroBloc(x) === String(n));
             const noter = (m, champ) => {
-                if (auto) m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique';
+                m.note = [numero, m.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
                 if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: [champ] });
                 return m;
             };
-            ajouter('pergola-servo', noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPergola' },
+            ajouter('pergola-servo' + suf, noter(Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPergola' + suf },
                 brancher([servo], true)), 'SERVO'));
-            ajouter('pergola-ruban', noter(Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10 },
+            ajouter('pergola-ruban' + suf, noter(Object.assign({ nom: 'Ruban RGB', picto: 'ruban', large: true, pins: [led], cle: 'P' + led.slice(3), nb: 10 },
                 brancher([led], false)), 'LED'));
-            ajouter('pergola-pluie', noter(Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
+            ajouter('pergola-pluie' + suf, noter(Object.assign({ nom: 'Capteur de pluie', picto: 'pluie', pins: [pluie], cle: 'P' + pluie.slice(3) },
                 brancher([pluie], false)), 'PLUIE'));
+            }
             continue;
         }
         // Kit portail a bras articule (dec. 2026) : son servomoteur Grove, sur la broche du kit (un.js : window.cablagePortail).
         if (/^portail_/.test(b.type)) {
             if (modules.has('portail-servo')) continue;
-            const [servo] = window.cablagePortail ? window.cablagePortail() : ['pin0'];
+            const nbP = window.nombreExemplaires ? window.nombreExemplaires('portail') : 1;
+            for (let n = 1; n <= nbP; n++) {
+            const suf = n > 1 ? String(n) : '';
+            const [servo] = window.cablagePortail ? window.cablagePortail(n) : ['pin0'];
             const branche = iotbit ? branchementIotbit([servo], true) : dfr ? branchementDfr([servo], true) :
                 motorbit ? branchementMotorbit([servo], true) : bitmaker ? branchementBitmaker([servo]) : branchementGrove([servo]);
-            const auto = window.modeCablagePortail && window.modeCablagePortail() === 'auto';
-            const blocCablage = !auto && blocs.find(x => x.type === 'portail_cablage');
-            const m = Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPortail' }, branche);
-            m.note = ['portail', branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
+            const auto = window.modeCablagePortail && window.modeCablagePortail(n) === 'auto';
+            const blocCablage = !auto && blocs.find(x => x.type === 'portail_cablage' && numeroBloc(x) === String(n));
+            const m = Object.assign({ nom: 'Servomoteur', picto: 'servo', pins: [servo], cle: 'P' + servo.slice(3), servo: true, vivant: 'servoPortail' + suf }, branche);
+            m.note = [nbP > 1 ? 'portail ' + n : 'portail', branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
             if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['SERVO'] });
-            ajouter('portail-servo', m);
+            ajouter('portail-servo' + suf, m);
+            }
             continue;
         }
         // Kit porte d'entree (dec. 2026) : son detecteur de mouvement PIR Grove (un.js : window.cablagePorte). L'aimant de
         // la porte n'est pas un module : la boussole de la micro:bit le mesure.
         if (/^porte_/.test(b.type)) {
             if (modules.has('porte-pir')) continue;
-            const [pir] = window.cablagePorte ? window.cablagePorte() : ['pin1'];
+            const nbP = window.nombreExemplaires ? window.nombreExemplaires('porte') : 1;
+            for (let n = 1; n <= nbP; n++) {
+            const suf = n > 1 ? String(n) : '';
+            const [pir] = window.cablagePorte ? window.cablagePorte(n) : ['pin1'];
             const branche = iotbit ? branchementIotbit([pir], false) : dfr ? branchementDfr([pir], false) :
                 motorbit ? branchementMotorbit([pir], false) : bitmaker ? branchementBitmaker([pir]) : branchementGrove([pir]);
-            const auto = window.modeCablagePorte && window.modeCablagePorte() === 'auto';
-            const blocCablage = !auto && blocs.find(x => x.type === 'porte_cablage');
+            const auto = window.modeCablagePorte && window.modeCablagePorte(n) === 'auto';
+            const blocCablage = !auto && blocs.find(x => x.type === 'porte_cablage' && numeroBloc(x) === String(n));
             const m = Object.assign({ nom: 'Détecteur de mouvement', picto: 'pir', pins: [pir], cle: 'P' + pir.slice(3) }, branche);
-            m.note = ["porte d'entrée", branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
+            m.note = [nbP > 1 ? "porte d'entrée " + n : "porte d'entrée", branche.note, auto ? 'câblage automatique' : ''].filter(Boolean).join(', ');
             if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: ['PIR'] });
-            ajouter('porte-pir', m);
+            ajouter('porte-pir' + suf, m);
+            }
             continue;
         }
         const def = MODULES.find(m => m.motif.test(b.type));
@@ -428,19 +445,18 @@ function lireMontage() {
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins)));
     }
 
-    const deuxFeux = cables.some(k => k.ext === 'stopbit2');
     for (const k of cables) {
-        const def = KITRONIK_MONTAGE[k.ext], pins = [...new Set(k.pins)];
-        const nom = deuxFeux && k.ext === 'stopbit' ? 'STOP:bit 1' : def.nom;
-        const m = Object.assign({ nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3), ext: k.ext, vivant: def.vivant },
+        const base = baseExt(k.ext), n = numeroExt(k.ext), def = KITRONIK_MONTAGE[base], pins = [...new Set(k.pins)];
+        // Numero ajoute au nom des que le programme a plusieurs exemplaires de cette carte
+        const plusieurs = cables.some(x => x !== k && baseExt(x.ext) === base);
+        const nom = plusieurs ? def.nom + ' ' + n : def.nom;
+        const m = Object.assign({ nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3), ext: k.ext, vivant: k.ext },
             iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins));
         if (k.mode === 'auto') m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique';
         // Cablage par un bloc « cabler » : module mobile pour le cablage automatique general.
-        // STOP:bit : le bloc « cabler » du bon feu (champ FEU, absent = feu 1).
-        const typeBloc = /^stopbit/.test(k.ext) ? 'stopbit_cablage' : k.ext + '_cablage', feu = k.ext === 'stopbit2' ? '2' : '1';
-        const blocCablage = k.mode === 'manuel' && blocs.find(b => b.type === typeBloc &&
-            (typeBloc !== 'stopbit_cablage' || (b.getField('FEU') ? b.getFieldValue('FEU') : '1') === feu));
+        // Le bloc « cabler » du bon exemplaire (numero du bloc, absent = 1).
+        const blocCablage = k.mode === 'manuel' && blocs.find(b => b.type === base + '_cablage' && numeroBloc(b) === String(n));
         if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: def.champs });
         ajouter(nom, m);
     }
@@ -454,7 +470,7 @@ function lireMontage() {
     let mentionVissee = '';
     if (visseeAvecCarte && choixVissee() === 'mention') mentionVissee = visseeAvecCarte;
     else if (visseeAvecCarte) {
-        const def = KITRONIK_MONTAGE[visseeAvecCarte], pins = [...new Set(window.cablageKitronik(visseeAvecCarte))];
+        const def = KITRONIK_MONTAGE[baseExt(visseeAvecCarte)], pins = [...new Set(window.cablageKitronik(visseeAvecCarte))];
         const grove = !dfr && !motorbit && !bitmaker && !iotbit;
         const m = Object.assign({ nom: def.nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3) },
             iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
@@ -1038,7 +1054,7 @@ function accessbitT(o) {
                : `<path d="${chemin([[-10, 355], [85, 355], [85, 580], [-10, 580]])}" fill="#2f5fc4"/>` +
                  `<path d="${chemin([[-20, 372], [95, 372], [95, 390], [-20, 390]])}" fill="#2f5fc4"/>`);
     const L = (o.bras || 300) / k, sens = o.miroir ? 1 : -1;
-    svg += `<g class="mv-kbras" data-s="${sens}" style="transform-origin: ${pivot.x}px ${pivot.y}px">` +
+    svg += `<g class="mv-kbras" data-s="${sens}" data-v="${o.v || 'grove-accessbit-bras'}" style="transform-origin: ${pivot.x}px ${pivot.y}px">` +
            `<path d="${chemin([[40, 408], [40 - L, 408], [40 - L, 462], [40, 462]])}" fill="#e63a2c" stroke-linejoin="round"/>` +
            cercle(X(40 - L), Y(435), 27 * k, 'fill="#e63a2c"') +
            cercle(X(40 - L * 0.55), Y(435), 40 * k, `fill="#f06a5c" stroke="#ffffff" stroke-width="${Math.max(1, 1.5 * k)}"`) +
@@ -1052,7 +1068,8 @@ function accessbitT(o) {
 const ECHELLE_ACCESSBIT = 150 / 325, LARGEUR_ACCESSBIT = 280;
 function accessbitModule(m, cx, cy) {
     const haut = cy - MODULE.h / 2, miroir = m.cote === 'd';
-    return accessbitT({ x0: cx - 75 + (miroir ? -50 : 50), y0: haut, k: ECHELLE_ACCESSBIT, miroir, bras: 115, police: 10, simplifie: true });
+    return accessbitT({ x0: cx - 75 + (miroir ? -50 : 50), y0: haut, k: ECHELLE_ACCESSBIT, miroir, bras: 115, police: 10, simplifie: true,
+        v: idN('grove-accessbit-bras', m.ext ? numeroExt(m.ext) : 1) });
 }
 /** Pastilles d'une carte Kitronik : colonne le long du bord tourne vers la carte d'extension (ACCESS:bit : rangee en
     haut, comme sur la carte). */
@@ -1095,11 +1112,12 @@ function dessinKitronik(m, cx, cy) {
         // D'apres la photo (nov. 2026) : poteau etroit au sommet arrondi (capteur au bout), crosse effilee cerclee de
         // blanc vers l'exterieur, tete arrondie avec la LED (halo dessous quand elle est allumee), ovale « Kitronik ».
         const P = (dx, dy) => X(dx) + ' ' + Y(dy), tete = { x: X(80), y: Y(44) };
-        s += `<ellipse class="mv-khalo" cx="${tete.x}" cy="${tete.y + 14}" rx="20" ry="10" fill="#fff3b0" opacity="0"/>` +
+        const vL = idN('grove-lampbit-visuel', m.ext ? numeroExt(m.ext) : 1);
+        s += `<ellipse class="mv-khalo" data-v="${vL}" cx="${tete.x}" cy="${tete.y + 14}" rx="20" ry="10" fill="#fff3b0" opacity="0"/>` +
              `<path d="M${P(-15, 188)} V${Y(24)} A15 15 0 0 ${k > 0 ? 1 : 0} ${X(15)} ${Y(24)} V${Y(188)} Z" fill="${NOIR}" ${contour}/>` + pied() +
              `<path d="M${P(15, 30)} C${P(36, 34)} ${P(50, 26)} ${P(66, 25)} C${P(78, 24)} ${P(84, 30)} ${P(87, 38)} L${P(87, 42)} ` +
              `C${P(80, 38)} ${P(74, 36)} ${P(66, 37)} C${P(48, 39)} ${P(34, 48)} ${P(15, 46)} Z" fill="${NOIR}" stroke="${BLANC}" stroke-width="1.5" stroke-linejoin="round"/>` +
-             `<ellipse class="mv-klampe" cx="${tete.x}" cy="${tete.y}" rx="7" ry="4.5" fill="#cfcabd" stroke="#9c978a" stroke-width="0.8"/>` +
+             `<ellipse class="mv-klampe" data-v="${vL}" cx="${tete.x}" cy="${tete.y}" rx="7" ry="4.5" fill="#cfcabd" stroke="#9c978a" stroke-width="0.8"/>` +
              r(cx - 4, Y(12), 8, 6, 'rx="1.5" fill="#f2efe6" stroke="#9c978a" stroke-width="0.6"') +
              ecrit(0, 62, 'LAMP', 7, 'm') + ecrit(0, 71, ':bit', 7, 'm') +
              `<ellipse cx="${cx}" cy="${Y(92)}" rx="12" ry="5" fill="none" stroke="${BLANC}" stroke-width="1"/>`;
@@ -2502,10 +2520,11 @@ function installerAppuis() {
 }
 
 /** Dessin du feu dans « Peripheriques » dont un module STOP:bit du montage recopie l'etat (feu 1 ou feu 2). */
-function visuelFeu(m) { return m && m.ext === 'stopbit2' ? 'grove-stopbit2-visuel' : 'grove-stopbit-visuel'; }
+function visuelFeu(m) { return idN('grove-stopbit-visuel', m && m.ext ? numeroExt(m.ext) : 1); }
 /** Etat d'une carte Kitronik, lu dans « Peripheriques » : ecrit sous la carte dans le montage. */
 function etatKitronik(ext) {
-    if (ext === 'stopbit' || ext === 'stopbit2') {
+    const n = numeroExt(ext);
+    if (baseExt(ext) === 'stopbit') {
         const allumes = ['rouge', 'orange', 'vert'].filter(k => {
             const feu = document.querySelector('#' + visuelFeu({ ext }) + ' .stopbit-feu.' + k);
             return feu && feu.classList.contains('allume');
@@ -2513,25 +2532,30 @@ function etatKitronik(ext) {
         const texte = !allumes.length ? 'feux éteints' : allumes.length === 1 ? 'feu ' + allumes[0] : allumes.join(' et ');
         return trTexte(texte);
     }
-    if (ext === 'lampbit') {
-        const lampe = $('grove-lampbit-visuel');
+    if (baseExt(ext) === 'lampbit') {
+        const lampe = $(idN('grove-lampbit-visuel', n));
         return trTexte(lampe && lampe.classList.contains('allume') ? 'lampe allumée' : 'lampe éteinte');
     }
     // Angle du bras de « Peripheriques » (rotate(-90) = levee), independant de la langue de la legende.
-    const bras = $('grove-accessbit-bras'), a = bras ? /rotate\((-?[\d.]+)/.exec(bras.getAttribute('transform') || '') : null;
+    const bras = $(idN('grove-accessbit-bras', n)), a = bras ? /rotate\((-?[\d.]+)/.exec(bras.getAttribute('transform') || '') : null;
     return trTexte(a && Number(a[1]) < -45 ? 'barrière levée' : 'barrière baissée');
 }
 // Cartes Kitronik cablees : leur etat s'ecrit sous le module, comme la valeur des autres modules (data-vivant).
 // Servomoteurs des kits pergola et portail (dec. 2026) : leur angle ne passe pas par le panneau des servos (blocs du kit,
 // simu_pergola / simu_portail) ; on le lit dans l'etat du kit (un.js : pergolaTest, portailTest).
-function servoKit(g, test) {
-    const etat = test && test.etat ? test.etat() : null;
+function servoKit(g, test, n) {
+    const etat = test && test.etat ? test.etat(n || 1) : null;
     const angle = etat ? Math.max(0, Math.min(180, Number(etat.angle) || 0)) : 0;
     allumerServo(g, { angle, tourne: false, duree: '0.6s' });
     return etat ? Math.round(angle) + '°' : '';
 }
-Object.assign(LECTEURS, { servoPergola: g => servoKit(g, window.pergolaTest), servoPortail: g => servoKit(g, window.portailTest) });
-Object.assign(LECTEURS, { stopbit2: () => etatKitronik('stopbit2'), stopbit: () => etatKitronik('stopbit'), lampbit: () => etatKitronik('lampbit'), accessbit: () => etatKitronik('accessbit') });
+// Plusieurs exemplaires (dec. 2026) : un lecteur par numero (servoPergola2, stopbit3...).
+[1, 2, 3].forEach(n => {
+    const suf = n > 1 ? String(n) : '';
+    LECTEURS['servoPergola' + suf] = g => servoKit(g, window.pergolaTest, n);
+    LECTEURS['servoPortail' + suf] = g => servoKit(g, window.portailTest, n);
+    ['stopbit', 'lampbit', 'accessbit'].forEach(e => { LECTEURS[e + suf] = () => etatKitronik(e + suf); });
+});
 
 function majVivant() {
     if (mode === 'carte') return;
@@ -2557,13 +2581,15 @@ function majVivant() {
         const v = etatKitronik(t.dataset.ext);
         if (t.textContent !== v) t.textContent = v;
     }
-    const lampe = $('grove-lampbit-visuel');
-    const allumee = !!(lampe && lampe.classList.contains('allume'));
-    for (const c of $$('#montage-svg-bas .mv-klampe')) c.setAttribute('fill', allumee ? '#fffbe6' : '#cfcabd');
-    for (const c of $$('#montage-svg-bas .mv-khalo')) c.setAttribute('opacity', allumee ? '0.45' : '0');
-    const bras = $('grove-accessbit-bras'), angle = bras ? /rotate\((-?[\d.]+)/.exec(bras.getAttribute('transform') || '') : null;
+    // Chaque lampe et chaque barriere lit son exemplaire (data-v ; sans data-v : carte vissee, exemplaire 1)
+    const lampeAllumee = c => { const l = $(c.dataset.v || 'grove-lampbit-visuel'); return !!(l && l.classList.contains('allume')); };
+    for (const c of $$('#montage-svg-bas .mv-klampe')) c.setAttribute('fill', lampeAllumee(c) ? '#fffbe6' : '#cfcabd');
+    for (const c of $$('#montage-svg-bas .mv-khalo')) c.setAttribute('opacity', lampeAllumee(c) ? '0.45' : '0');
     // Barriere levee (-90 deg dans « Peripheriques ») : elle monte, quel que soit le cote ou elle pointe (data-s).
-    for (const g of $$('#montage-svg-bas .mv-kbras')) g.style.transform = 'rotate(' + (angle ? Number(angle[1]) : 0) * Number(g.dataset.s || 1) + 'deg)';
+    for (const g of $$('#montage-svg-bas .mv-kbras')) {
+        const bras = $(g.dataset.v || 'grove-accessbit-bras'), angle = bras ? /rotate\((-?[\d.]+)/.exec(bras.getAttribute('transform') || '') : null;
+        g.style.transform = 'rotate(' + (angle ? Number(angle[1]) : 0) * Number(g.dataset.s || 1) + 'deg)';
+    }
 }
 
 // ---------- « Peripheriques » pendant le montage dans la colonne ----------
