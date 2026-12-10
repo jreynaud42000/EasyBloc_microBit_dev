@@ -2275,3 +2275,21 @@ gravier (z = -2,6 et -0,8) au lieu de s'arreter a z = -3,7 et 0,6 : haie de z = 
 defaut il reste au-dessus de la carte ; une fois deplace, son cable et sa fiche Grove suivent comme pour un module
 ordinaire, et sa place est enregistree dans la ligne « # montage » du programme. Deplacer un autre module ne fige
 plus le ruban. Verifie dans l'apercu (ruban de 16 LED sur P0, pose sous la carte Grove).
+
+75. DEUX FEUX STOP:bit DANS LE MEME PROGRAMME (dec. 2026, demande de l'utilisateur, capture : deux blocs « STOP:bit :
+cabler », un seul feu dessine)
+Avant, une seule STOP:bit etait geree : le deuxieme bloc « cabler » etait ignore. Maintenant, deux feux :
+- Blocs : chaque bloc STOP:bit (cabler, mettre le feu sur, feu, eteindre) a un champ « numero du feu » (1 ou 2), montre
+  seulement quand le programme a deux feux (deux blocs « cabler », ou un bloc deja sur le feu 2). Un deuxieme bloc
+  « cabler » pose a cote du premier prend le feu 2 tout seul ; deux blocs « cabler » du meme feu : triangle
+  d'avertissement (un seul compte). Programme a un seul feu : blocs et code Python inchanges.
+- Code Python : _STOPBIT (feu 1) et _STOPBIT2 (feu 2) ; _stopbit_feu(rouge, orange, vert, feu=1) ; « feu 2 » ajoute
+  l'argument 2. L'import d'un .py relit le numero du feu et recree les deux blocs « cabler ».
+- Cablage automatique : le feu 2 compte comme une carte de plus (pseudo-extension stopbit2 de CABLAGE_KITRONIK) ; il est
+  toujours relie par des fils.
+- Peripheriques : deuxieme feu a cote du premier, legendes « Feu 1 » / « Feu 2 ».
+- Montage : modules « STOP:bit 1 » et « STOP:bit 2 », chacun avec son etat (attribut data-v vers son dessin).
+- Scene 3D Kitronik : deux feux suffisent a l'afficher ; feu 2 place dans chaque decor (Table : derriere le feu 1 ;
+  Parking : a la sortie ; Passage pieton : trottoir d'en face), deplacable avec « Disposer ».
+Verifie dans l'apercu : programme de la capture (feu 1 sur P13-P15, feu 2 sur P0-P2), feu 1 au rouge et feu 2 au vert
+pendant la simulation, montage Motor:bit et Grove, trois decors 3D avec LAMP:bit et ACCESS:bit.

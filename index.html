@@ -1671,7 +1671,10 @@
     #grove-relais { display: flex; flex-wrap: wrap; gap: 8px; }
     /* Extension Kitronik STOP:bit (nov. 2026) : feu tricolore dessine, allume d'apres P0 (rouge), P1 (orange), P2 (vert). */
     .stopbit-module { display: flex; align-items: center; gap: 12px; }
-    #grove-stopbit-visuel { flex: 0 0 auto; }
+    #grove-stopbit-visuel, #grove-stopbit2-visuel { flex: 0 0 auto; }
+    .stopbit-paire { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+    .stopbit-module[hidden], .stopbit-numero[hidden] { display: none; }
+    .stopbit-numero { font-weight: 600; font-size: 12px; }
     .stopbit-carte { fill: #26262b; stroke: #0d0d10; stroke-width: 2; }
     .stopbit-visiere { fill: #111114; }
     .stopbit-feu { transition: fill .12s, filter .12s; }
@@ -1756,7 +1759,7 @@
     .grove-bloc.vue3d-commune .vue3d, .grove-bloc.vue3d-commune .vue3d-poignee, .grove-bloc.vue3d-commune .vue3d-aide,
     .grove-bloc.vue3d-commune #grove-pergola-visuel { display: none !important; }
     /* Scene des cartes Kitronik (kitronik-3d.js) : elle remplace les petits dessins du feu, du lampadaire et de la barriere */
-    .grove-bloc.vue3d-commune #grove-stopbit-visuel, .grove-bloc.vue3d-commune #grove-lampbit-visuel,
+    .grove-bloc.vue3d-commune #grove-stopbit-visuel, .grove-bloc.vue3d-commune #grove-stopbit2-visuel, .grove-bloc.vue3d-commune #grove-lampbit-visuel,
     .grove-bloc.vue3d-commune #grove-accessbit-visuel { display: none !important; }
     @media (prefers-reduced-motion: reduce) { .pergola-lame, .pergola-led { transition: none; } }
     .relais-module { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
@@ -2858,6 +2861,8 @@
         <!-- Extension Kitronik STOP:bit (nov. 2026) : un.js, dessinerStopbit (etat de P0, P1, P2) -->
         <div class="grove-bloc" id="grove-sec-stopbit">
           <span class="grove-titre">Feu STOP:bit</span>
+          <!-- Deux STOP:bit (dec. 2026) : feu 1 et feu 2 cote a cote ; numeros et feu 2 montres seulement avec deux feux -->
+          <div class="stopbit-paire">
           <div class="stopbit-module">
             <svg id="grove-stopbit-visuel" width="48" height="128" viewBox="0 0 48 128" role="img" aria-label="Feu tricolore STOP:bit">
               <rect class="stopbit-carte" x="4" y="2" width="40" height="124" rx="10"/>
@@ -2869,7 +2874,21 @@
               <circle class="stopbit-feu vert" cx="24" cy="96" r="11"/>
               <text class="stopbit-marque" x="24" y="119" text-anchor="middle">STOP:bit</text>
             </svg>
-            <div class="stopbit-legende" id="grove-stopbit-etat" aria-live="polite"></div>
+            <div class="stopbit-legende"><div class="stopbit-numero" hidden>Feu 1</div><div id="grove-stopbit-etat" aria-live="polite"></div></div>
+          </div>
+          <div class="stopbit-module" id="grove-stopbit2-module" hidden>
+            <svg id="grove-stopbit2-visuel" width="48" height="128" viewBox="0 0 48 128" role="img" aria-label="Feu tricolore STOP:bit n° 2">
+              <rect class="stopbit-carte" x="4" y="2" width="40" height="124" rx="10"/>
+              <path class="stopbit-visiere" d="M10 16 a14 14 0 0 1 28 0 z"/>
+              <path class="stopbit-visiere" d="M10 51 a14 14 0 0 1 28 0 z"/>
+              <path class="stopbit-visiere" d="M10 86 a14 14 0 0 1 28 0 z"/>
+              <circle class="stopbit-feu rouge" cx="24" cy="26" r="11"/>
+              <circle class="stopbit-feu orange" cx="24" cy="61" r="11"/>
+              <circle class="stopbit-feu vert" cx="24" cy="96" r="11"/>
+              <text class="stopbit-marque" x="24" y="119" text-anchor="middle">STOP:bit</text>
+            </svg>
+            <div class="stopbit-legende"><div class="stopbit-numero">Feu 2</div><div id="grove-stopbit2-etat" aria-live="polite"></div></div>
+          </div>
           </div>
         </div>
 

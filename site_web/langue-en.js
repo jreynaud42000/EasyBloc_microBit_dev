@@ -1727,6 +1727,18 @@ window.DICO_EN = {
   "Lampadaire automatique": "Automatic street light",
   // ── Câblage des cartes Kitronik par fils (nov. 2026) ──
   "STOP:bit : câbler": "STOP:bit: wire",
+  // ── Deux STOP:bit (dec. 2026) ──
+  ": câbler": ": wire",
+  ": mettre le feu sur": ": set traffic light to",
+  ": feu": ": light",
+  ": éteindre les trois feux": ": turn all three lights off",
+  "Deux blocs « STOP:bit : câbler » pour le même feu : un seul compte. Choisissez le feu 1 pour l'un, le feu 2 pour l'autre.": "Two \"STOP:bit: wire\" blocks for the same light: only one counts. Choose light 1 for one and light 2 for the other.",
+  "Feu 1": "Light 1",
+  "Feu 2": "Light 2",
+  "Feu STOP:bit 1": "STOP:bit traffic light 1",
+  "Feu STOP:bit 2": "STOP:bit traffic light 2",
+  "Feu tricolore STOP:bit n° 2": "STOP:bit traffic light no. 2",
+  "Deux feux : posez deux blocs « câbler » ; le deuxième prend le feu 2, et chaque bloc STOP:bit affiche alors le numéro du feu qu'il commande.": "Two lights: place two \"wire\" blocks; the second one takes light 2, and every STOP:bit block then shows the number of the light it controls.",
   "LAMP:bit : câbler": "LAMP:bit: wire",
   "ACCESS:bit : câbler": "ACCESS:bit: wire",
   "rouge sur": "red to",

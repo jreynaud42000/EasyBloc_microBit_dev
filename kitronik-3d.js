@@ -12,29 +12,31 @@
 // lu a chaque image : feux allumes, lampe allumee, angle de la barriere. Le curseur « Lumiere ambiante » du LAMP:bit
 // fait passer la scene du jour a la nuit, pour voir la lampe s'allumer quand il fait sombre.
 // Les legendes et le curseur restent dans les sections des cartes ; leurs petits dessins 2D sont masques.
-// API : window.kitronik3D.cartes({ stopbit, lampbit, accessbit }) puis .reevaluer()  (un.js, rafraichirPanneauGrove)
+// Deuxieme STOP:bit (dec. 2026) : stopbit2, un feu de plus (etat lu dans #grove-stopbit2-visuel).
+// API : window.kitronik3D.cartes({ stopbit, stopbit2, lampbit, accessbit }) puis .reevaluer()  (un.js, rafraichirPanneauGrove)
 (function () {
     'use strict';
     const CLE_DECOR = 'kitronik3dDecor';
     let api = null, echec = false;
     let decor = 'parking';
-    let cartesVisibles = { stopbit: true, lampbit: true, accessbit: true };
+    let cartesVisibles = { stopbit: true, stopbit2: false, lampbit: true, accessbit: true };
     try { const d = localStorage.getItem(CLE_DECOR); if (d === 'table' || d === 'passage' || d === 'parking') decor = d; } catch (e) { /* stockage indisponible */ }
 
     // Position de chaque carte : x, z, rotation r (autour de la verticale), echelle e. La face des cartes regarde +z.
     const DECORS = {
-        table: { stopbit: { x: -3.0, z: 0, r: 0, e: 1 }, lampbit: { x: -0.6, z: 0, r: 0, e: 1 }, accessbit: { x: 4.2, z: 0, r: 0, e: 1 },
+        // Deuxieme STOP:bit (dec. 2026) : stopbit2, place a part dans chaque decor
+        table: { stopbit: { x: -3.0, z: 0, r: 0, e: 1 }, stopbit2: { x: -1.8, z: -1.6, r: 0, e: 1 }, lampbit: { x: -0.6, z: 0, r: 0, e: 1 }, accessbit: { x: 4.2, z: 0, r: 0, e: 1 },
                  cam: [0.6, 4.6, 10.5], cible: [0.4, 1.3, 0] },
         // Route le long de z (de la camera vers le parking, z < 0) ; barriere a l'entree (z = 0), son bras traverse la route
-        parking: { stopbit: { x: 2.7, z: 3.0, r: 0, e: 1.4 }, lampbit: { x: -2.6, z: 1.2, r: 0, e: 1.4 }, accessbit: { x: 2.65, z: 0, r: 0, e: 1.4 },
+        parking: { stopbit: { x: 2.7, z: 3.0, r: 0, e: 1.4 }, stopbit2: { x: -2.7, z: -2.6, r: Math.PI, e: 1.4 }, lampbit: { x: -2.6, z: 1.2, r: 0, e: 1.4 }, accessbit: { x: 2.65, z: 0, r: 0, e: 1.4 },
                    cam: [7.5, 7.0, 13.5], cible: [0, 1.4, -1.0] },
         // Rue le long de x ; trottoir d'en face en z < -2 ; sortie de parking entre x = 4,4 et 8
-        passage: { stopbit: { x: 1.8, z: -2.9, r: 0, e: 1.4 }, lampbit: { x: -3.4, z: -3.3, r: -Math.PI / 2, e: 1.4 }, accessbit: { x: 8.7, z: -3.3, r: 0, e: 1.4 },
+        passage: { stopbit: { x: 1.8, z: -2.9, r: 0, e: 1.4 }, stopbit2: { x: -1.2, z: 2.9, r: Math.PI, e: 1.4 }, lampbit: { x: -3.4, z: -3.3, r: -Math.PI / 2, e: 1.4 }, accessbit: { x: 8.7, z: -3.3, r: 0, e: 1.4 },
                    cam: [1.5, 8.0, 14.0], cible: [2.0, 1.2, -2.5] },
     };
 
     // ---- Etat lu dans « Peripheriques » ----
-    const feuAllume = c => { const f = document.querySelector('#grove-stopbit-visuel .stopbit-feu.' + c); return !!(f && f.classList.contains('allume')); };
+    const feuAllume = (c, id) => { const f = document.querySelector('#' + (id || 'grove-stopbit-visuel') + ' .stopbit-feu.' + c); return !!(f && f.classList.contains('allume')); };
     const lampeAllumee = () => { const s = document.getElementById('grove-lampbit-visuel'); return !!(s && s.classList.contains('allume')); };
     const lumiereAmbiante = () => { const c = document.getElementById('grove-lampbit-lumiere'); return c ? Number(c.value) : 600; };
     // Bras du dessin : rotate(angle - 90) ; angle 90 = baissee, 0 = levee
@@ -87,7 +89,7 @@
         }
 
         // ---- Feu tricolore STOP:bit : tete cerclee de blanc, trois LED de 10 mm sous leur visiere ----
-        function feu() {
+        function feu(idVisuel) {
             const g = new THREE.Group();
             pied(g, 1.0);
             carte(0.82, 2.75, 0.32, 0, 0.12, g);
@@ -103,7 +105,7 @@
             const halo = new THREE.PointLight(0xffffff, 0, 3.5, 2); halo.position.set(0, 1.85, 0.6); g.add(halo);
             function etape() {
                 let n = 0;
-                feux.forEach(f => { const on = feuAllume(f.c); f.m.emissiveIntensity = on ? 0.9 : 0; f.m.color.setHex(on ? f.couleur : f.eteint); if (on) { halo.color.setHex(f.couleur); n++; } });
+                feux.forEach(f => { const on = feuAllume(f.c, idVisuel); f.m.emissiveIntensity = on ? 0.9 : 0; f.m.color.setHex(on ? f.couleur : f.eteint); if (on) { halo.color.setHex(f.couleur); n++; } });
                 halo.intensity = n ? 1.2 : 0;
             }
             return { groupe: g, etape };
@@ -172,7 +174,7 @@
             return { groupe: g, etape };
         }
 
-        const cartes = { stopbit: feu(), lampbit: lampadaire(), accessbit: barriere() };
+        const cartes = { stopbit: feu('grove-stopbit-visuel'), stopbit2: feu('grove-stopbit2-visuel'), lampbit: lampadaire(), accessbit: barriere() };
         Object.values(cartes).forEach(c => v.scene.add(c.groupe));
 
         // ---- Decors ----
@@ -237,7 +239,8 @@
         const decorsGroupes = { table, parking, passage };
         // Disposition choisie par l'utilisateur (bouton « Disposer », EB_vue3D.preparerDisposition) : x, z et r memorises
         const dispo = window.EB_vue3D.preparerDisposition(v, box, { cle: 'kitronik3dDisposition', decor: () => decor,
-            modules: () => [['stopbit', 'Feu STOP:bit'], ['lampbit', 'Lampadaire LAMP:bit'], ['accessbit', 'Barrière ACCESS:bit']]
+            modules: () => [['stopbit', cartesVisibles.stopbit2 ? 'Feu STOP:bit 1' : 'Feu STOP:bit'], ['stopbit2', 'Feu STOP:bit 2'],
+                            ['lampbit', 'Lampadaire LAMP:bit'], ['accessbit', 'Barrière ACCESS:bit']]
                 .filter(([id]) => cartesVisibles[id]).map(([id, nom]) => ({ id, nom, groupe: cartes[id].groupe })),
             replacer: () => choisir(decor, false) });
         function placer(c, p, y, id) {
@@ -250,7 +253,7 @@
             Object.entries(decorsGroupes).forEach(([k, g]) => { g.visible = k === d; });
             // Dans la rue, les cartes du trottoir sont posees sur la bordure (0,16)
             const yTrottoir = d === 'passage' ? 0.16 : 0;
-            placer(cartes.stopbit, D.stopbit, yTrottoir, 'stopbit'); placer(cartes.lampbit, D.lampbit, yTrottoir, 'lampbit'); placer(cartes.accessbit, D.accessbit, yTrottoir, 'accessbit');
+            placer(cartes.stopbit, D.stopbit, yTrottoir, 'stopbit'); placer(cartes.stopbit2, D.stopbit2, yTrottoir, 'stopbit2'); placer(cartes.lampbit, D.lampbit, yTrottoir, 'lampbit'); placer(cartes.accessbit, D.accessbit, yTrottoir, 'accessbit');
             montrer();
             if (recadrer) { v.cam.position.set(D.cam[0], D.cam[1], D.cam[2]); v.ctl.target.set(D.cible[0], D.cible[1], D.cible[2]); v.ctl.update(); }
         }
@@ -265,7 +268,7 @@
             if (decor === 'table') v.scene.background.copy(SALLE); else v.scene.background.copy(CIEL_NUIT).lerp(CIEL_JOUR, jour);
             if (hemi) hemi.intensity = 0.12 + 0.5 * jour;
             v.sun.intensity = 0.08 + 0.97 * jour;
-            cartes.stopbit.etape(); cartes.lampbit.etape(1 - jour); cartes.accessbit.etape();
+            cartes.stopbit.etape(); cartes.stopbit2.etape(); cartes.lampbit.etape(1 - jour); cartes.accessbit.etape();
         });
         choisir(decor, false);
         return { demarrer: v.demarrer, choisir, montrer, angle: () => angleBarriere() };
@@ -325,7 +328,7 @@
     window.kitronik3D = {
         // La scene n'existe que si WebGL et le moteur commun (pergola-3d.js) sont disponibles ; sinon, les dessins 2D restent
         disponible: () => !echec && !!(window.THREE && window.EB_vue3D && window.EB_vue3D.webglDisponible()),
-        cartes(c) { cartesVisibles = { stopbit: !!c.stopbit, lampbit: !!c.lampbit, accessbit: !!c.accessbit }; if (api) api.montrer(); },
+        cartes(c) { cartesVisibles = { stopbit: !!c.stopbit, stopbit2: !!c.stopbit2, lampbit: !!c.lampbit, accessbit: !!c.accessbit }; if (api) api.montrer(); },
         reevaluer: () => evaluer(),
         actif: () => !!api,
         decor: () => decor,

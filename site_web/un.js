@@ -2729,6 +2729,8 @@ try {
     const BROCHES_MATRICE = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
     const CABLAGE_KITRONIK = {
         stopbit:   { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'] },
+        // Deuxieme STOP:bit (dec. 2026, demande de l'utilisateur) : memes blocs, champ FEU = 2 (feuStopbit).
+        stopbit2:  { bloc: 'stopbit_cablage',   champs: ['ROUGE', 'ORANGE', 'VERT'], defaut: ['pin0', 'pin1', 'pin2'], feu: '2' },
         lampbit:   { bloc: 'lampbit_cablage',   champs: ['LAMPE', 'CAPTEUR'],        defaut: ['pin0', 'pin1'] },
         accessbit: { bloc: 'accessbit_cablage', champs: ['SERVO', 'BUZZER'],         defaut: ['pin0', 'pin1'] },
         // Kit pergola Technologie Services (dec. 2026) : servomoteur, ruban de LED, capteur de pluie (analogique).
@@ -2765,8 +2767,12 @@ try {
         const cle = blocs.map(b => b.id + ':' + b.inputList.map(en => en.fieldRow.map(ch => (ch.getValue ? ch.getValue() : '')).join('/')).join('/')).join(',') + '|' + choix;
         if (cacheCablage && cacheCablage.cle === cle) return cacheCablage.res;
         const exts = Object.keys(CABLAGE_KITRONIK);
-        const utilisees = exts.filter(e => types.some(t => t.startsWith(e + '_')));
-        const auto = utilisees.length >= 2 || (utilisees.length >= 1 && blocsMotorbit);
+        // STOP:bit : feu 1 et feu 2 comptent comme deux cartes (champ FEU des blocs « stopbit_ »).
+        const utilisees = exts.filter(e => e === 'stopbit' ? blocs.some(b => /^stopbit_/.test(b.type) && feuStopbit(b) !== '2')
+            : e === 'stopbit2' ? blocs.some(b => /^stopbit_/.test(b.type) && feuStopbit(b) === '2')
+            : types.some(t => t.startsWith(e + '_')));
+        // Un feu n° 2 est toujours relie par des fils (une seule carte peut etre vissee sur la micro:bit).
+        const auto = utilisees.length >= 2 || (utilisees.length >= 1 && blocsMotorbit) || utilisees.includes('stopbit2');
         const occupees = new Set(['pin5', 'pin11']);
         // Carte Grove Shield (carte du montage par defaut) : P0 / P14, P1 / P15 et P2 / P16 sortent sur le MEME port ;
         // une broche prise reserve aussi sa partenaire (sinon deux cartes se retrouvaient sur un port partage).
@@ -2780,7 +2786,7 @@ try {
         const res = {};
         exts.forEach(e => {
             const c = CABLAGE_KITRONIK[e];
-            const bloc = blocs.find(b => b.type === c.bloc);
+            const bloc = blocs.find(b => b.type === c.bloc && (c.bloc !== 'stopbit_cablage' || feuStopbit(b) === (c.feu || '1')));
             if (bloc) { res[e] = { pins: c.champs.map(ch => bloc.getFieldValue(ch)), mode: 'manuel', utilisee: true }; res[e].pins.forEach(occuper); }
         });
         // Les broches d'une meme carte peuvent partager un port (elles vont au meme module) : on reserve les
@@ -2818,7 +2824,7 @@ try {
         // Ordre fixe : le plus contraint d'abord (capteur analogique), puis le servo (P13 a P16 de preference).
         // Kit portail (dec. 2026) : meme regle que la pergola (sa carte Grove est remplacee par celle du montage).
         // Kit porte d'entree (dec. 2026) : meme regle (une entree numerique).
-        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit'].forEach(e => {
+        ['lampbit', 'pergola', 'portail', 'porte', 'accessbit', 'stopbit', 'stopbit2'].forEach(e => {
             if (res[e]) return;
             const c = CABLAGE_KITRONIK[e];
             const autoCarte = auto || ((e === 'pergola' || e === 'portail' || e === 'porte') && brochageImpossible(c.defaut));
@@ -2853,6 +2859,7 @@ try {
     function modeCablageKitronik(ext) { return calculerCablageKitronik()[ext].mode; }
     window.simu_kitronikBroche = (ext, i) => String(cablageKitronik(String(ext))[Number(i)] || 'pin0').replace('pin', '');
     window.cablageKitronik = cablageKitronik;
+    window.cablageKitronikEtat = () => calculerCablageKitronik();
     /** Cartes vissees sur la micro:bit (brochage de Kitronik, utilisees dans le programme) : le montage les dessine
         fixees a la carte, sans fils. */
     window.kitronikVissees = () => {
@@ -2873,7 +2880,9 @@ try {
     }
     function blocCablage(type, titre, morceaux, aide) {
         Blockly.Blocks[type] = { init: function() {
-            const ligne = this.appendDummyInput().appendField(titre);
+            const ligne = this.appendDummyInput();
+            // STOP:bit (dec. 2026) : « STOP:bit [n°] : cabler », numero du feu montre seulement avec deux feux.
+            if (type === 'stopbit_cablage') champFeuStopbit(ligne, ": câbler"); else ligne.appendField(titre);
             morceaux.forEach(([libelle, champ, liste, defaut]) => {
                 const menu = new Blockly.FieldDropdown(liste);
                 menu.setValue(defaut);
@@ -2886,7 +2895,8 @@ try {
         }};
         P.forBlock[type] = function(block) {
             const texte = morceaux.map(([libelle, champ]) => libelle.trim() + ' P' + block.getFieldValue(champ).slice(3)).join(', ');
-            return 'pass  # ' + titre.replace(/ :.*$/, '') + ' : ' + texte + '\n';
+            const nom = titre.replace(/ :.*$/, '') + (type === 'stopbit_cablage' && block.getFieldValue('FEU') === '2' ? ' 2' : '');
+            return 'pass  # ' + nom + ' : ' + texte + '\n';
         };
     }
     const AIDE_CABLAGE = " À poser dans « au démarrage », une seule fois. Sans ce bloc, la carte garde les broches de Kitronik. " +
@@ -2905,22 +2915,55 @@ try {
         "Choisit les broches reliées aux pastilles 0 (servomoteur de la barrière) et 1 (buzzer) de l'ACCESS:bit." + AIDE_CABLAGE);
 
     const COULEUR_STOPBIT = '#6B7280';
+    // DEUX STOP:bit (dec. 2026, demande de l'utilisateur) : chaque bloc STOP:bit porte un champ FEU (1 ou 2), montre
+    // seulement quand le programme a deux feux (deux blocs « cabler », ou un bloc deja sur le feu 2 : majChampsFeu).
+    // Un programme a un seul feu garde exactement le meme code Python qu'avant.
+    function feuStopbit(b) { return b.getField && b.getField('FEU') ? b.getFieldValue('FEU') : '1'; }
+    function champFeuStopbit(ligne, suite) {
+        const menu = new Blockly.FieldDropdown([["1", "1"], ["2", "2"]]);
+        ligne.appendField("STOP:bit").appendField(menu, 'FEU').appendField(suite);
+        menu.setVisible(!!(window.workspace && deuxFeuxStopbit(window.workspace)));
+    }
+    function deuxFeuxStopbit(ws) {
+        const blocs = ws.getAllBlocks(false).filter(b => /^stopbit_/.test(b.type));
+        return blocs.filter(b => b.type === 'stopbit_cablage').length >= 2 || blocs.some(b => feuStopbit(b) === '2');
+    }
     function piloteStopbit() {
         importerMicrobit();
-        const p = cablageKitronik('stopbit');
+        const p = cablageKitronik('stopbit'), res = calculerCablageKitronik(), deux = res.stopbit2.utilisee;
+        const auto = ext => (modeCablageKitronik(ext) === 'auto' ? ' (cablage automatique)' : '');
         matriceKitronik(p);
+        if (!deux) {
+            pilote('stopbit', [
+                '_STOPBIT = (' + p.join(', ') + ')   # rouge, orange, vert' + auto('stopbit'),
+                '',
+                'def _stopbit_feu(rouge, orange, vert):',
+                '    _STOPBIT[0].write_digital(rouge)',
+                '    _STOPBIT[1].write_digital(orange)',
+                '    _STOPBIT[2].write_digital(vert)',
+                '',
+                'def _stopbit_led(broche, etat):',
+                '    broche.write_digital(1 if etat else 0)',
+            ]);
+            return;
+        }
+        const p2 = cablageKitronik('stopbit2');
+        matriceKitronik(p2);
         pilote('stopbit', [
-            '_STOPBIT = (' + p.join(', ') + ')   # rouge, orange, vert' + (modeCablageKitronik('stopbit') === 'auto' ? ' (cablage automatique)' : ''),
+            '_STOPBIT = (' + p.join(', ') + ')   # feu 1 : rouge, orange, vert' + auto('stopbit'),
+            '_STOPBIT2 = (' + p2.join(', ') + ')   # feu 2 : rouge, orange, vert' + auto('stopbit2'),
             '',
-            'def _stopbit_feu(rouge, orange, vert):',
-            '    _STOPBIT[0].write_digital(rouge)',
-            '    _STOPBIT[1].write_digital(orange)',
-            '    _STOPBIT[2].write_digital(vert)',
+            'def _stopbit_feu(rouge, orange, vert, feu=1):',
+            '    broches = _STOPBIT2 if feu == 2 else _STOPBIT',
+            '    broches[0].write_digital(rouge)',
+            '    broches[1].write_digital(orange)',
+            '    broches[2].write_digital(vert)',
             '',
             'def _stopbit_led(broche, etat):',
             '    broche.write_digital(1 if etat else 0)',
         ]);
     }
+    const argFeu = block => (feuStopbit(block) === '2' ? ', 2' : '');
     const ETATS_STOPBIT = [
         ["Stop (rouge)", "1, 0, 0"],
         ["Prêt à démarrer (rouge et orange)", "1, 1, 0"],
@@ -2928,8 +2971,9 @@ try {
         ["Prêt à s'arrêter (orange)", "0, 1, 0"],
     ];
     Blockly.Blocks['stopbit_etat'] = { init: function() {
-        this.appendDummyInput().appendField("STOP:bit : mettre le feu sur")
-            .appendField(new Blockly.FieldDropdown(ETATS_STOPBIT), "ETAT");
+        const ligne = this.appendDummyInput();
+        champFeuStopbit(ligne, ": mettre le feu sur");
+        ligne.appendField(new Blockly.FieldDropdown(ETATS_STOPBIT), "ETAT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_STOPBIT);
@@ -2937,11 +2981,12 @@ try {
     }};
     P.forBlock['stopbit_etat'] = function(block) {
         piloteStopbit();
-        return '_stopbit_feu(' + block.getFieldValue('ETAT') + ')\n';
+        return '_stopbit_feu(' + block.getFieldValue('ETAT') + argFeu(block) + ')\n';
     };
     Blockly.Blocks['stopbit_led'] = { init: function() {
-        this.appendDummyInput().appendField("STOP:bit : feu")
-            .appendField(new Blockly.FieldDropdown([["rouge", "pin0"], ["orange", "pin1"], ["vert", "pin2"]]), "COULEUR")
+        const ligne = this.appendDummyInput();
+        champFeuStopbit(ligne, ": feu");
+        ligne.appendField(new Blockly.FieldDropdown([["rouge", "pin0"], ["orange", "pin1"], ["vert", "pin2"]]), "COULEUR")
             .appendField(new Blockly.FieldDropdown([["allumé", "1"], ["éteint", "0"]]), "ETAT");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
@@ -2951,20 +2996,48 @@ try {
     P.forBlock['stopbit_led'] = function(block) {
         piloteStopbit();
         // Champ COULEUR : pin0 / pin1 / pin2 = rouge / orange / vert, ramene a la broche cablee.
-        const broche = cablageKitronik('stopbit')[Number(block.getFieldValue('COULEUR').slice(3))] || block.getFieldValue('COULEUR');
+        const broche = cablageKitronik(feuStopbit(block) === '2' ? 'stopbit2' : 'stopbit')[Number(block.getFieldValue('COULEUR').slice(3))] || block.getFieldValue('COULEUR');
         return '_stopbit_led(' + broche + ', ' + block.getFieldValue('ETAT') + ')\n';
     };
     Blockly.Blocks['stopbit_eteindre'] = { init: function() {
-        this.appendDummyInput().appendField("STOP:bit : éteindre les trois feux");
+        champFeuStopbit(this.appendDummyInput(), ": éteindre les trois feux");
         this.setPreviousStatement(true, null);
         this.setNextStatement(true, null);
         this.setColour(COULEUR_STOPBIT);
         this.setTooltip("Éteint le rouge, l'orange et le vert.");
     }};
-    P.forBlock['stopbit_eteindre'] = function() {
+    P.forBlock['stopbit_eteindre'] = function(block) {
         piloteStopbit();
-        return '_stopbit_feu(0, 0, 0)\n';
+        return '_stopbit_feu(0, 0, 0' + argFeu(block) + ')\n';
     };
+    /** Numero de feu montre sur tous les blocs STOP:bit des que le programme a deux feux ; un deuxieme bloc « cabler »
+        pose a cote d'un premier prend le feu 2 ; deux blocs « cabler » du meme feu : avertissement (un seul compte). */
+    let majFeuxPrevue = false;
+    function majChampsFeu() {
+        majFeuxPrevue = false;
+        const ws = window.workspace;
+        if (!ws || ws.isDragging && ws.isDragging()) return;
+        const cablages = ws.getAllBlocks(true).filter(b => b.type === 'stopbit_cablage');
+        if (cablages.length === 2 && cablages.every(b => feuStopbit(b) === '1')) cablages[1].setFieldValue('2', 'FEU');
+        const deux = deuxFeuxStopbit(ws);
+        ws.getAllBlocks(false).filter(b => /^stopbit_/.test(b.type)).forEach(b => {
+            const champ = b.getField('FEU');
+            if (champ && champ.isVisible() !== deux) { champ.setVisible(deux); if (b.rendered) b.queueRender ? b.queueRender() : b.render(); }
+        });
+        cablages.forEach(b => {
+            const double = cablages.some(x => x !== b && feuStopbit(x) === feuStopbit(b));
+            if (b.setWarningText) b.setWarningText(double ? "Deux blocs « STOP:bit : câbler » pour le même feu : un seul compte. Choisissez le feu 1 pour l'un, le feu 2 pour l'autre." : null);
+        });
+    }
+    // L'espace de travail est cree plus loin (Blockly.inject) : l'ecouteur s'installe des qu'il existe.
+    (function ecouterFeux() {
+        if (!window.workspace || !window.workspace.addChangeListener) { setTimeout(ecouterFeux, 100); return; }
+        window.workspace.addChangeListener(e => {
+            if (e.isUiEvent || majFeuxPrevue) return;
+            majFeuxPrevue = true;
+            setTimeout(majChampsFeu, 0);
+        });
+    })();
 
     // ======================================================================
     // EXTENSION ELECFREAKS IOT:BIT (nov. 2026) : carte d'extension WiFi, buzzer et horloge.
@@ -9010,7 +9083,9 @@ try {
         stopbit_eteindre: "Éteint les trois feux de la STOP:bit.",
         stopbit_cablage: "Quand la STOP:bit est reliée par des fils (pinces crocodile ou cavaliers) au lieu d'être vissée sur la " +
             "carte, choisit la broche de chaque feu. Indispensable pour l'utiliser avec la Motor:bit ou avec le LAMP:bit et " +
-            "l'ACCESS:bit, qui prennent aussi P0 à P2. Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) l'éteint.",
+            "l'ACCESS:bit, qui prennent aussi P0 à P2. Une broche de la matrice de LED (P3, P4, P6, P7, P9, P10) l'éteint. " +
+            "Deux feux : posez deux blocs « câbler » ; le deuxième prend le feu 2, et chaque bloc STOP:bit affiche alors " +
+            "le numéro du feu qu'il commande.",
         lampbit_cablage: "Quand le LAMP:bit est relié par des fils, choisit la broche de la lampe et celle du capteur de lumière " +
             "(entrée analogique : P0, P1, P2, P3, P4 ou P10). Une broche de la matrice de LED l'éteint.",
         iotbit_wifi: "Met en route le module WiFi de la carte ELECFREAKS IoT:bit (relié par P8 et P12) et le connecte au " +
@@ -11099,19 +11174,22 @@ try {
         }
 
         // ---- STOP:bit : _stopbit_feu(r, o, v) avec 0 ou 1, _stopbit_led(pin0 | pin1 | pin2, 0 ou 1) ----
-        if (estAppel(appel, '_stopbit_feu') && appel.args.length === 3) {
-            const etat = appel.args.map(valeurConstante).join(', ');
-            if (etat === '0, 0, 0') return { bloc: { type: 'stopbit_eteindre' }, consommees: 1 };
+        // Deux feux (dec. 2026) : 4e argument de _stopbit_feu = numero du feu ; _stopbit_led : broche du feu 1 ou du feu 2.
+        if (estAppel(appel, '_stopbit_feu') && (appel.args.length === 3 || appel.args.length === 4)) {
+            const etat = appel.args.slice(0, 3).map(valeurConstante).join(', ');
+            const feu = appel.args.length === 4 && valeurConstante(appel.args[3]) === 2 ? '2' : '1';
+            if (etat === '0, 0, 0') return { bloc: { type: 'stopbit_eteindre', fields: { FEU: feu } }, consommees: 1 };
             if (['1, 0, 0', '1, 1, 0', '0, 0, 1', '0, 1, 0'].includes(etat)) {
-                return { bloc: { type: 'stopbit_etat', fields: { ETAT: etat } }, consommees: 1 };
+                return { bloc: { type: 'stopbit_etat', fields: { ETAT: etat, FEU: feu } }, consommees: 1 };
             }
         }
         if (estAppel(appel, '_stopbit_led') && appel.args.length === 2) {
             // Broche cablee -> couleur (rouge, orange, vert = rang 0, 1, 2 du cablage relu dans le pilote, P0 a P2 sinon).
             const broche = identifiantNom(appel.args[0]), etat = valeurConstante(appel.args[1]);
-            const rang = cablageStopbitImport.indexOf(broche);
+            const rang1 = cablageStopbitImport.indexOf(broche), rang2 = cablageStopbit2Import.indexOf(broche);
+            const rang = rang1 >= 0 ? rang1 : rang2, feu = rang1 >= 0 ? '1' : '2';
             if (rang >= 0 && (etat === 0 || etat === 1)) {
-                return { bloc: { type: 'stopbit_led', fields: { COULEUR: 'pin' + rang, ETAT: String(etat) } }, consommees: 1 };
+                return { bloc: { type: 'stopbit_led', fields: { COULEUR: 'pin' + rang, ETAT: String(etat), FEU: feu } }, consommees: 1 };
             }
         }
 
@@ -11531,18 +11609,28 @@ try {
             blocs.push({ type: c.bloc, fields });
         };
         const lire = (ext, motif) => { const m = pilotes[ext] && motif.exec(pilotes[ext]); return m ? m.slice(1) : []; };
-        ajouter('stopbit', ['ROUGE', 'ORANGE', 'VERT'], lire('stopbit', /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/));
+        // Deux STOP:bit (dec. 2026) : un bloc « cabler » par feu, recree meme sur P0 a P2 (sinon le cablage
+        // automatique les deplacerait) ; un feu en cablage automatique n'en a pas besoin.
+        const feu2 = pilotes.stopbit && /^_STOPBIT2 = \((pin\d+), (pin\d+), (pin\d+)\)(.*)$/m.exec(pilotes.stopbit);
+        if (feu2) {
+            [[/^_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)(.*)$/m.exec(pilotes.stopbit), '1'], [feu2, '2']].forEach(([m, feu]) => {
+                if (!m || /cablage automatique/.test(m[4])) return;
+                blocs.push({ type: 'stopbit_cablage', fields: { FEU: feu, ROUGE: m[1], ORANGE: m[2], VERT: m[3] } });
+            });
+        } else ajouter('stopbit', ['ROUGE', 'ORANGE', 'VERT'], lire('stopbit', /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/));
         ajouter('lampbit', ['LAMPE', 'CAPTEUR'], [lire('lampbit', /(pin\d+)\.write_digital/)[0], lire('lampbit', /return (pin\d+)\.read_analog/)[0]]);
         ajouter('accessbit', ['SERVO', 'BUZZER'], [lire('accessbit', /(pin\d+)\.set_analog_period/)[0], lire('accessbit', /pin=(pin\d+)/)[0]]);
         return blocs;
     }
 
     // Broches de la STOP:bit pendant une reconstruction (reconstruction de « feu ... allume / eteint »).
-    let cablageStopbitImport = ['pin0', 'pin1', 'pin2'];
+    let cablageStopbitImport = ['pin0', 'pin1', 'pin2'], cablageStopbit2Import = [];
     function reconstruireDepuisCode(code) {
         const cablages = cablagesDuCode(code);
         const feu = /_STOPBIT = \((pin\d+), (pin\d+), (pin\d+)\)/.exec(code);
         cablageStopbitImport = feu ? feu.slice(1) : ['pin0', 'pin1', 'pin2'];
+        const feu2 = /_STOPBIT2 = \((pin\d+), (pin\d+), (pin\d+)\)/.exec(code);
+        cablageStopbit2Import = feu2 ? feu2.slice(1) : [];
         const resultatJson = window.analyserCodePython(retirerPilotes(code));
         const resultat = JSON.parse(resultatJson);
         if (!resultat.ok) return null;
@@ -12462,18 +12550,26 @@ try {
      */
     // Feu Kitronik STOP:bit : rouge P0, orange P1, vert P2 (allume des que la broche n'est pas a 0, comme la vraie LED).
     const FEUX_STOPBIT = [['rouge', 0, 'Rouge'], ['orange', 1, 'Orange'], ['vert', 2, 'Vert']];
+    // Deux STOP:bit (dec. 2026) : le feu 2 a son dessin et sa legende (#grove-stopbit2-...), montres s'il est utilise.
     function dessinerStopbit() {
-        const svg = document.getElementById('grove-stopbit-visuel');
-        if (!svg) return;
         const tr = t => (window.tr ? window.tr(t) : t);
-        const lignes = FEUX_STOPBIT.map(([classe, i, nom]) => {
-            const broche = window.simu_kitronikBroche('stopbit', i);   // broche cablee (bloc « STOP:bit : cabler »)
-            const allume = (etatLeds[broche] || 0) > 0;
-            svg.querySelector('.stopbit-feu.' + classe).classList.toggle('allume', allume);
-            return '<div><b>' + tr(nom) + '</b> (P' + broche + ') : ' + tr(allume ? 'allumé' : 'éteint') + '</div>';
+        const res = window.cablageKitronikEtat ? window.cablageKitronikEtat() : null;
+        const deux = !!(res && res.stopbit2 && res.stopbit2.utilisee);
+        const module2 = document.getElementById('grove-stopbit2-module');
+        if (module2) module2.hidden = !deux;
+        document.querySelectorAll('.stopbit-numero').forEach(e => { e.hidden = !deux; });
+        [['stopbit', 'grove-stopbit-visuel', 'grove-stopbit-etat'], ['stopbit2', 'grove-stopbit2-visuel', 'grove-stopbit2-etat']].forEach(([ext, idSvg, idEtat]) => {
+            const svg = document.getElementById(idSvg);
+            if (!svg || (ext === 'stopbit2' && !deux)) return;
+            const lignes = FEUX_STOPBIT.map(([classe, i, nom]) => {
+                const broche = window.simu_kitronikBroche(ext, i);   // broche cablee (bloc « STOP:bit : cabler »)
+                const allume = (etatLeds[broche] || 0) > 0;
+                svg.querySelector('.stopbit-feu.' + classe).classList.toggle('allume', allume);
+                return '<div><b>' + tr(nom) + '</b> (P' + broche + ') : ' + tr(allume ? 'allumé' : 'éteint') + '</div>';
+            });
+            const zone = document.getElementById(idEtat);
+            if (zone) zone.innerHTML = lignes.join('');
         });
-        const zone = document.getElementById('grove-stopbit-etat');
-        if (zone) zone.innerHTML = lignes.join('');
     }
 
     // LAMP:bit : lampe allumee d'apres P0 (_lampbit_lampe passe par simu_led), lumiere ambiante lue sur le curseur.
@@ -12723,8 +12819,10 @@ try {
         [window.maquettes3D, window.pergola3D, window.portail3D, window.porte3D].forEach(v => { if (v && v.reevaluer) v.reevaluer(); });
         // Au moins deux cartes Kitronik (feu, lampadaire, barriere ; dec. 2026) : scene 3D commune (section « Cartes
         // Kitronik », kitronik-3d.js) avec les cartes utilisees ; leurs petits dessins 2D sont masques, legendes et curseur restent.
-        const cartesKitronik = { stopbit: types.some(t => /^stopbit_/.test(t)), lampbit: types.some(t => /^lampbit_/.test(t)),
-            accessbit: types.some(t => /^accessbit_/.test(t)) };
+        // Deuxieme STOP:bit (dec. 2026) : une carte de plus dans la scene (deux feux suffisent a la montrer).
+        const cablageK = window.cablageKitronikEtat();
+        const cartesKitronik = { stopbit: !!cablageK.stopbit.utilisee, stopbit2: !!cablageK.stopbit2.utilisee,
+            lampbit: types.some(t => /^lampbit_/.test(t)), accessbit: types.some(t => /^accessbit_/.test(t)) };
         const sceneKitronik = Object.values(cartesKitronik).filter(Boolean).length >= 2
             && !!(window.kitronik3D && window.kitronik3D.disponible());
         if (sceneKitronik) window.kitronik3D.cartes(cartesKitronik);

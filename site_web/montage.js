@@ -68,7 +68,9 @@ const MODULES = [
 ];
 // Cartes Kitronik reliees par des fils (bloc « cabler » ou cablage automatique, un.js : window.kitronikCables) ;
 // enfichees sur la micro:bit, elles n'ont pas de cable a dessiner.
+// Deuxieme STOP:bit (dec. 2026) : meme dessin, son etat est lu dans #grove-stopbit2-visuel (data-v, LECTEURS.stopbit2).
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
+                           stopbit2: { nom: 'STOP:bit 2', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'], vivant: 'stopbit2' },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
 const BLOC_EXTENSION = /^(grove_|servo_|dfr_|motorbit_|iotbit_|carte_|bitmaker_|pergola_|portail_|porte_|(stopbit|lampbit|accessbit)_cablage$)/;
@@ -426,16 +428,21 @@ function lireMontage() {
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins)));
     }
 
+    const deuxFeux = cables.some(k => k.ext === 'stopbit2');
     for (const k of cables) {
         const def = KITRONIK_MONTAGE[k.ext], pins = [...new Set(k.pins)];
-        const m = Object.assign({ nom: def.nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3) },
+        const nom = deuxFeux && k.ext === 'stopbit' ? 'STOP:bit 1' : def.nom;
+        const m = Object.assign({ nom, picto: def.picto, large: true, pins, cle: 'P' + pins[0].slice(3), ext: k.ext, vivant: def.vivant },
             iotbit ? branchementIotbit(pins, false) : dfr ? branchementDfr(pins, false) : motorbit ? branchementMotorbit(pins, false) :
             bitmaker ? branchementBitmaker(pins) : branchementGrove(pins));
         if (k.mode === 'auto') m.note = m.note ? m.note + ', câblage automatique' : 'câblage automatique';
         // Cablage par un bloc « cabler » : module mobile pour le cablage automatique general.
-        const blocCablage = k.mode === 'manuel' && blocs.find(b => b.type === k.ext + '_cablage');
+        // STOP:bit : le bloc « cabler » du bon feu (champ FEU, absent = feu 1).
+        const typeBloc = /^stopbit/.test(k.ext) ? 'stopbit_cablage' : k.ext + '_cablage', feu = k.ext === 'stopbit2' ? '2' : '1';
+        const blocCablage = k.mode === 'manuel' && blocs.find(b => b.type === typeBloc &&
+            (typeBloc !== 'stopbit_cablage' || (b.getField('FEU') ? b.getFieldValue('FEU') : '1') === feu));
         if (blocCablage) Object.assign(m, { blocs: [blocCablage], champs: def.champs });
-        ajouter(def.nom, m);
+        ajouter(nom, m);
     }
 
     // Carte Kitronik vissee (brochage d'origine) ET carte d'extension (modules Grove...) : selon le choix du menu
@@ -1075,12 +1082,12 @@ function dessinKitronik(m, cx, cy) {
              r(cx - 34, Y(0), 68, 100, `rx="16" fill="#141416" stroke="${BLANC}" stroke-width="2"`);
         // Halo plat (sans flou) autour de chaque feu, sur la tete, visible quand il est allume (majVivant).
         ['#e2261f', '#ffc21a', '#25b356'].forEach((c, i) => {
-            s += cercle(cx, Y(24 + i * 26), 16, `class="mv-khalo-feu" data-k="${['rouge', 'orange', 'vert'][i]}" fill="${c}" opacity="0"`);
+            s += cercle(cx, Y(24 + i * 26), 16, `class="mv-khalo-feu" data-k="${['rouge', 'orange', 'vert'][i]}" data-v="${visuelFeu(m)}" fill="${c}" opacity="0"`);
         });
         [['#e2261f', '#4a1714', '#ffb3ad', 'rouge'], ['#ffc21a', '#4f4012', '#fff1b0', 'orange'], ['#25b356', '#123a22', '#a8f0c0', 'vert']]
             .forEach(([on, off, reflet, cle], i) => {
                 const y = Y(24 + i * 26);
-                s += cercle(cx, y, 12, `class="mv-kfeu" data-k="${cle}" data-on="${on}" data-off="${off}" fill="${off}"`) +
+                s += cercle(cx, y, 12, `class="mv-kfeu" data-k="${cle}" data-v="${visuelFeu(m)}" data-on="${on}" data-off="${off}" fill="${off}"`) +
                      `<path d="M${cx - 8} ${y - 3} a9 9 0 0 1 8 -6" stroke="${reflet}" stroke-width="2.5" fill="none" opacity="0.7"/>`;
             });
         s += ecrit(0, 92, 'STOP:bit', 7, 'm');
@@ -2494,11 +2501,13 @@ function installerAppuis() {
     });
 }
 
+/** Dessin du feu dans « Peripheriques » dont un module STOP:bit du montage recopie l'etat (feu 1 ou feu 2). */
+function visuelFeu(m) { return m && m.ext === 'stopbit2' ? 'grove-stopbit2-visuel' : 'grove-stopbit-visuel'; }
 /** Etat d'une carte Kitronik, lu dans « Peripheriques » : ecrit sous la carte dans le montage. */
 function etatKitronik(ext) {
-    if (ext === 'stopbit') {
+    if (ext === 'stopbit' || ext === 'stopbit2') {
         const allumes = ['rouge', 'orange', 'vert'].filter(k => {
-            const feu = document.querySelector('#grove-stopbit-visuel .stopbit-feu.' + k);
+            const feu = document.querySelector('#' + visuelFeu({ ext }) + ' .stopbit-feu.' + k);
             return feu && feu.classList.contains('allume');
         });
         const texte = !allumes.length ? 'feux éteints' : allumes.length === 1 ? 'feu ' + allumes[0] : allumes.join(' et ');
@@ -2522,7 +2531,7 @@ function servoKit(g, test) {
     return etat ? Math.round(angle) + '°' : '';
 }
 Object.assign(LECTEURS, { servoPergola: g => servoKit(g, window.pergolaTest), servoPortail: g => servoKit(g, window.portailTest) });
-Object.assign(LECTEURS, { stopbit: () => etatKitronik('stopbit'), lampbit: () => etatKitronik('lampbit'), accessbit: () => etatKitronik('accessbit') });
+Object.assign(LECTEURS, { stopbit2: () => etatKitronik('stopbit2'), stopbit: () => etatKitronik('stopbit'), lampbit: () => etatKitronik('lampbit'), accessbit: () => etatKitronik('accessbit') });
 
 function majVivant() {
     if (mode === 'carte') return;
@@ -2536,12 +2545,12 @@ function majVivant() {
     }
     // Cartes Kitronik cablees (nov. 2026) : feu, lampe et barriere recopies de « Peripheriques ».
     for (const c of $$('#montage-svg-bas .mv-kfeu')) {
-        const feu = document.querySelector('#grove-stopbit-visuel .stopbit-feu.' + c.dataset.k);
+        const feu = document.querySelector('#' + (c.dataset.v || 'grove-stopbit-visuel') + ' .stopbit-feu.' + c.dataset.k);
         c.setAttribute('fill', feu && feu.classList.contains('allume') ? c.dataset.on : c.dataset.off);
     }
     // Halo plat derriere le feu allume, et etat ecrit sous une carte vissee (pas la couleur seule : audit ui-ux-pro-max).
     for (const c of $$('#montage-svg-bas .mv-khalo-feu')) {
-        const feu = document.querySelector('#grove-stopbit-visuel .stopbit-feu.' + c.dataset.k);
+        const feu = document.querySelector('#' + (c.dataset.v || 'grove-stopbit-visuel') + ' .stopbit-feu.' + c.dataset.k);
         c.setAttribute('opacity', feu && feu.classList.contains('allume') ? '0.35' : '0');
     }
     for (const t of $$('#montage-svg-bas .mv-ketat')) {
