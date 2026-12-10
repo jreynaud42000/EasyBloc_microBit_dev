@@ -2321,3 +2321,13 @@ Generalise la section 75 a tous ces modules, et jusqu'a trois exemplaires.
 Verifie dans l'apercu : code Python avec et sans blocs « cabler », aller-retour Python -> blocs identique, trois feux en
 cablage automatique (rouge, vert, orange sur des broches differentes), deux lampadaires, deux pergolas, deux portes et un
 portail en simulation, montage, scenes Table et Jardin.
+
+77. PLAN RESEAU « MATERIEL REALISTE » (dec. 2026, demande de l'utilisateur : « quelque chose de plus joli / realiste »,
+    maquette A choisie parmi trois)
+    - reseau-vue.js, icone() : chaque appareil est dessine comme le vrai materiel, sans boite pleine : micro:bit sur sa
+      carte IoT:bit (matrice LED, boutons, connecteur dore, ondes WiFi), ecran + clavier pour l'ordinateur, switch 1U a
+      8 prises RJ45 et voyants, routeur a deux antennes, serveurs en tour avec une pastille du service (web, MQTT,
+      ThingSpeak). La couleur du type reste en touche (bandeau, pastille) ; nom et IP sous l'appareil.
+    - Cables : gaine sombre + trait colore par sous-reseau (reseauDuLien(), via segment()), WiFi en pointilles ronds ;
+      legende « Cables par reseau » placee sous les appareils. Lien sans adresse connue : gris.
+    - reseau.css : .rv-lien-gaine, .rv-legende-*, nom en currentColor ; langue-en.js : « Câbles par réseau ».

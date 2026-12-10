@@ -204,22 +204,64 @@
 
   // ---------------------------------------------------------------- dessin
   const L = 96, H = 58;   // taille d'un appareil sur le plan
+  // Style « materiel realiste » (maquette A choisie par l'utilisateur, dec. 2026) : chaque appareil est dessine comme le
+  // vrai materiel, centre sur (0, 0) dans un cadre de L x H ; la couleur du type reste en touche (bandeau, voyant,
+  // pastille) pour reconnaitre les appareils d'un coup d'oeil.
+  const leds = (xs, y, couleurs) => xs.map((x, k) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${couleurs[k % couleurs.length]}"/>`).join('');
+  function tour(couleur, badge) {
+    // Serveur en tour : facade, baies de disques, voyants, pastille du service
+    return `<rect x="-17" y="-26" width="34" height="52" rx="3" fill="#2f3540" stroke="#8892a0" stroke-width="1"/>` +
+      `<rect x="-17" y="-26" width="34" height="5" rx="2" fill="${couleur}"/>` +
+      [-16, -9].map(y => `<rect x="-12" y="${y}" width="24" height="5" rx="1" fill="#1c2027" stroke="#566070" stroke-width=".6"/>`).join('') +
+      `<circle cx="8" cy="-13.5" r="1.4" fill="#4cdb6b"/><circle cx="8" cy="-6.5" r="1.4" fill="#3a8ee6"/>` +
+      `<circle cx="0" cy="11" r="9" fill="${couleur}" stroke="#fff" stroke-width="1.2"/><g transform="translate(0 11)">${badge}</g>` +
+      `<rect x="-19" y="24" width="38" height="3" rx="1" fill="#1c2027"/>`;
+  }
   function icone(t) {
     switch (t) {
-      // micro:bit sur sa carte IoT:bit : carte, matrice de LED, deux boutons
-      case 'microbit': return '<rect x="-15" y="-13" width="30" height="26" rx="3" fill="#fff"/><rect x="-7" y="-8" width="14" height="14" rx="1" fill="#1d1d1f"/>' +
-        [-4, 0, 4].map(x => [-4, 0, 3].map(y => `<rect x="${x - 0.9}" y="${y - 0.9}" width="1.8" height="1.8" fill="#ff4d4d"/>`).join('')).join('') +
-        '<circle cx="-11" cy="0" r="2.2" fill="#1d1d1f"/><circle cx="11" cy="0" r="2.2" fill="#1d1d1f"/>';
-      case 'pc': return '<rect x="-14" y="-13" width="28" height="19" rx="2" fill="#fff"/><rect x="-11" y="-10" width="22" height="13" fill="#4d5966"/><rect x="-4" y="6" width="8" height="5" fill="#fff"/><rect x="-9" y="11" width="18" height="3" rx="1" fill="#fff"/>';
-      case 'switch': return '<rect x="-16" y="-8" width="32" height="16" rx="3" fill="#fff"/>' + [-11, -5, 1, 7].map(x => `<rect x="${x}" y="-3" width="4" height="5" fill="#0f6e56"/>`).join('') + '<circle cx="12" cy="0" r="1.6" fill="#2f9e5b"/>';
-      case 'routeur': return '<circle cx="0" cy="0" r="14" fill="#fff"/><path d="M-8 -3 h10 l-3 -3 M8 3 h-10 l3 3" stroke="#b5481f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-      case 'serveur': return '<rect x="-11" y="-15" width="22" height="30" rx="2" fill="#fff"/>' + [-11, -2, 7].map(y => `<rect x="-8" y="${y}" width="16" height="6" fill="#185fa5"/><circle cx="5" cy="${y + 3}" r="1.3" fill="#9fe1cb"/>`).join('');
-      // Courtier : un centre qui redistribue vers trois branches
-      case 'mqtt': return '<circle cx="0" cy="0" r="14" fill="#fff"/><circle cx="0" cy="0" r="3.2" fill="#8a5300"/>' +
-        '<path d="M0 0 L-8 -7 M0 0 L8 -7 M0 0 L0 9" stroke="#8a5300" stroke-width="2" stroke-linecap="round"/>' +
-        '<circle cx="-8" cy="-7" r="2.2" fill="#8a5300"/><circle cx="8" cy="-7" r="2.2" fill="#8a5300"/><circle cx="0" cy="9" r="2.2" fill="#8a5300"/>';
-      // Courbe de mesures
-      case 'thingspeak': return '<rect x="-14" y="-12" width="28" height="24" rx="3" fill="#fff"/><path d="M-10 6 L-4 -1 L1 3 L9 -7" stroke="#6b3f8f" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-10 9 H10" stroke="#6b3f8f" stroke-width="1.2"/>';
+      // micro:bit sur sa carte IoT:bit : carte noire et connecteur dore, micro:bit avec sa matrice et ses boutons, ondes WiFi
+      case 'microbit': return '<rect x="-32" y="-14" width="64" height="34" rx="3" fill="#1f2328" stroke="#0E7C86" stroke-width="1.5"/>' +
+        '<rect x="-30" y="12" width="60" height="6" fill="#c9a227"/>' + [-24, -14, -4, 6, 16, 24].map(x => `<rect x="${x}" y="12" width="1.2" height="6" fill="#8a6d10"/>`).join('') +
+        '<rect x="-21" y="-24" width="42" height="34" rx="3" fill="#2a2a2e" stroke="#9aa3ad" stroke-width=".8"/>' +
+        [-8, -4, 0, 4, 8].map(x => [-15, -11, -7, -3, 1].map(y => `<rect x="${x - 1}" y="${y - 1}" width="2" height="2" rx=".4" fill="${(x + y) % 8 === 0 ? '#ff4d4d' : '#5a1a1a'}"/>`).join('')).join('') +
+        '<circle cx="-15" cy="-7" r="3" fill="#15161a" stroke="#9aa3ad" stroke-width=".7"/><circle cx="15" cy="-7" r="3" fill="#15161a" stroke="#9aa3ad" stroke-width=".7"/>' +
+        '<path d="M26 -22 q5 -5 10 0 M23 -27 q8 -8 16 0" stroke="#5DCAA5" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
+      // Ordinateur : ecran a bord fin, pied, clavier
+      case 'pc': return '<rect x="-27" y="-26" width="54" height="36" rx="3" fill="#2b2f36" stroke="#8892a0" stroke-width="1"/>' +
+        '<rect x="-23" y="-22" width="46" height="28" rx="1" fill="#3e6a96"/><path d="M-23 -6 L-5 -22 H5 L-23 4 Z" fill="#fff" opacity=".12"/>' +
+        '<rect x="-19" y="-18" width="20" height="2" fill="#cfe3f5" opacity=".7"/><rect x="-19" y="-13" width="28" height="2" fill="#cfe3f5" opacity=".5"/>' +
+        '<path d="M-5 10 h10 l3 7 h-16 Z" fill="#8892a0"/><rect x="-26" y="19" width="52" height="6" rx="2" fill="#3a3f47" stroke="#8892a0" stroke-width=".6"/>' +
+        '<circle cx="0" cy="8" r="1" fill="#4d5966"/>';
+      // Commutateur en baie 1U : oreilles vissees, 8 prises RJ45 avec leurs voyants, bandeau de la marque
+      case 'switch': return '<rect x="-44" y="-12" width="88" height="24" rx="2" fill="#3d4450" stroke="#8892a0" stroke-width="1"/>' +
+        '<rect x="-44" y="-12" width="5" height="24" fill="#0f6e56"/><circle cx="-41.5" cy="-6" r="1.2" fill="#1c2027"/><circle cx="-41.5" cy="6" r="1.2" fill="#1c2027"/>' +
+        '<rect x="39" y="-12" width="5" height="24" fill="#2b3038"/><circle cx="41.5" cy="-6" r="1.2" fill="#1c2027"/><circle cx="41.5" cy="6" r="1.2" fill="#1c2027"/>' +
+        [-32, -23, -14, -5, 4, 13, 22, 31].map((x, k) => `<rect x="${x - 3.5}" y="-3" width="7" height="8" rx=".6" fill="#111"/><rect x="${x - 1.5}" y="3" width="3" height="2" fill="#3d4450"/>` +
+          `<circle cx="${x}" cy="-7" r="1.3" fill="${k < 3 ? '#4cdb6b' : k === 3 ? '#f2c94c' : '#28452f'}"/>`).join('');
+      // Routeur : boitier, deux antennes, voyants en facade, bandeau orange
+      case 'routeur': return '<line x1="-20" y1="-4" x2="-26" y2="-26" stroke="#aab2bd" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<line x1="20" y1="-4" x2="26" y2="-26" stroke="#aab2bd" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<rect x="-34" y="-6" width="68" height="22" rx="5" fill="#2f3540" stroke="#8892a0" stroke-width="1"/>' +
+        '<rect x="-34" y="11" width="68" height="5" rx="2" fill="#b5481f"/>' + leds([-22, -15, -8, -1], 3, ['#4cdb6b', '#4cdb6b', '#f2c94c', '#4cdb6b']) +
+        '<path d="M14 3 h12 l-3 -3 M26 7 h-12 l3 3" stroke="#e8ecf0" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+      case 'serveur': return tour('#185fa5', '<circle r="5.5" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M-5.5 0 H5.5 M0 -5.5 Q-3.5 0 0 5.5 M0 -5.5 Q3.5 0 0 5.5" stroke="#fff" stroke-width="1" fill="none"/>');
+      // Courtier MQTT : un centre qui redistribue vers trois branches
+      case 'mqtt': return tour('#8a5300', '<path d="M0 0 L-4.5 -3.5 M0 0 L4.5 -3.5 M0 0 L0 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<circle r="1.8" fill="#fff"/><circle cx="-4.5" cy="-3.5" r="1.5" fill="#fff"/><circle cx="4.5" cy="-3.5" r="1.5" fill="#fff"/><circle cy="5" r="1.5" fill="#fff"/>');
+      // ThingSpeak : courbe de mesures
+      case 'thingspeak': return tour('#6b3f8f', '<path d="M-5.5 3 L-2 -1 L1 1.5 L5.5 -4" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>');
+    }
+    return '';
+  }
+  // Couleur des cables : une par sous-reseau (domaine traverse par les commutateurs), legende sur le plan. Lien dont le
+  // sous-reseau est inconnu (aucune adresse) : gris.
+  const COULEURS_RESEAUX = ['#3a8ee6', '#e5b12d', '#5DCAA5', '#e0679a', '#a78bfa', '#f08a4b'];
+  function reseauDuLien(l) {
+    const a = app(l.a), b = app(l.b); if (!a || !b) return '';
+    for (const e of segment(a, l).concat(segment(b, l))) {
+      const x = e.appareil;
+      const i = TYPES[x.type].hote ? { ip: x.ip, masque: x.masque } : x.type === 'routeur' ? interfaceDe(x, e.lien) : null;
+      if (i && versNombre(i.ip) !== null && versNombre(i.masque) !== null) return reseauDe(i.ip, i.masque) + '/' + longueurMasque(i.masque);
     }
     return '';
   }
@@ -231,16 +273,25 @@
     return '';
   }
   function dessiner() {
-    const largeur = Math.max(900, ...etat.appareils.map(a => a.x + L + 20)), hauteur = Math.max(420, ...etat.appareils.map(a => a.y + H + 40));
+    // Sous-reseaux des cables (couleur et legende), calcules d'abord : la legende se place sous les appareils
+    const reseaux = [], reseauLien = {};
+    for (const l of etat.liens) { const r = reseauDuLien(l); reseauLien[l.id] = r; if (r && !reseaux.includes(r)) reseaux.push(r); }
+    const bas = Math.max(0, ...etat.appareils.map(a => a.y + H + 52));
+    const largeur = Math.max(900, ...etat.appareils.map(a => a.x + L + 20)),
+      hauteur = Math.max(420, bas + (reseaux.length ? 26 + 18 * reseaux.length : 0));
     plan.setAttribute('viewBox', `0 0 ${largeur} ${hauteur}`);
     plan.style.width = largeur + 'px'; plan.style.height = hauteur + 'px';
     let s = '';
+    const couleurReseau = r => (r ? COULEURS_RESEAUX[reseaux.indexOf(r) % COULEURS_RESEAUX.length] : '');
     for (const l of etat.liens) {
       const a = app(l.a), b = app(l.b); if (!a || !b) continue;
       const wifi = a.type === 'microbit' || b.type === 'microbit';
       const x1 = a.x + L / 2, y1 = a.y + H / 2, x2 = b.x + L / 2, y2 = b.y + H / 2;
+      const couleur = couleurReseau(reseauLien[l.id]);
+      // Cable : gaine sombre sous un trait de couleur (WiFi : pointilles sans gaine)
       s += `<g class="rv-lien${choix === l.id ? ' choisi' : ''}" data-lien="${l.id}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="rv-lien-zone"/>` +
-           `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="rv-lien-trait${wifi ? ' wifi' : ''}"/>`;
+           (wifi ? '' : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="rv-lien-gaine"/>`) +
+           `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="rv-lien-trait${wifi ? ' wifi' : ''}"${couleur ? ` style="stroke: ${couleur}"` : ''}/>`;
       for (const [r, o] of [[a, b], [b, a]]) if (r.type === 'routeur') {
         const i = interfaceDe(r, l); if (!i.ip) continue;
         const dx = o.x - r.x, dy = o.y - r.y, lg = Math.hypot(dx, dy) || 1, d = Math.min(Math.max(75, lg * 0.3), lg / 2);
@@ -253,13 +304,20 @@
       const d = TYPES[a.type];
       if (!d) continue;
       s += `<g class="rv-appareil${choix === a.id ? ' choisi' : ''}${departLien === a.id ? ' depart' : ''}" data-app="${a.id}" transform="translate(${a.x} ${a.y})" tabindex="0" role="button" aria-label="${esc(nomType(a.type) + ' ' + a.nom + ', ' + etiquetteIp(a))}">` +
-           `<rect width="${L}" height="${H}" rx="10" fill="${d.couleur}" class="rv-boite"/>` +
-           `<g transform="translate(22 ${H / 2})">${icone(a.type)}</g>` +
-           `<text x="${L / 2 + 14}" y="${H / 2 + 5}" class="rv-nom" text-anchor="middle"${a.nom.length > 8 ? ' textLength="54" lengthAdjust="spacingAndGlyphs"' : ''}>` +
-           `<title>${esc(a.nom)}</title>${esc(a.nom.length > 14 ? a.nom.slice(0, 13) + '…' : a.nom)}</text>` +
-           `<text x="${L / 2}" y="${H + 16}" class="rv-ip" text-anchor="middle">${esc(etiquetteIp(a))}</text>` +
-           (a.type === 'microbit' && a.carte ? `<text x="${L / 2}" y="${H + 31}" class="rv-carte${configLive(a) ? ' en-marche' : ''}" text-anchor="middle">` +
+           `<rect x="-4" y="-4" width="${L + 8}" height="${H + 8}" rx="10" fill="transparent" class="rv-boite"/>` +
+           `<g transform="translate(${L / 2} ${H / 2})">${icone(a.type)}</g>` +
+           `<text x="${L / 2}" y="${H + 16}" class="rv-nom" text-anchor="middle">` +
+           `<title>${esc(a.nom)}</title>${esc(a.nom.length > 18 ? a.nom.slice(0, 17) + '…' : a.nom)}</text>` +
+           `<text x="${L / 2}" y="${H + 31}" class="rv-ip" text-anchor="middle">${esc(etiquetteIp(a))}</text>` +
+           (a.type === 'microbit' && a.carte ? `<text x="${L / 2}" y="${H + 45}" class="rv-carte${configLive(a) ? ' en-marche' : ''}" text-anchor="middle">` +
              `${configLive(a) ? '▶ ' : ''}${esc(T(a.carte))}${a.carte === MON_ETIQUETTE ? ' ' + esc(T('(cet éditeur)')) : ''}</text>` : '') + '</g>';
+    }
+    // Legende des sous-reseaux (couleur des cables), sous les appareils ; le texte donne aussi l'information.
+    if (reseaux.length) {
+      s += `<g class="rv-legende" transform="translate(16 ${Math.max(bas, hauteur - 26 - 18 * reseaux.length) + 12})">` +
+        `<text x="0" y="0" class="rv-legende-titre">${esc(T('Câbles par réseau'))}</text>` +
+        reseaux.map((r, k) => `<line x1="0" y1="${14 + 18 * k}" x2="22" y2="${14 + 18 * k}" stroke="${COULEURS_RESEAUX[k % COULEURS_RESEAUX.length]}" stroke-width="4" stroke-linecap="round"/>` +
+          `<text x="30" y="${18 + 18 * k}" class="rv-legende-texte">${esc(r)}</text>`).join('') + '</g>';
     }
     const paquets = plan.querySelector('#rv-paquets');
     s += '<g id="rv-paquets"></g>';

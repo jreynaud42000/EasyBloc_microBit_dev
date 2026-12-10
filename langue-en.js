@@ -2373,6 +2373,7 @@ window.DICO_EN = {
   "à régler": "to set up",
   "{n} interface": "{n} interface",
   "{n} interfaces": "{n} interfaces",
+  "Câbles par réseau": "Cables by network",
   "programme : WiFi non connecté": "program: WiFi not connected",
   "Sujets": "Topics",
   "abonnés :": "subscribers:",
