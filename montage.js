@@ -444,7 +444,7 @@ function lireMontage() {
             nb: def.picto === 'ruban' ? Number(b.getFieldValue('NB')) || 16 : undefined,
             blocs: [b], champs: def.champs, servo: !!def.servo, unCable: (def.champs || []).includes('PORT') },
             iotbit ? branchementIotbit(pins, def.servo) : dfr ? branchementDfr(pins, def.servo) : motorbit ? branchementMotorbit(pins, def.servo) :
-            bitmaker ? branchementBitmaker(pins, (def.champs || []).includes('PORT')) : branchementGrove(pins)));
+            bitmaker ? branchementBitmaker(pins, (def.champs || []).includes('PORT')) : branchementGrove(pins, (def.champs || []).includes('PORT'))));
     }
 
     for (const k of cables) {
@@ -506,7 +506,7 @@ function lireMontage() {
     const vissees = !utile && window.kitronikVissees ? window.kitronikVissees() : [];
     const vissee = vissees.length === 1 ? vissees[0] : '';
     const brancher = (pins, servo, unCable) => iotbit ? branchementIotbit(pins, servo) : dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
-                                      bitmaker ? branchementBitmaker(pins, unCable) : branchementGrove(pins);
+                                      bitmaker ? branchementBitmaker(pins, unCable) : branchementGrove(pins, unCable);
     return { utile, imposee, carte, modules: liste, conflits: [...conflits.values()], brancher, vissee, visseeAvecCarte, mentionVissee };
 }
 
@@ -575,7 +575,7 @@ function filsI2cDfr() {
     return [['C', F.jaune], ['D', F.blanc], ['V', F.rouge], ['G', F.noir]].map(([b, c]) => ({ x: dx(110), y: dy(I2C_DFR[b]), d: [1, 0], c }));
 }
 
-function branchementGrove(pins) {
+function branchementGrove(pins, unCable) {
     const fils = [], etiquettes = [];
     let horsGrove = false;
     for (const port of [...new Set(pins.map(p => PORT_DE_BROCHE[p]).filter(Boolean))]) {
@@ -595,7 +595,13 @@ function branchementGrove(pins) {
         etiquettes.push(autres.map(p => 'P' + p.slice(3)).join('/'));
     }
     const occupe = [...new Set(pins.map(p => PORT_DE_BROCHE[p] || 'P' + p.slice(3)))];
-    return { fils, etiquette: etiquettes.join(' + '), note: horsGrove ? 'hors port Grove' : '', occupe };
+    const res = { fils, etiquette: etiquettes.join(' + '), note: horsGrove ? 'hors port Grove' : '', occupe };
+    // Module a un seul cable Grove (lecteur MP3, barre de LED) : ses broches ne doivent pas tomber sur deux ports, ni
+    // a cheval entre un port et les pastilles (P8 / P12, tout sur pastilles, reste permis comme avant).
+    if (unCable && pins.length > 1 && occupe.length > 1 && pins.some(p => PORT_DE_BROCHE[p])) {
+        res.alerte = 'deux broches sur deux ports : choisir un port de la carte';
+    }
+    return res;
 }
 
 /** Carte Kitronik vissee sur la micro:bit, la micro:bit etant dans la Grove Shield : pinces crocodile sur les
@@ -1664,6 +1670,7 @@ function installerVue() {
 function redessiner() {
     const etat = lireMontage();
     utile = etat.utile;
+    if (window.majChampsPort) window.majChampsPort();   // menus « port » : libelles de la carte affichee (un.js)
     appliquerMode();
     if (mode === 'carte') return;
     dessinerSvg(etat);

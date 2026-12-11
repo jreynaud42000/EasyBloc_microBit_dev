@@ -2640,8 +2640,20 @@ try {
             }
             return liste;
         });
+        champ.ebPortGrove = true;
         return champ;
     }
+    // Carte d'extension changee (montage.js, a chaque dessin) : le texte affiche dans les menus « port » suit la carte
+    // (« ~P0 / ~P1 (port ~P0) » sur la BitMaker, « P0 / P1 » sur le Grove Shield), sans changer la valeur ni le code.
+    window.majChampsPort = () => {
+        if (!window.workspace) return;
+        for (const b of workspace.getAllBlocks(false)) {
+            const f = b.getField && b.getField('PORT');
+            if (!f || !f.ebPortGrove) continue;
+            const opt = f.getOptions(false).find(o => o[1] === f.getValue());
+            if (opt && f.selectedOption && f.selectedOption[0] !== opt[0]) { f.selectedOption = opt; f.forceRerender(); }
+        }
+    };
     const debutMp3 = (bloc, texte) => bloc.appendField("lecteur MP3 sur")
         .appendField(champPortGrove(), "PORT").appendField(texte);
     const portMp3 = block => block.getFieldValue('PORT');   // « pin0, pin14 » : rx (fil jaune), tx (fil blanc)
