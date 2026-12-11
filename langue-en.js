@@ -2259,6 +2259,12 @@ window.DICO_EN = {
   // ── Lecteur MP3 Grove v3.0 (nov. 2026) ──
   "Lecteur MP3": "MP3 player",
   "Musique": "Music",
+  "~P0 / ~P1 (port ~P0)": "~P0 / ~P1 (~P0 port)",
+  "~P1 / ~P2 (port ~P1)": "~P1 / ~P2 (~P1 port)",
+  "~P2 / P12 (port ~P2)": "~P2 / P12 (~P2 port)",
+  "P8 / P14 (port P8)": "P8 / P14 (P8 port)",
+  "P15 / P16 (port P15)": "P15 / P16 (P15 port)",
+  "deux broches sur deux ports : choisir un port de la carte": "two pins on two ports: choose a board port",
   "lecteur MP3 sur": "MP3 player on",
   ": jouer la piste n°": ": play track no.",
   ": régler le volume à": ": set the volume to",

@@ -2620,8 +2620,30 @@ try {
             '    _mp3_envoyer(rx, tx, [0xAF, int(mode)])',
         ]);
     }
+    // Menu du port d'un module a deux fils de signal (lecteur MP3, barre de LED ; dec. 2026) : les paires de la carte
+    // d'extension du montage. Sur la BitMaker, un cable Grove porte ~P0/~P1, ~P1/~P2, ~P2/P12, P8/P14 ou P15/P16 :
+    // les paires du Grove Shield (P1 / P15...) y demanderaient deux cables. Une valeur deja choisie reste dans le menu.
+    function champPortGrove() {
+        const PAIRES = {
+            grove: [["P0 / P14", "pin0, pin14"], ["P1 / P15", "pin1, pin15"], ["P2 / P16", "pin2, pin16"], ["P8 / P12", "pin8, pin12"]],
+            bitmaker: [["~P0 / ~P1 (port ~P0)", "pin0, pin1"], ["~P1 / ~P2 (port ~P1)", "pin1, pin2"], ["~P2 / P12 (port ~P2)", "pin2, pin12"],
+                       ["P8 / P14 (port P8)", "pin8, pin14"], ["P15 / P16 (port P15)", "pin15, pin16"]],
+        };
+        const champ = new Blockly.FieldDropdown(function () {
+            let carte = 'grove';
+            try { carte = window.montageRegles ? window.montageRegles().carte : 'grove'; } catch (e) { /* montage pas encore pret */ }
+            const liste = (PAIRES[carte] || PAIRES.grove).map(o => [window.tr ? window.tr(o[0]) : o[0], o[1]]);
+            const v = this && this.getValue ? this.getValue() : null;
+            if (v && !liste.some(o => o[1] === v)) {
+                const nom = String(v).split(',').map(p => 'P' + p.trim().slice(3)).join(' / ');
+                liste.push([nom, v]);
+            }
+            return liste;
+        });
+        return champ;
+    }
     const debutMp3 = (bloc, texte) => bloc.appendField("lecteur MP3 sur")
-        .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField(texte);
+        .appendField(champPortGrove(), "PORT").appendField(texte);
     const portMp3 = block => block.getFieldValue('PORT');   // « pin0, pin14 » : rx (fil jaune), tx (fil blanc)
 
     Blockly.Blocks['grove_mp3_ordre'] = { init: function() {
@@ -4025,7 +4047,7 @@ try {
 
     Blockly.Blocks['grove_barre_niveau'] = { init: function() {
         this.appendValueInput("NIVEAU").setCheck("Number").appendField("barre de LED sur")
-            .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField("niveau");
+            .appendField(champPortGrove(), "PORT").appendField("niveau");
         this.appendDummyInput().appendField("(0 à 10)");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);
@@ -4041,7 +4063,7 @@ try {
 
     Blockly.Blocks['grove_barre_led'] = { init: function() {
         this.appendValueInput("LED").setCheck("Number").appendField("barre de LED sur")
-            .appendField(new Blockly.FieldDropdown(PORTS_GROVE), "PORT").appendField("LED n°");
+            .appendField(champPortGrove(), "PORT").appendField("LED n°");
         this.appendDummyInput().appendField(new Blockly.FieldDropdown([["allumée", "1"], ["éteinte", "0"]]), "ETAT");
         this.setInputsInline(true);
         this.setPreviousStatement(true, null);

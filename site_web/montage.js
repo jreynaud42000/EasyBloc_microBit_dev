@@ -136,7 +136,7 @@ function filsPortBitmaker(nom) {
     return p.fils.map((f, i) => ({ x, y: by(p.cy + (i - 1.5) * 20), d, c: couleur(f) }));
 }
 
-function branchementBitmaker(pins) {
+function branchementBitmaker(pins, unCable) {
     // Un port qui porte toutes les broches du module (joystick X/Y sur ~P0, par exemple), sinon un cable par port.
     const entier = Object.keys(PORTS_BITMAKER).find(n => PORTS_BITMAKER[n].sig[0] === pins[0] &&
                                                          pins.every(b => PORTS_BITMAKER[n].sig.includes(b)));
@@ -147,6 +147,8 @@ function branchementBitmaker(pins) {
                   occupe: ports.map(n => 'port ' + n).concat(pins) };
     if (sans.includes('P13')) res.alerte = 'P13 réservée aux LED de la carte';
     else if (sans.length) res.alerte = sans.join(', ') + ' sans port sur cette carte';
+    // Module a un seul cable Grove (lecteur MP3, barre de LED) : ses deux broches doivent etre sur le meme port.
+    else if (unCable && !entier && pins.length > 1) res.alerte = 'deux broches sur deux ports : choisir un port de la carte';
     return res;
 }
 
@@ -440,9 +442,9 @@ function lireMontage() {
         if (modules.has(cle)) { if (continu) modules.get(cle).continu = true; modules.get(cle).blocs.push(b); continue; }
         ajouter(cle, Object.assign({ nom: def.nom, picto: def.picto, large: def.large, pins, cle: 'P' + pins[0].slice(3), continu,
             nb: def.picto === 'ruban' ? Number(b.getFieldValue('NB')) || 16 : undefined,
-            blocs: [b], champs: def.champs, servo: !!def.servo },
+            blocs: [b], champs: def.champs, servo: !!def.servo, unCable: (def.champs || []).includes('PORT') },
             iotbit ? branchementIotbit(pins, def.servo) : dfr ? branchementDfr(pins, def.servo) : motorbit ? branchementMotorbit(pins, def.servo) :
-            bitmaker ? branchementBitmaker(pins) : branchementGrove(pins)));
+            bitmaker ? branchementBitmaker(pins, (def.champs || []).includes('PORT')) : branchementGrove(pins)));
     }
 
     for (const k of cables) {
@@ -503,8 +505,8 @@ function lireMontage() {
     // Une carte Kitronik vissee sur la micro:bit (sans carte d'extension ni fils) : dessinee fixee a la carte.
     const vissees = !utile && window.kitronikVissees ? window.kitronikVissees() : [];
     const vissee = vissees.length === 1 ? vissees[0] : '';
-    const brancher = (pins, servo) => iotbit ? branchementIotbit(pins, servo) : dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
-                                      bitmaker ? branchementBitmaker(pins) : branchementGrove(pins);
+    const brancher = (pins, servo, unCable) => iotbit ? branchementIotbit(pins, servo) : dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
+                                      bitmaker ? branchementBitmaker(pins, unCable) : branchementGrove(pins);
     return { utile, imposee, carte, modules: liste, conflits: [...conflits.values()], brancher, vissee, visseeAvecCarte, mentionVissee };
 }
 
@@ -1871,7 +1873,7 @@ function cablerTout() {
     const aDeplacer = [];
     for (const m of mobiles) {
         // Alerte de la carte (broche des moteurs, sans port...) recalculee : « broche partagee » ne compte pas ici.
-        if (!brancher(m.pins, m.servo).alerte && libre(m.pins, m.occupe)) prendre(m.pins, m.occupe);
+        if (!brancher(m.pins, m.servo, m.unCable).alerte && libre(m.pins, m.occupe)) prendre(m.pins, m.occupe);
         else aDeplacer.push(m);
     }
     const rang = (p, i) => {
@@ -1894,7 +1896,7 @@ function cablerTout() {
             for (const choix of produit(menus)) {
                 const pins = [...new Set(choix.flatMap(valeursBroches))];
                 if (pins.length !== choix.flatMap(valeursBroches).length) continue;   // deux champs sur la meme broche
-                const res = brancher(pins, m.servo);
+                const res = brancher(pins, m.servo, m.unCable);
                 if (res.alerte || !libre(pins, res.occupe)) continue;
                 if (etat.carte === 'dfr' && res.fils.length === 0) continue;
                 let cout = (res.note ? 50 : 0);
