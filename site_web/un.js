@@ -6193,16 +6193,14 @@ try {
             ]
             },
             {
-            "kind": "category", "name": "Buzzer", "colour": String(COULEUR_GROVE),
-            "contents": [
-              { "kind": "block", "type": "grove_buzzer_etat" },
-              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } }
-              ]
-            },
-            {
+            // Buzzer et lecteur MP3 reunis dans « Musique » (dec. 2026, demande de l'utilisateur) : un titre par module.
             // Lecteur MP3 Grove v3.0 (nov. 2026, variante « quatre blocs » choisie par l'utilisateur)
-            "kind": "category", "name": "Lecteur MP3", "colour": String(COULEUR_GROVE),
+            "kind": "category", "name": "Musique", "colour": String(COULEUR_GROVE),
             "contents": [
+              { "kind": "label", "text": "Buzzer", "web-class": "groupe-flyout" },
+              { "kind": "block", "type": "grove_buzzer_etat" },
+              { "kind": "block", "type": "grove_buzzer_bip", "inputs": { "DUREE": { "shadow": { "type": "math_number", "fields": { "NUM": "200" } } } } },
+              { "kind": "label", "text": "Lecteur MP3", "web-class": "groupe-flyout" },
               { "kind": "block", "type": "grove_mp3_piste", "inputs": { "PISTE": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } } } },
               { "kind": "block", "type": "grove_mp3_ordre" },
               { "kind": "block", "type": "grove_mp3_volume", "inputs": { "VOLUME": { "shadow": { "type": "math_number", "fields": { "NUM": "20" } } } } },

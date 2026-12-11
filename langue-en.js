@@ -1588,7 +1588,7 @@ window.DICO_EN = {
   "« au démarrage » : « définir le ruban RGB sur P0 ». « répéter indéfiniment » : ruban en rouge, attendre 1 s, en vert, attendre 1 s, en bleu, attendre 1 s.": "“on start”: “set the RGB Strip on P0”. “forever”: strip in red, wait 1 s, in green, wait 1 s, in blue, wait 1 s.",
   "Le juke-box": "The jukebox",
   "Avec le lecteur MP3 Grove branché sur P0 / P14 : le bouton A joue la piste 1, le bouton B joue la piste 2.": "With the Grove MP3 player plugged into P0 / P14: button A plays track 1, button B plays track 2.",
-  "Les blocs du lecteur sont dans « Grove », sous-catégorie « Lecteur MP3 ».": "The player blocks are in “Grove”, “MP3 player” sub-category.",
+  "Les blocs du lecteur sont dans « Grove », sous-catégorie « Musique ».": "The player blocks are in “Grove”, “Music” sub-category.",
   "Il faut deux blocs « lorsque le bouton … est pressé », chacun avec « jouer la piste n° … ».": "You need two “when button … is pressed” blocks, each with “play track no. …”.",
   "« lorsque le bouton A est pressé » : jouer la piste n° 1. « lorsque le bouton B est pressé » : jouer la piste n° 2.": "“when button A is pressed”: play track no. 1. “when button B is pressed”: play track no. 2.",
   "Niveau 7 — Cartes d'extension": "Level 7 — Extension boards",
@@ -2258,6 +2258,7 @@ window.DICO_EN = {
 
   // ── Lecteur MP3 Grove v3.0 (nov. 2026) ──
   "Lecteur MP3": "MP3 player",
+  "Musique": "Music",
   "lecteur MP3 sur": "MP3 player on",
   ": jouer la piste n°": ": play track no.",
   ": régler le volume à": ": set the volume to",

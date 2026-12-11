@@ -508,7 +508,7 @@
           "titre": "Le juke-box",
           "consigne": "Avec le lecteur MP3 Grove branché sur P0 / P14 : le bouton A joue la piste 1, le bouton B joue la piste 2.",
           "indices": [
-            "Les blocs du lecteur sont dans « Grove », sous-catégorie « Lecteur MP3 ».",
+            "Les blocs du lecteur sont dans « Grove », sous-catégorie « Musique ».",
             "Il faut deux blocs « lorsque le bouton … est pressé », chacun avec « jouer la piste n° … ».",
             "« lorsque le bouton A est pressé » : jouer la piste n° 1. « lorsque le bouton B est pressé » : jouer la piste n° 2."
           ],
