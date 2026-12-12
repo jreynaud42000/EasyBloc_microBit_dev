@@ -4293,6 +4293,47 @@ try {
         return ['_grove_rtc().texte()', P.ORDER_FUNCTION_CALL];
     };
 
+    // --- Multiplexeur I2C Grove 8 canaux (TCA9548A, adresse 0x70 ; dec. 2026) ---
+    //
+    // Deux modules a la meme adresse (LCD 16x2 et LCD RGB : 0x3E) ne peuvent pas partager le bus : on les branche sur
+    // deux canaux du multiplexeur. Le registre de controle du TCA9548A est un octet, un bit par canal (fiche technique
+    // TI) : on n'en ouvre qu'un a la fois. Chaque canal garde ses propres modules dans _grove_objets : deux ecrans
+    // identiques sur deux canaux sont deux objets, chacun initialise sur son canal.
+    function piloteMultiplexeur() {
+        piloteRegistre();
+        pilote('multiplexeur', [
+            '_MUX_CLES = ("oled", "bmp280", "sgp30", "rtc", "pca9685", "gestes", "th", "lcd", "lcdrgb", "couleur", "scd30", "scd41")',
+            '_mux_etat = {"canal": None}',
+            '_mux_tables = {}',
+            '',
+            'def _multiplexeur(canal):',
+            '    if canal != _mux_etat["canal"]:',
+            '        _mux_tables[_mux_etat["canal"]] = {c: _grove_objets.pop(c) for c in _MUX_CLES if c in _grove_objets}',
+            '        _grove_objets.update(_mux_tables.get(canal, {}))',
+            '        _mux_etat["canal"] = canal',
+            '    i2c.write(0x70, bytes([0 if canal is None else 1 << canal]))',
+        ]);
+    }
+
+    Blockly.Blocks['grove_mux_canal'] = { init: function() {
+        this.appendDummyInput()
+            .appendField("sur le canal")
+            .appendField(new Blockly.FieldDropdown([0, 1, 2, 3, 4, 5, 6, 7].map(n => [String(n), String(n)])), 'CANAL')
+            .appendField("du multiplexeur I2C");
+        this.appendStatementInput('DO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour(COULEUR_GROVE);
+        this.setTooltip("Grove 8 Channel I2C Hub (TCA9548A, adresse 0x70) : les modules I2C utilisés ici sont branchés sur ce canal. " +
+                        "Deux modules à la même adresse (deux écrans LCD) : un canal chacun.");
+    }};
+    P.forBlock['grove_mux_canal'] = function(block) {
+        piloteMultiplexeur();
+        // Les blocs contenus restent au niveau du bloc : ouvrir le canal, les executer, puis refermer le multiplexeur.
+        const dedans = P.blockToCode(block.getInputTargetBlock('DO'));
+        return '_multiplexeur(' + block.getFieldValue('CANAL') + ')\n' + (typeof dedans === 'string' ? dedans : '') + '_multiplexeur(None)\n';
+    };
+
     // --- Pilote 16 servos (Grove 16-Channel PWM Driver, PCA9685, I2C 0x7F ; cartes Adafruit et autres : 0x40) ---
     //
     // Frequence 50 Hz : prediviseur 25 MHz / (4096 x 50) - 1 = 121. Impulsion de 500 a 2500 us comme les servos
@@ -6379,6 +6420,12 @@ try {
               { "kind": "block", "type": "grove_rtc_regler", "inputs": { "JOUR": { "shadow": { "type": "math_number", "fields": { "NUM": "1" } } }, "MOIS": { "shadow": { "type": "math_number", "fields": { "NUM": "9" } } }, "ANNEE": { "shadow": { "type": "math_number", "fields": { "NUM": "2026" } } }, "HEURE": { "shadow": { "type": "math_number", "fields": { "NUM": "8" } } }, "MINUTE": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } }, "SECONDE": { "shadow": { "type": "math_number", "fields": { "NUM": "0" } } } } },
               { "kind": "block", "type": "grove_rtc_lire" },
               { "kind": "block", "type": "grove_rtc_texte" }
+              ]
+            },
+            {
+            "kind": "category", "name": "Multiplexeur I2C", "colour": String(COULEUR_GROVE),
+            "contents": [
+              { "kind": "block", "type": "grove_mux_canal" }
               ]
             }
 
@@ -9239,6 +9286,7 @@ try {
             "l'horloge suit l'heure de l'ordinateur, décalée de ce que le programme a réglé.",
         grove_rtc_lire: "Lit l'heure (0 à 23), la minute, la seconde, le jour, le mois ou l'année de l'horloge temps réel Grove.",
         grove_rtc_texte: "L'heure de l'horloge temps réel sous forme de texte « hh:mm:ss », prête à afficher (écran LCD, OLED…).",
+        grove_mux_canal: "Ouvre un canal (0 à 7) du multiplexeur I2C Grove 8 canaux (TCA9548A), exécute les blocs qu'il contient, puis referme le multiplexeur. Branchez chaque module I2C sur la prise du canal choisi : deux écrans identiques peuvent ainsi fonctionner ensemble, un par canal.",
         grove_pca_init: "Prépare le pilote 16 servos PCA9685 (port I²C). Facultatif avec le module Grove (adresse 0x7F) ; " +
             "indispensable, avec l'adresse 0x40, pour la plupart des autres cartes PCA9685.",
         grove_pca_angle: "Place le servomoteur branché sur la voie indiquée du pilote 16 servos (0 à 15) à l'angle voulu (0 à 180°). " +

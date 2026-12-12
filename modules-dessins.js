@@ -1494,6 +1494,23 @@ function dessinHub(x, y) {
     return s.join('\n');
 }
 
+/** Multiplexeur I2C Grove 8 canaux (TCA9548A, dec. 2026) : dessin schematique, pas releve sur photo comme le hub.
+    Meme principe que dessinHub : prise d'entree I2C ouverte vers le haut (cable de la carte), puis 8 prises de canal
+    CH0 a CH7 ouvertes vers le bas, vers leurs modules (MUX_PRISES : centre de chaque prise, en mm ; [0] = entree). */
+export const MUX_PRISES = [5.9, 14.9, 23.9, 32.9, 41.9, 50.9, 59.9, 68.9, 77.9];
+function dessinMux(x, y) {
+    const k = K_MODULE, X = v => x + v * k, Y = v => y + v * k;
+    const T = (tx, ty, t, taille, ancre, rot) => serigraphie(X, Y, k, tx, ty, t, taille, ancre, rot);
+    const s = [`<rect x="${X(0)}" y="${Y(0)}" width="${84 * k}" height="${20 * k}" rx="${0.8 * k}" fill="${C_MODULE.pcb}" stroke="${C_MODULE.bord}" stroke-width="1.2"/>`];
+    MUX_PRISES.forEach((cx, i) => {
+        const bas = i > 0, y = v => bas ? 19 - v : v;
+        s.push(priseDroite(X, Y, k, cx - 2.7, 4.5, cx + 2.7, 14.5, [6.5, 8.5, 10.5, 12.5], cx - 0.4));
+        [['GND', 6.5], ['VCC', 8.5], ['SDA', 10.5], ['SCL', 12.5]].forEach(([t, v]) => s.push(T(cx + 3.1, y(v), t, 0.75)));
+        s.push(T(cx, bas ? 2.9 : 16.4, bas ? 'CH' + (i - 1) : 'I2C', 1.0, 'middle'));
+    });
+    return s.join('\n');
+}
+
 /** Corps d'un servomoteur vu de dessus (dessin libre du modele « corpsServo », nov. 2026) : prise Grove au bout de son
     cable a gauche (GND, VCC, NC, SIG), 3 fils (marron GND, rouge VCC, orange signal), pattes de fixation percees,
     boitier, tourelle et axe a droite (x 30,4 mm). sansPrise : branche par 3 fils sur les broches de la carte (DFR0548,
@@ -1788,6 +1805,9 @@ export const DESSINS_MODULES = {
     // Jamais tourne (afficheur) : ses modules sont toujours sur la rangee du dessous, leurs cables partent par le bas.
     hub: { largeur: 40, hauteur: 20, afficheur: true, connecteur: { x: 5.9, y: 4.5, sens: 'haut', contacts: [7.4, 6.4, 5.4, 4.4] },
            dessin: (x, y) => dessinHub(x, y) },
+    // Multiplexeur I2C : comme le hub, entree par le haut, 8 canaux ouverts vers le bas (montage.js, MUX_PRISES)
+    mux: { largeur: 84, hauteur: 20, afficheur: true, prises: MUX_PRISES, connecteur: { x: 5.9, y: 4.5, sens: 'haut', contacts: [7.4, 6.4, 5.4, 4.4] },
+           dessin: (x, y) => dessinMux(x, y) },
     // Servomoteur : prise Grove a gauche au bout de son cable (GND VCC NC SIG de haut en bas) ; sur DFR0548 et Motor:bit,
     // 3 fils (signal, +, -) jusqu'a l'entree du boitier (orange, rouge, marron)
     servo: { largeur: 42, hauteur: 20,

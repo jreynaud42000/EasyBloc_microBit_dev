@@ -18,7 +18,7 @@
 // connecteur), la BitMaker V2 (57 x 70 mm) la photo de dessus du fabricant, la DFR0548 le schema « Board
 // Overview » de DFRobot, tournee d'un demi-tour pour que la micro:bit reste a l'endroit.
 
-import { K_MODULE, DESSINS_MODULES, HUB_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo } from './modules-dessins.js';
+import { K_MODULE, DESSINS_MODULES, HUB_PRISES, MUX_PRISES, HUB_BAS_PRISE, COULEURS_LED, defsModules, allumerLed, allumerRelais, allumerBouton, allumerLumiere, allumerPir, allumerPotentiometre, allumerJoystick, allumerBarreLed, allumerQuatreDigits, allumerRuban, allumerLcdRgb, allumerGestes, allumerServo } from './modules-dessins.js';
 
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
@@ -65,6 +65,7 @@ const MODULES = [
     { motif: /^grove_moteur_/,                nom: 'Pilote de moteurs I2C', i2c: true, picto: 'pilote' },
     { motif: /^grove_scd30_/,                 nom: 'Capteur CO₂ SCD30',     i2c: true, picto: 'scd30', large: true },
     { motif: /^grove_scd41_/,                 nom: 'Capteur CO₂ SCD41',     i2c: true, picto: 'scd41' },
+    { motif: /^grove_mux_/,                   nom: 'Multiplexeur I2C',      i2c: true, picto: 'mux', large: true },
 ];
 // Cartes Kitronik reliees par des fils (bloc « cabler » ou cablage automatique, un.js : window.kitronikCables) ;
 // enfichees sur la micro:bit, elles n'ont pas de cable a dessiner.
@@ -76,8 +77,14 @@ const ADRESSES_I2C = {
     'Écran OLED': ['0x3C'], 'Écran LCD 16×2': ['0x3E'], 'Écran LCD RGB': ['0x3E', '0x62'], 'Capteur de pression': ['0x77'],
     'Capteur COV': ['0x58'], 'Horloge RTC': ['0x68'], 'Carte servos PCA9685': ['0x7F'], 'Capteur de gestes': ['0x73'],
     'Température, humidité': ['0x38'], 'Capteur de couleur': ['0x10'], 'Pilote de moteurs I2C': ['0x60', '0x65'],
-    'Capteur CO₂ SCD30': ['0x61'], 'Capteur CO₂ SCD41': ['0x62'],
+    'Capteur CO₂ SCD30': ['0x61'], 'Capteur CO₂ SCD41': ['0x62'], 'Multiplexeur I2C': ['0x70'],
 };
+/** Canal du multiplexeur I2C (bloc « sur le canal … du multiplexeur I2C ») qui contient le bloc b, sinon undefined :
+    le module est alors branche sur ce canal, et non sur le bus de la carte (dec. 2026). */
+function canalMux(b) {
+    for (let p = b.getSurroundParent(); p; p = p.getSurroundParent()) if (p.type === 'grove_mux_canal') return Number(p.getFieldValue('CANAL'));
+    return undefined;
+}
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
@@ -421,13 +428,15 @@ function lireMontage() {
         const def = MODULES.find(m => m.motif.test(b.type));
         if (!def) continue;
         if (def.i2c) {
-            ajouter(def.nom, { nom: def.nom, picto: def.picto, large: def.large, etiquette: 'I2C', i2c: true,
+            // Module dans un bloc « sur le canal n du multiplexeur I2C » : un module par canal (deux LCD sur deux canaux).
+            const canal = def.picto === 'mux' ? undefined : canalMux(b), cleI2c = canal === undefined ? def.nom : def.nom + ' · canal ' + canal;
+            ajouter(cleI2c, { nom: def.nom, picto: def.picto, large: def.large, etiquette: canal === undefined ? 'I2C' : 'canal ' + canal, i2c: true, canal,
                 fils: iotbit ? filsI2cIotbit() : dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C), blocs: [] });
-            { const mi = modules.get(def.nom); (mi.blocs = mi.blocs || []).push(b); }   // blocs du module (notice du cablage d'office au depot)
+            { const mi = modules.get(cleI2c); (mi.blocs = mi.blocs || []).push(b); }   // blocs du module (notice du cablage d'office au depot)
             // Pilote 16 servos : servomoteur dessine sur chaque voie ecrite en nombre (voie 0 = P1 ... 15 = P16)
             if (def.picto === 'servo16' && /^grove_pca_(angle|continu)$/.test(b.type)) {
                 const cible = b.getInputTargetBlock('VOIE'), voie = cible && cible.type === 'math_number' ? Number(cible.getFieldValue('NUM')) : NaN;
-                const m = modules.get(def.nom);
+                const m = modules.get(cleI2c);
                 m.sorties = m.sorties || [];
                 if (Number.isInteger(voie) && voie >= 0 && voie <= 15) {
                     const o = m.sorties.find(s => s.n === voie + 1);
@@ -504,19 +513,41 @@ function lireMontage() {
         else if (broche) deja.port = broche;
         liste.forEach(m => { m.alerte = m.alerte || 'broche partagée'; m.conflit = true; });
     }
-    const i2c = [...modules.values()].filter(m => m.i2c);
+    // Bus de la carte (i2c) et modules sur un canal du multiplexeur (surCanal) : un canal ouvert, ses modules
+    // partagent le bus avec ceux de la carte.
+    // Le multiplexeur en dernier sur le hub : il est long et ses modules sont dessous ; avant, les cables des autres
+    // modules du hub le traversaient.
+    const i2c = [...modules.values()].filter(m => m.i2c && m.canal === undefined).sort((a, b) => (a.picto === 'mux') - (b.picto === 'mux'));
+    const surCanal = [...modules.values()].filter(m => m.i2c && m.canal !== undefined).sort((a, b) => a.canal - b.canal);
     // Deux modules I2C differents a la meme adresse : bandeau rouge et contour rouge, sans « Cabler automatiquement »
-    // (un autre cablage n'y change rien : il faut retirer l'un des deux).
-    const conflitsI2c = [], parAdresse = {};
-    for (const m of i2c) for (const a of ADRESSES_I2C[m.nom] || []) (parAdresse[a] = parAdresse[a] || []).push(m);
-    for (const [adresse, l] of Object.entries(parAdresse)) {
-        if (l.length < 2) continue;
-        conflitsI2c.push({ adresse, noms: l.map(m => m.nom) });
-        l.forEach(m => { m.alerte = m.alerte || 'adresse I2C partagée'; m.conflit = true; });
+    // (un autre cablage n'y change rien : il faut retirer l'un des deux, ou les mettre sur deux canaux du multiplexeur).
+    const conflitsI2c = [], vus = new Set();
+    for (const bus of [i2c, ...[...new Set(surCanal.map(m => m.canal))].map(c => i2c.concat(surCanal.filter(m => m.canal === c)))]) {
+        const parAdresse = {};
+        for (const m of bus) for (const a of ADRESSES_I2C[m.nom] || []) (parAdresse[a] = parAdresse[a] || []).push(m);
+        for (const [adresse, l] of Object.entries(parAdresse)) {
+            const cle = adresse + '|' + l.map(m => m.id).sort().join('|');
+            if (l.length < 2 || vus.has(cle)) continue;
+            vus.add(cle);
+            conflitsI2c.push({ adresse, noms: l.map(m => m.nom) });
+            l.forEach(m => { m.alerte = m.alerte || 'adresse I2C partagée'; m.conflit = true; });
+        }
     }
-    let liste = [...modules.values()];
+    let liste = [...modules.values()].filter(m => !surCanal.includes(m));
     if (i2c.length > 1 && !dfr && !motorbit && !iotbit) liste = avecHubs(liste, i2c);
     else if (i2c.length > 1) i2c.forEach(m => { m.note = 'bus I2C partagé'; });
+    // Multiplexeur : ses modules partent de la prise de leur canal (CH0 = prise 2), sur la rangee du dessous ; ranges
+    // juste apres lui. Le multiplexeur prend le cable de la carte (ou du hub) sur sa prise d'entree, comme un hub.
+    const mux = liste.find(m => m.picto === 'mux');
+    if (mux && surCanal.length) {
+        mux.hub = 'mux';
+        surCanal.forEach(m => {
+            m.source = { hub: mux.id, prise: m.canal + 2 };
+            m.niveau = (mux.niveau || 0) + 1;
+            m.note = 'canal ' + m.canal + ' du multiplexeur';
+        });
+        liste.splice(liste.indexOf(mux) + 1, 0, ...surCanal);
+    }
 
     // Sans bloc d'extension : la micro:bit seule dans la scene (carte « aucune »), comme la simulation du modele.
     const carte = !utile ? 'aucune' : dfr ? 'dfr' : iotbit ? 'iotbit' : motorbit ? 'motorbit' : bitmaker ? 'bitmaker' : 'grove';
@@ -565,7 +596,7 @@ function avecHubs(liste, i2c) {
 const HUB_BROCHES_Y = [12.5, 10.5, 8.5, 6.5];
 // J2 a J4 s'ouvrent vers le bas (variante B, nov. 2026) : broches en ordre inverse, GND la moins enfoncee en bas.
 function brochesHub(geo, prise) {
-    const cx = HUB_PRISES[prise - 1];
+    const cx = (geo.def.prises || HUB_PRISES)[prise - 1];
     return GROVE.map((c, i) => geo.point(cx - 1.6 + (3 - i) * 0.95, prise > 1 ? 19 - HUB_BROCHES_Y[i] : HUB_BROCHES_Y[i]));
 }
 const pointBroche = (p, c) => cercle(p.x, p.y, 2.4, `fill="${c}" stroke="#333" stroke-width="0.8"`);
@@ -1374,7 +1405,9 @@ function dessinerScene(etat) {
                     if (gh) basHub = gh.cy + gh.h0 / 2;
                     // Module au-dessus du hub (deplace par l'eleve) : le cable descend sous le hub puis remonte ; la
                     // rangee de J2 est alors la plus basse (la plus eloignee des modules), sinon les cables se superposent.
-                    const decal = (4 - m.source.prise) * 26;
+                    // Multiplexeur (jusqu'a 8 canaux) : une rangee par canal utilise, et non par prise.
+                    const freres = hubM && hubM.picto === 'mux' ? etat.modules.filter(x => x.source && x.source.hub === hubM.id).map(x => x.source.prise).sort((a, b) => a - b) : null;
+                    const decal = freres ? (freres.length - 1 - freres.indexOf(m.source.prise)) * 26 : (4 - m.source.prise) * 26;
                     if (gh) yDessus = haut > basHub ? Math.max(yDessus - decal, basHub + 14) : basHub + 14 + decal;
                 }
                 const [sx, sy] = f.d, surCarte = !depuisHub;
@@ -1498,11 +1531,13 @@ function dessinerScene(etat) {
         if (m.routeBas) hauteur = Math.max(hauteur, yLib + 96);
         // Hub I2C : ses libelles a droite, les cables de ses modules partent par le bas
         const geoHub = m.hub && geometrie(m);
-        const xLib = geoHub ? geoHub.cx + (geoHub.rot % 180 ? geoHub.h0 : geoHub.w0) / 2 + 14 : cx;
-        const ancreLib = geoHub ? 'start' : 'middle', yLibH = geoHub ? geoHub.cy - 30 : yLib;
+        // Multiplexeur (2 fois plus long que le hub) : libelles au-dessus de son bord droit, sinon ils touchent la carte.
+        const muxLib = geoHub && m.hub === 'mux';
+        const xLib = geoHub ? geoHub.cx + (geoHub.rot % 180 ? geoHub.h0 : geoHub.w0) / 2 + (muxLib ? 0 : 14) : cx;
+        const ancreLib = muxLib ? 'end' : geoHub ? 'start' : 'middle', yLibH = muxLib ? geoHub.cy - geoHub.h0 / 2 - 56 : geoHub ? geoHub.cy - 30 : yLib;
         bas += `<g class="montage-module${appui ? ' montage-appui' : ''}" data-id="${echap(m.id || '')}" data-vivant="${vivant}" data-cle="${echap(m.cle || '')}" data-zone="${m.zone || ''}"${m.fixe ? ' data-fixe="1"' : ''}${appui}${reglable}>${dessinModule(m, cx, cy)}` +
                texte(xLib, yLibH + 22, echap(m.nom), `class="montage-libelle" text-anchor="${ancreLib}"`) +
-               texte(xLib, yLibH + 42, echap(m.etiquette), `class="montage-note" text-anchor="${ancreLib}"`);
+               texte(xLib, yLibH + 42, echap(m.etiquette + (muxLib && m.note ? ' · ' + m.note : '')), `class="montage-note" text-anchor="${ancreLib}"`);
         if (m.conflit) {
             const g = geometrie(m), tourne = g && g.rot % 180;
             const l = g ? (tourne ? g.h0 : g.w0) : MODULE.l, h = g ? (tourne ? g.w0 : g.h0) : hMod;
@@ -1513,7 +1548,8 @@ function dessinerScene(etat) {
         // Une mention par ligne (nov. 2026) : sur une seule ligne, « hors port Grove, câblage automatique » debordait
         // sous le module voisin et les deux textes se superposaient.
         const morceaux = (t, alerte) => (t ? String(t).split(/\s*(?:,|·)\s*/).filter(Boolean).map(x => ({ x, alerte })) : []);
-        const mentions = morceaux(m.alerte, true).concat(morceaux(m.note, false));
+        // Multiplexeur : sa mention (hub I2C, J3) est sur la ligne de son etiquette, au-dessus ; dessous passent ses cables.
+        const mentions = morceaux(m.alerte, true).concat(muxLib ? [] : morceaux(m.note, false));
         mentions.forEach(({ x: t, alerte }, i) => {
             bas += texte(cx, yLib + 82 + i * 18, echap(t), `class="montage-note${alerte ? ' alerte' : ''}${alerte && m.conflit ? ' conflit' : ''}" text-anchor="middle"`);
         });
