@@ -414,7 +414,8 @@ function lireMontage() {
         if (!def) continue;
         if (def.i2c) {
             ajouter(def.nom, { nom: def.nom, picto: def.picto, large: def.large, etiquette: 'I2C', i2c: true,
-                fils: iotbit ? filsI2cIotbit() : dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C) });
+                fils: iotbit ? filsI2cIotbit() : dfr ? filsI2cDfr() : motorbit ? filsI2cMotorbit() : bitmaker ? filsPortBitmaker('I2C') : filsPort(PORTS_GROVE.I2C), blocs: [] });
+            { const mi = modules.get(def.nom); (mi.blocs = mi.blocs || []).push(b); }   // blocs du module (notice du cablage d'office au depot)
             // Pilote 16 servos : servomoteur dessine sur chaque voie ecrite en nombre (voie 0 = P1 ... 15 = P16)
             if (def.picto === 'servo16' && /^grove_pca_(angle|continu)$/.test(b.type)) {
                 const cible = b.getInputTargetBlock('VOIE'), voie = cible && cible.type === 'math_number' ? Number(cible.getFieldValue('NUM')) : NaN;
@@ -1904,6 +1905,13 @@ function cablerTout(options = {}) {
         return (MATRICE_LED.includes(p) ? 100 : 0) + (etat.carte === 'motorbit' && n >= 13 && n <= 16 ? 0 : 10) + i;
     };
     const impossibles = [], changements = [], places = [...dejaRejoints];
+    // Modules I2C (ecrans LCD/OLED, capteurs…) deposes : port impose, rien a deplacer ; la notice dit ou il est branche,
+    // ou que le bloc pilote le module deja present (un seul par carte : adresse I2C fixe). Pas de « Ajouter un autre module ».
+    if (forcer) for (const m of etat.modules) {
+        if (!m.i2c || !m.blocs || !m.blocs.some(b => forcer.has(b.id))) continue;
+        const tous = m.blocs.every(b => forcer.has(b.id));
+        places.push({ nom: m.nom, etiquette: m.etiquette, i2c: true, rejoint: !tous });
+    }
     let deplaces = 0;
     Blockly.Events.setGroup(true);
     try {
@@ -2005,10 +2013,11 @@ function montrerNoticeCablage(res) {
     if (noticeCablage.parentElement !== cadreVue()) cadreVue().appendChild(noticeCablage);
     const en = window.LANGUE === 'en';
     const phrase = p => p.rejoint
-        ? trTexte(p.nom) + (en ? ': same module as the previous blocks (' : ' : même module que les blocs précédents (') + trTexte(p.etiquette) + ')'
+        ? trTexte(p.nom) + (en ? ': same module as the previous blocks (' : ' : même module que les blocs précédents (') + trTexte(p.etiquette) + ')' +
+          (p.i2c ? (en ? ', only one per board (fixed I2C address)' : ', un seul par carte (adresse I2C fixe)') : '')
         : trTexte(p.nom) + (en ? ' on ' : ' sur ') + trTexte(p.etiquette) + (en ? ' (automatic wiring)' : ' (câblage automatique)');   // sans accord (« LED », « Buzzer »)
     const texte = res.places.map(phrase).join(' · ');
-    const boutonsAutre = res.places.map((p, i) => p.rejoint
+    const boutonsAutre = res.places.map((p, i) => p.rejoint && !p.i2c
         ? '<button type="button" class="montage-autre" data-i="' + i + '">' + (en ? 'Add another module' : 'Ajouter un autre module') + '</button>' : '').join('');
     noticeCablage.changements = res.changements;
     noticeCablage.places = res.places;
@@ -2044,7 +2053,10 @@ function installerCablageAuDepot() {
         for (const id of [...enAttente]) {
             const b = window.workspace.getBlockById(id);
             if (!b) { enAttente.delete(id); continue; }
-            if (b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled())) { prets.add(id); enAttente.delete(id); }
+            // Dans le programme : actif ET accroche a une pile (ou bloc chapeau « lorsque… », sans connexion au-dessus).
+            // Une copie isolee (« Dupliquer ce bloc ») est un instant active avant d'etre desactivee : elle attend.
+            const accroche = !!b.getParent() || (!b.previousConnection && !b.outputConnection);
+            if (accroche && b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled())) { prets.add(id); enAttente.delete(id); }
         }
         cablageEnAttente = false;
         if (!prets.size) return;
