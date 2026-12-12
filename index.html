@@ -1347,6 +1347,23 @@
         display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 8px;
         background: #3b1212; color: #ffd0d0; border: 2px solid #e24b4a; font: 600 14px/1.4 sans-serif; }
     #montage-alerte[hidden] { display: none; }
+    /* Notice verte du cablage d'office au depot d'un bloc (montage.js, montrerNoticeCablage) : en bas du montage. */
+    #montage-notice { position: absolute; bottom: 8px; left: 8px; right: 8px; z-index: 5; margin: 0;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 8px;
+        background: #12301d; color: #c9f2d6; border: 2px solid #2fae5b; font: 600 14px/1.4 sans-serif; }
+    #montage-notice[hidden] { display: none; }
+    #montage-notice span { display: flex; align-items: center; gap: 8px; }
+    #montage-notice svg { flex: 0 0 auto; color: #6fe39a; }
+    #montage-notice .montage-annuler { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; font: inherit; color: #fff;
+        background: transparent; border: 1.5px solid currentColor; border-radius: 6px; cursor: pointer; }
+    #montage-notice .montage-annuler:hover { background: rgba(255,255,255,0.12); }
+    #montage-notice .montage-annuler:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    :root[data-theme="light"] #montage-notice { background: #eaf6ee; color: #1d5a33; border-color: #2e8b50; }
+    :root[data-theme="light"] #montage-notice svg { color: #2e8b50; }
+    :root[data-theme="light"] #montage-notice .montage-annuler { color: #1d5a33; }
+    :root[data-theme="light"] #montage-notice .montage-annuler:hover { background: rgba(0,0,0,0.06); }
+    :root[data-contrast="high"] #montage-notice { background: #000; color: #fff; border-color: #6fe39a; }
+    :root[data-theme="light"][data-contrast="high"] #montage-notice { background: #fff; color: #000; border-color: #1d5a33; }
     /* Extension IoT:bit (nov. 2026) : etat du WiFi, de ThingSpeak et de MQTT dans « Peripheriques ». */
     .iotbit-etat { font-size: 12px; line-height: 1.6; }
     .iotbit-etat .iotbit-ligne { display: flex; align-items: center; gap: 6px; }

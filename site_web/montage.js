@@ -1857,8 +1857,12 @@ const MATRICE_LED = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
 const produit = listes => listes.reduce((acc, l) => acc.flatMap(a => l.map(v => a.concat([v]))), [[]]);
 const valeursBroches = v => String(v).split(/\s*,\s*/).filter(Boolean);
 let messageCablage = '';
-function cablerTout() {
-    if (!window.workspace) return { deplaces: 0, impossibles: [] };
+// options.forcer (dec. 2026, cablage d'office au depot d'un bloc) : identifiants des blocs deposes. Seuls leurs
+// modules sont replaces, sur la meilleure place libre (la leur si c'est deja la meilleure) ; les autres modules,
+// meme mal places, ne bougent pas. Retour : changements (pour « Annuler ») et places obtenues.
+function cablerTout(options = {}) {
+    if (!window.workspace) return { deplaces: 0, impossibles: [], changements: [], places: [] };
+    const forcer = options.forcer || null;
     const etat = lireMontage();
     const brancher = etat.brancher;
     const mobiles = etat.modules.filter(m => m.blocs && m.blocs.length && m.champs && m.champs.length && !m.i2c);
@@ -1879,6 +1883,11 @@ function cablerTout() {
                                     !(occupe || []).some(o => prisPlaces.has(o));
     const aDeplacer = [];
     for (const m of mobiles) {
+        if (forcer) {
+            // Depot : le module depose (tous ses blocs viennent d'etre poses) cherche sa place ; les autres la gardent.
+            if (m.blocs.every(b => forcer.has(b.id))) aDeplacer.push(m); else prendre(m.pins, m.occupe);
+            continue;
+        }
         // Alerte de la carte (broche des moteurs, sans port...) recalculee : « broche partagee » ne compte pas ici.
         if (!brancher(m.pins, m.servo, m.unCable).alerte && libre(m.pins, m.occupe)) prendre(m.pins, m.occupe);
         else aDeplacer.push(m);
@@ -1887,12 +1896,33 @@ function cablerTout() {
         const n = Number(p.slice(3));
         return (MATRICE_LED.includes(p) ? 100 : 0) + (etat.carte === 'motorbit' && n >= 13 && n <= 16 ? 0 : 10) + i;
     };
-    const impossibles = [];
+    const impossibles = [], changements = [], places = [];
     let deplaces = 0;
     Blockly.Events.setGroup(true);
     try {
         for (const m of aDeplacer) {
             const bloc = m.blocs[0];
+            if (forcer) {
+                // Bloc depose alors que le programme a deja UN module de ce nom (2e bloc « lecteur MP3 », « LED »...) :
+                // il pilote ce meme module, il en prend les broches au lieu d'un nouveau port.
+                const memes = etat.modules.filter(x => x !== m && x.nom === m.nom && x.blocs && x.blocs.length &&
+                                                       x.champs && !x.blocs.every(b => forcer.has(b.id)));
+                if (memes.length === 1) {
+                    const ref = memes[0].blocs[0];
+                    const choix = m.champs.map(ch => ref.getField(ch) ? ref.getFieldValue(ch) : null);
+                    if (choix.every(v => v !== null)) {
+                        if (m.champs.every((ch, k) => bloc.getFieldValue(ch) === choix[k])) continue;
+                        m.blocs.forEach(b => m.champs.forEach((ch, k) => {
+                            if (!b.getField(ch)) return;
+                            changements.push({ bloc: b, champ: ch, avant: b.getFieldValue(ch) });
+                            b.setFieldValue(choix[k], ch);
+                        }));
+                        places.push({ nom: m.nom, etiquette: memes[0].etiquette });
+                        deplaces++;
+                        continue;
+                    }
+                }
+            }
             const menus = m.champs.map(ch => {
                 const champ = bloc.getField(ch);
                 const options = champ && champ.getOptions ? champ.getOptions(false).map(o => o[1]) : [];
@@ -1911,19 +1941,99 @@ function cablerTout() {
                 if (!meilleur || cout < meilleur.cout) meilleur = { cout, choix, pins, occupe: res.occupe };
             }
             if (!meilleur) { impossibles.push(m.nom); continue; }
-            m.blocs.forEach(b => m.champs.forEach((ch, k) => { if (b.getField(ch)) b.setFieldValue(meilleur.choix[k], ch); }));
+            const actuel = m.champs.map(ch => bloc.getFieldValue(ch));
+            if (forcer && actuel.every((v, k) => v === meilleur.choix[k])) { prendre(meilleur.pins, meilleur.occupe); continue; }
+            m.blocs.forEach(b => m.champs.forEach((ch, k) => {
+                if (!b.getField(ch)) return;
+                changements.push({ bloc: b, champ: ch, avant: b.getFieldValue(ch) });
+                b.setFieldValue(meilleur.choix[k], ch);
+            }));
+            places.push({ nom: m.nom, etiquette: brancher(meilleur.pins, m.servo, m.unCable).etiquette });
             prendre(meilleur.pins, meilleur.occupe);
             deplaces++;
         }
     } finally { Blockly.Events.setGroup(false); }
     // Traduit morceau par morceau (la ligne entiere ne correspond a aucune cle du dictionnaire anglais).
-    messageCablage = impossibles.length
+    // Depot : pas de message « pas de broche libre » (le bandeau rouge habituel signalera le conflit s'il y en a un).
+    if (!forcer) messageCablage = impossibles.length
         ? trTexte('Pas de broche libre pour :') + ' ' + [...new Set(impossibles)].map(trTexte).join(', ') : '';
     clearTimeout(attente);
     attente = setTimeout(redessiner, 150);
-    return { deplaces, impossibles };
+    return { deplaces, impossibles, changements, places };
 }
 window.cablerTout = cablerTout;
+
+// ---------- Cablage d'office au depot d'un bloc de module (dec. 2026, variante B choisie par l'utilisateur) ----------
+// Un bloc de module (Grove, servo...) tire de la colonne et lache dans le programme : son module est place sur la
+// meilleure place libre de la carte d'extension. Une notice verte dit ou, avec « Annuler » (Ctrl+Z marche aussi).
+// Rien ne se passe au chargement d'un fichier, au collage, ni quand le module est deja a la meilleure place.
+let noticeCablage = null, minuterieNotice = 0;
+// Bloc tire de la colonne en cours de depot : le montage attend son cablage d'office avant de se redessiner.
+let cablageEnAttente = false;
+function montrerNoticeCablage(res) {
+    if (!noticeCablage) {
+        noticeCablage = document.createElement('p');
+        noticeCablage.id = 'montage-notice';
+        noticeCablage.setAttribute('role', 'status');
+        noticeCablage.addEventListener('click', e => {
+            if (!e.target.closest('.montage-annuler')) return;
+            const liste = noticeCablage.changements || [];
+            Blockly.Events.setGroup(true);
+            try { liste.forEach(c => { if (!c.bloc.isDisposed() && c.bloc.getField(c.champ)) c.bloc.setFieldValue(c.avant, c.champ); }); }
+            finally { Blockly.Events.setGroup(false); }
+            cacherNoticeCablage();
+        });
+    }
+    if (noticeCablage.parentElement !== cadreVue()) cadreVue().appendChild(noticeCablage);
+    const en = window.LANGUE === 'en';
+    const texte = res.places.map(p => trTexte(p.nom) + (en ? ' wired to ' : ' câblé sur ') + trTexte(p.etiquette)).join(' · ');
+    noticeCablage.changements = res.changements;
+    noticeCablage.innerHTML = '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' + echap(texte) + '</span>' +
+        '<button type="button" class="montage-annuler">' + (en ? 'Undo' : 'Annuler') + '</button>';
+    noticeCablage.hidden = false;
+    clearTimeout(minuterieNotice);
+    minuterieNotice = setTimeout(cacherNoticeCablage, 15000);   // 15 s : le temps de lire et de choisir
+}
+function cacherNoticeCablage() {
+    clearTimeout(minuterieNotice);
+    if (noticeCablage) { noticeCablage.hidden = true; noticeCablage.changements = []; }
+}
+function installerCablageAuDepot() {
+    // Blocs de module tires de la colonne, pas encore cables. Un bloc lache dans une pile est d'abord desactive (bloc
+    // isole), puis reactive quand Blockly l'accroche : on attend qu'il fasse partie du programme (actif) pour le
+    // cabler, une seule fois. Lache seul puis accroche plus tard : cable a ce moment-la.
+    const enAttente = new Set();
+    let minuterie = 0;
+    const traiter = () => {
+        const glisse = window.workspace.isDragging && window.workspace.isDragging();
+        if (glisse) return;
+        const prets = new Set();
+        for (const id of [...enAttente]) {
+            const b = window.workspace.getBlockById(id);
+            if (!b) { enAttente.delete(id); continue; }
+            if (b.isEnabled() && !(b.getInheritedDisabled && b.getInheritedDisabled())) { prets.add(id); enAttente.delete(id); }
+        }
+        cablageEnAttente = false;
+        if (!prets.size) return;
+        const res = cablerTout({ forcer: prets });
+        if (res.deplaces) montrerNoticeCablage(res);
+    };
+    window.workspace.addChangeListener(e => {
+        // Bloc cree par un glisser depuis la colonne : seuls les blocs de module sont retenus.
+        if (e.type === Blockly.Events.BLOCK_CREATE && e.group && window.workspace.isDragging && window.workspace.isDragging()) {
+            for (const id of (e.ids || [e.blockId])) {
+                const b = window.workspace.getBlockById(id);
+                if (b && MODULES.some(d => d.motif.test(b.type))) { enAttente.add(id); cablageEnAttente = true; }
+            }
+            return;
+        }
+        if (!enAttente.size || (e.isUiEvent && e.type !== Blockly.Events.BLOCK_DRAG)) return;
+        // Apres le lot d'evenements du depot (accrochage, reactivation du bloc).
+        clearTimeout(minuterie);
+        minuterie = setTimeout(traiter, 0);
+    });
+}
 /** Montage a corriger : conflit, ou module a broches au choix mal place (alerte). */
 function cablageAReparer(etat) {
     return (etat.conflits || []).length > 0 ||
@@ -2875,10 +2985,21 @@ function installer() {
         e.preventDefault();
         ouvrirGrand(false);
     });
+    // Pendant un glisser, le montage attend le depot (dec. 2026) : un bloc tire de la colonne n'affiche plus un bref
+    // conflit avant d'etre cable d'office (installerCablageAuDepot).
+    let attentesDepot = 0;
+    const redessinerApresGlisser = () => {
+        const glisse = window.workspace.isDragging && window.workspace.isDragging();
+        // Securite : un depot dont la fin n'arrive pas (glisser interrompu) ne bloque pas le montage plus d'une seconde.
+        if (!glisse && cablageEnAttente && ++attentesDepot > 6) cablageEnAttente = false;
+        if (glisse || cablageEnAttente) { attente = setTimeout(redessinerApresGlisser, 150); return; }
+        attentesDepot = 0;
+        redessiner();
+    };
     window.workspace.addChangeListener(e => {
         if (e.isUiEvent) return;
         clearTimeout(attente);
-        attente = setTimeout(redessiner, 150);
+        attente = setTimeout(redessinerApresGlisser, 150);
     });
     // Taille du cadre de la vue : surveillee par installerVue (meme echelle, recentrage tant que la vue n'est pas touchee).
     const ruban = $('grove-ruban');
@@ -2890,6 +3011,7 @@ function installer() {
     installerAppuis();
     installerDeplacement();
     installerTableau();
+    installerCablageAuDepot();
     redessiner();
     return true;
 }
