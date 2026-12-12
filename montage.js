@@ -1882,7 +1882,7 @@ function cablerTout(options = {}) {
     // Modules mobiles bien places : ils gardent leurs broches (dans l'ordre du programme).
     const libre = (pins, occupe) => new Set(pins).size === pins.length && !pins.some(p => prisBroches.has(p)) &&
                                     !(occupe || []).some(o => prisPlaces.has(o));
-    const aDeplacer = [];
+    const aDeplacer = [], dejaRejoints = [];
     for (const m of mobiles) {
         if (forcer) {
             // Depot : le module depose (tous ses blocs viennent d'etre poses) cherche sa place ; les autres la gardent.
@@ -1891,6 +1891,8 @@ function cablerTout(options = {}) {
             prendre(m.pins, m.occupe);
             // « Ajouter un autre module » : les blocs deposes quittent le module qu'ils avaient rejoint.
             if (options.nouveau && deposes.length) aDeplacer.push(Object.assign({}, m, { blocs: deposes }));
+            // Bloc depose deja sur les broches d'un module present (2e « LED » sur P0) : meme module, dit dans la notice.
+            else if (deposes.length) dejaRejoints.push({ nom: m.nom, etiquette: m.etiquette, rejoint: true, ids: deposes.map(b => b.id) });
             continue;
         }
         // Alerte de la carte (broche des moteurs, sans port...) recalculee : « broche partagee » ne compte pas ici.
@@ -1901,7 +1903,7 @@ function cablerTout(options = {}) {
         const n = Number(p.slice(3));
         return (MATRICE_LED.includes(p) ? 100 : 0) + (etat.carte === 'motorbit' && n >= 13 && n <= 16 ? 0 : 10) + i;
     };
-    const impossibles = [], changements = [], places = [];
+    const impossibles = [], changements = [], places = [...dejaRejoints];
     let deplaces = 0;
     Blockly.Events.setGroup(true);
     try {
@@ -2004,7 +2006,7 @@ function montrerNoticeCablage(res) {
     const en = window.LANGUE === 'en';
     const phrase = p => p.rejoint
         ? trTexte(p.nom) + (en ? ': same module as the previous blocks (' : ' : même module que les blocs précédents (') + trTexte(p.etiquette) + ')'
-        : trTexte(p.nom) + (en ? ' wired to ' : ' câblé sur ') + trTexte(p.etiquette);
+        : trTexte(p.nom) + (en ? ' on ' : ' sur ') + trTexte(p.etiquette) + (en ? ' (automatic wiring)' : ' (câblage automatique)');   // sans accord (« LED », « Buzzer »)
     const texte = res.places.map(phrase).join(' · ');
     const boutonsAutre = res.places.map((p, i) => p.rejoint
         ? '<button type="button" class="montage-autre" data-i="' + i + '">' + (en ? 'Add another module' : 'Ajouter un autre module') + '</button>' : '').join('');
