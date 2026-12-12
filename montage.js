@@ -70,6 +70,14 @@ const MODULES = [
 // enfichees sur la micro:bit, elles n'ont pas de cable a dessiner.
 // Plusieurs exemplaires (dec. 2026) : cle « ext + n » (stopbit2, lampbit3...), meme dessin ; l'etat de l'exemplaire n est
 // lu dans les copies « -n » de « Peripheriques » (data-v, LECTEURS[ext]).
+// Adresses I2C des modules (pilotes de un.js). Deux modules differents a la meme adresse ne peuvent pas fonctionner
+// sur le meme bus : LCD 16x2 et LCD RGB (0x3E), LCD RGB (retroeclairage) et SCD41 (0x62).
+const ADRESSES_I2C = {
+    'Écran OLED': ['0x3C'], 'Écran LCD 16×2': ['0x3E'], 'Écran LCD RGB': ['0x3E', '0x62'], 'Capteur de pression': ['0x77'],
+    'Capteur COV': ['0x58'], 'Horloge RTC': ['0x68'], 'Carte servos PCA9685': ['0x7F'], 'Capteur de gestes': ['0x73'],
+    'Température, humidité': ['0x38'], 'Capteur de couleur': ['0x10'], 'Pilote de moteurs I2C': ['0x60', '0x65'],
+    'Capteur CO₂ SCD30': ['0x61'], 'Capteur CO₂ SCD41': ['0x62'],
+};
 const KITRONIK_MONTAGE = { stopbit: { nom: 'STOP:bit', picto: 'stopbit', champs: ['ROUGE', 'ORANGE', 'VERT'] },
                            lampbit: { nom: 'LAMP:bit', picto: 'lampbit', champs: ['LAMPE', 'CAPTEUR'] },
                            accessbit: { nom: 'ACCESS:bit', picto: 'accessbit', champs: ['SERVO', 'BUZZER'] } };
@@ -497,6 +505,15 @@ function lireMontage() {
         liste.forEach(m => { m.alerte = m.alerte || 'broche partagée'; m.conflit = true; });
     }
     const i2c = [...modules.values()].filter(m => m.i2c);
+    // Deux modules I2C differents a la meme adresse : bandeau rouge et contour rouge, sans « Cabler automatiquement »
+    // (un autre cablage n'y change rien : il faut retirer l'un des deux).
+    const conflitsI2c = [], parAdresse = {};
+    for (const m of i2c) for (const a of ADRESSES_I2C[m.nom] || []) (parAdresse[a] = parAdresse[a] || []).push(m);
+    for (const [adresse, l] of Object.entries(parAdresse)) {
+        if (l.length < 2) continue;
+        conflitsI2c.push({ adresse, noms: l.map(m => m.nom) });
+        l.forEach(m => { m.alerte = m.alerte || 'adresse I2C partagée'; m.conflit = true; });
+    }
     let liste = [...modules.values()];
     if (i2c.length > 1 && !dfr && !motorbit && !iotbit) liste = avecHubs(liste, i2c);
     else if (i2c.length > 1) i2c.forEach(m => { m.note = 'bus I2C partagé'; });
@@ -508,7 +525,7 @@ function lireMontage() {
     const vissee = vissees.length === 1 ? vissees[0] : '';
     const brancher = (pins, servo, unCable) => iotbit ? branchementIotbit(pins, servo) : dfr ? branchementDfr(pins, servo) : motorbit ? branchementMotorbit(pins, servo) :
                                       bitmaker ? branchementBitmaker(pins, unCable) : branchementGrove(pins, unCable);
-    return { utile, imposee, carte, modules: liste, conflits: [...conflits.values()], brancher, vissee, visseeAvecCarte, mentionVissee };
+    return { utile, imposee, carte, modules: liste, conflits: [...conflits.values()], conflitsI2c, brancher, vissee, visseeAvecCarte, mentionVissee };
 }
 
 /** Plusieurs modules I2C sur une carte a prises Grove (Grove Shield, BitMaker) : une prise ne prend qu'un cable, on
@@ -2121,6 +2138,11 @@ function majBandeauConflit(etat) {
         const m = etat.modules.find(x => x.alerte && x.blocs && x.champs && !x.i2c);
         lignes.push(trTexte(m.nom) + (en ? ': ' : ' : ') + trTexte(m.alerte));
     }
+    (etat.conflitsI2c || []).forEach(c => {
+        const noms = c.noms.map(trTexte), fin = noms.pop();
+        lignes.push(en ? noms.join(', ') + ' and ' + fin + ' have the same I2C address ' + c.adresse + ': they cannot work together, keep only one'
+                       : noms.join(', ') + ' et ' + fin + ' ont la même adresse I2C ' + c.adresse + ' : ils ne peuvent pas fonctionner ensemble, n\'en garder qu\'un');
+    });
     if (messageCablage) { lignes.push(messageCablage); messageCablage = ''; }
     if (!bandeau.dataset.ecoute) {
         bandeau.dataset.ecoute = '1';

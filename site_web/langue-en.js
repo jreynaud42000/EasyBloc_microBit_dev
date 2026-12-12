@@ -1052,6 +1052,7 @@ window.DICO_EN = {
   "port partagé": "shared port",
   "broche partagée": "shared pin",
   "bus I2C partagé": "shared I2C bus",
+  "adresse I2C partagée": "shared I2C address",
   "Hub I2C": "I2C hub",
   "J4 du hub {n}": "J4 of hub {n}",
   "hub I2C, J{n}": "I2C hub, J{n}",
