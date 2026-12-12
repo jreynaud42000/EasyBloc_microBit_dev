@@ -3266,11 +3266,19 @@
   <script>
     (function () {
       const id = Math.random().toString(36).slice(2);
-      const signe = () => { fetch('/_vie?id=' + id, { cache: 'no-store' }).catch(() => {}); };
+      // Site heberge (site_web) : pas de app.py, l'adresse repond 404 ; on arrete alors les signes de vie
+      // (sinon une erreur 404 toutes les 5 s dans la console et dans les journaux du serveur).
+      let actif = true, minuteur = 0;
+      const signe = () => {
+        if (!actif) return;
+        fetch('/_vie?id=' + id, { cache: 'no-store' })
+          .then(r => { if (r.status === 404 || r.status === 405) { actif = false; clearInterval(minuteur); } })
+          .catch(() => {});
+      };
       signe();
-      setInterval(signe, 5000);
+      minuteur = setInterval(signe, 5000);
       addEventListener('pageshow', signe);
-      addEventListener('pagehide', () => { try { navigator.sendBeacon('/_ferme?id=' + id); } catch (e) { /* tant pis */ } });
+      addEventListener('pagehide', () => { if (!actif) return; try { navigator.sendBeacon('/_ferme?id=' + id); } catch (e) { /* tant pis */ } });
     })();
   </script>
 
@@ -4244,8 +4252,9 @@
         # les classes ci-dessus, injectees dans env, qui prennent le relais.
         # Exception : le pilote "ia" (lecture des resultats de l'IA sur l'uart) est du
         # Python pur sans materiel — c'est lui qui doit tourner, avec le faux uart.
+        # De meme "boutons" (lorsque A+B est presse : front montant lu sur button_a / button_b simules).
         code_nettoye = re.sub(r"# >>> pilote (\S+).*?# <<< pilote \S+",
-                              lambda m: m.group(0) if m.group(1) in ("ia", "stopbit") else "", code, flags=re.S)
+                              lambda m: m.group(0) if m.group(1) in ("ia", "stopbit", "boutons") else "", code, flags=re.S)
         # replace() sans compte remplace TOUTES les occurrences en Python : un
         # programme a deux boucles infinies ne fige donc plus l'onglet.
         for ligne in ["from microbit import *", "import audio", "import music",

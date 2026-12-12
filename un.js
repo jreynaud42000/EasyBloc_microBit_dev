@@ -11069,7 +11069,7 @@ try {
             "ce fragment se comportera exactement comme dans le fichier importé.");
     }};
     P.forBlock['code_brut'] = function(block) {
-        return block.getFieldValue('CODE') + '\n';
+        return (block.getFieldValue('CODE') || 'pass') + '\n';   // vide : « pass », sinon bloc Python sans corps
     };
 
     Blockly.Blocks['expression_brute'] = { init: function() {
