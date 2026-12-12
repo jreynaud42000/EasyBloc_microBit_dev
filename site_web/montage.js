@@ -2030,6 +2030,13 @@ function installerCablageAuDepot() {
     // cabler, une seule fois. Lache seul puis accroche plus tard : cable a ce moment-la.
     const enAttente = new Set();
     let minuterie = 0;
+    // « Dupliquer ce bloc » (menu du clic droit, un.js) : la copie est traitee comme un bloc tire de la colonne. Elle
+    // apparait a cote, isolee : elle est cablee des qu'on l'accroche au programme.
+    window.cablageAuDepot = blocs => {
+        for (const b of blocs) if (b && MODULES.some(d => d.motif.test(b.type))) enAttente.add(b.id);
+        clearTimeout(minuterie);
+        minuterie = setTimeout(traiter, 0);
+    };
     const traiter = () => {
         const glisse = window.workspace.isDragging && window.workspace.isDragging();
         if (glisse) return;

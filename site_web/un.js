@@ -10381,6 +10381,8 @@ try {
             let copie = null;
             try { copie = Blockly.serialization.blocks.append(etat, bloc.workspace); } finally { Blockly.Events.setGroup(false); }
             if (copie && copie.select) copie.select();
+            // Montage (montage.js) : les blocs de module copies sont cables comme un bloc tire de la colonne.
+            if (copie && window.cablageAuDepot) window.cablageAuDepot(copie.getDescendants(false));
         }
         const blocsDessous = bloc => { let n = 0; for (let b = bloc.getNextBlock(); b; b = b.getNextBlock()) n++; return n; };
         registre.register({
