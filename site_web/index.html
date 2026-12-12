@@ -1354,14 +1354,15 @@
     #montage-notice[hidden] { display: none; }
     #montage-notice span { display: flex; align-items: center; gap: 8px; }
     #montage-notice svg { flex: 0 0 auto; color: #6fe39a; }
-    #montage-notice .montage-annuler { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; font: inherit; color: #fff;
+    #montage-notice .montage-notice-boutons { display: flex; flex-wrap: wrap; gap: 8px; flex: 0 0 auto; }
+    #montage-notice .montage-annuler, #montage-notice .montage-autre { flex: 0 0 auto; min-height: 36px; padding: 6px 14px; font: inherit; color: #fff;
         background: transparent; border: 1.5px solid currentColor; border-radius: 6px; cursor: pointer; }
-    #montage-notice .montage-annuler:hover { background: rgba(255,255,255,0.12); }
-    #montage-notice .montage-annuler:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    #montage-notice .montage-annuler:hover, #montage-notice .montage-autre:hover { background: rgba(255,255,255,0.12); }
+    #montage-notice .montage-annuler:focus-visible, #montage-notice .montage-autre:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     :root[data-theme="light"] #montage-notice { background: #eaf6ee; color: #1d5a33; border-color: #2e8b50; }
     :root[data-theme="light"] #montage-notice svg { color: #2e8b50; }
-    :root[data-theme="light"] #montage-notice .montage-annuler { color: #1d5a33; }
-    :root[data-theme="light"] #montage-notice .montage-annuler:hover { background: rgba(0,0,0,0.06); }
+    :root[data-theme="light"] #montage-notice .montage-annuler, :root[data-theme="light"] #montage-notice .montage-autre { color: #1d5a33; }
+    :root[data-theme="light"] #montage-notice .montage-annuler:hover, :root[data-theme="light"] #montage-notice .montage-autre:hover { background: rgba(0,0,0,0.06); }
     :root[data-contrast="high"] #montage-notice { background: #000; color: #fff; border-color: #6fe39a; }
     :root[data-theme="light"][data-contrast="high"] #montage-notice { background: #fff; color: #000; border-color: #1d5a33; }
     /* Extension IoT:bit (nov. 2026) : etat du WiFi, de ThingSpeak et de MQTT dans « Peripheriques ». */

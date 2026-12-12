@@ -1863,6 +1863,7 @@ let messageCablage = '';
 function cablerTout(options = {}) {
     if (!window.workspace) return { deplaces: 0, impossibles: [], changements: [], places: [] };
     const forcer = options.forcer || null;
+    // options.nouveau : « Ajouter un autre module » (notice) : les blocs deposes ne rejoignent pas le module du meme nom.
     const etat = lireMontage();
     const brancher = etat.brancher;
     const mobiles = etat.modules.filter(m => m.blocs && m.blocs.length && m.champs && m.champs.length && !m.i2c);
@@ -1885,7 +1886,11 @@ function cablerTout(options = {}) {
     for (const m of mobiles) {
         if (forcer) {
             // Depot : le module depose (tous ses blocs viennent d'etre poses) cherche sa place ; les autres la gardent.
-            if (m.blocs.every(b => forcer.has(b.id))) aDeplacer.push(m); else prendre(m.pins, m.occupe);
+            const deposes = m.blocs.filter(b => forcer.has(b.id));
+            if (deposes.length === m.blocs.length) { aDeplacer.push(m); continue; }
+            prendre(m.pins, m.occupe);
+            // « Ajouter un autre module » : les blocs deposes quittent le module qu'ils avaient rejoint.
+            if (options.nouveau && deposes.length) aDeplacer.push(Object.assign({}, m, { blocs: deposes }));
             continue;
         }
         // Alerte de la carte (broche des moteurs, sans port...) recalculee : « broche partagee » ne compte pas ici.
@@ -1902,7 +1907,7 @@ function cablerTout(options = {}) {
     try {
         for (const m of aDeplacer) {
             const bloc = m.blocs[0];
-            if (forcer) {
+            if (forcer && !options.nouveau) {
                 // Bloc depose alors que le programme a deja UN module de ce nom (2e bloc « lecteur MP3 », « LED »...) :
                 // il pilote ce meme module, il en prend les broches au lieu d'un nouveau port.
                 const memes = etat.modules.filter(x => x !== m && x.nom === m.nom && x.blocs && x.blocs.length &&
@@ -1911,13 +1916,14 @@ function cablerTout(options = {}) {
                     const ref = memes[0].blocs[0];
                     const choix = m.champs.map(ch => ref.getField(ch) ? ref.getFieldValue(ch) : null);
                     if (choix.every(v => v !== null)) {
-                        if (m.champs.every((ch, k) => bloc.getFieldValue(ch) === choix[k])) continue;
+                        // Meme module : dit dans la notice (option 2 de l'utilisateur), avec « Ajouter un autre module »,
+                        // meme quand les broches etaient deja les bonnes (l'eleve voulait peut-etre un 2e module).
                         m.blocs.forEach(b => m.champs.forEach((ch, k) => {
-                            if (!b.getField(ch)) return;
+                            if (!b.getField(ch) || b.getFieldValue(ch) === choix[k]) return;
                             changements.push({ bloc: b, champ: ch, avant: b.getFieldValue(ch) });
                             b.setFieldValue(choix[k], ch);
                         }));
-                        places.push({ nom: m.nom, etiquette: memes[0].etiquette });
+                        places.push({ nom: m.nom, etiquette: memes[0].etiquette, rejoint: true, ids: m.blocs.map(b => b.id) });
                         deplaces++;
                         continue;
                     }
@@ -1976,6 +1982,16 @@ function montrerNoticeCablage(res) {
         noticeCablage.id = 'montage-notice';
         noticeCablage.setAttribute('role', 'status');
         noticeCablage.addEventListener('click', e => {
+            const autre = e.target.closest('.montage-autre');
+            if (autre) {
+                // Le bloc devient un nouveau module, sur une place libre (Annuler de la nouvelle notice : retour au meme module).
+                const ids = (noticeCablage.places || [])[Number(autre.dataset.i)]?.ids || [];
+                cacherNoticeCablage();
+                const res = cablerTout({ forcer: new Set(ids), nouveau: true });
+                if (res.places.length) montrerNoticeCablage(res);
+                else if (res.impossibles.length) { messageCablage = trTexte('Pas de broche libre pour :') + ' ' + trTexte(res.impossibles[0]); }
+                return;
+            }
             if (!e.target.closest('.montage-annuler')) return;
             const liste = noticeCablage.changements || [];
             Blockly.Events.setGroup(true);
@@ -1986,11 +2002,18 @@ function montrerNoticeCablage(res) {
     }
     if (noticeCablage.parentElement !== cadreVue()) cadreVue().appendChild(noticeCablage);
     const en = window.LANGUE === 'en';
-    const texte = res.places.map(p => trTexte(p.nom) + (en ? ' wired to ' : ' câblé sur ') + trTexte(p.etiquette)).join(' · ');
+    const phrase = p => p.rejoint
+        ? trTexte(p.nom) + (en ? ': same module as the previous blocks (' : ' : même module que les blocs précédents (') + trTexte(p.etiquette) + ')'
+        : trTexte(p.nom) + (en ? ' wired to ' : ' câblé sur ') + trTexte(p.etiquette);
+    const texte = res.places.map(phrase).join(' · ');
+    const boutonsAutre = res.places.map((p, i) => p.rejoint
+        ? '<button type="button" class="montage-autre" data-i="' + i + '">' + (en ? 'Add another module' : 'Ajouter un autre module') + '</button>' : '').join('');
     noticeCablage.changements = res.changements;
+    noticeCablage.places = res.places;
     noticeCablage.innerHTML = '<span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>' + echap(texte) + '</span>' +
-        '<button type="button" class="montage-annuler">' + (en ? 'Undo' : 'Annuler') + '</button>';
+        '<span class="montage-notice-boutons">' + boutonsAutre +
+        (res.changements.length ? '<button type="button" class="montage-annuler">' + (en ? 'Undo' : 'Annuler') + '</button>' : '') + '</span>';
     noticeCablage.hidden = false;
     clearTimeout(minuterieNotice);
     minuterieNotice = setTimeout(cacherNoticeCablage, 15000);   // 15 s : le temps de lire et de choisir
@@ -2017,7 +2040,7 @@ function installerCablageAuDepot() {
         cablageEnAttente = false;
         if (!prets.size) return;
         const res = cablerTout({ forcer: prets });
-        if (res.deplaces) montrerNoticeCablage(res);
+        if (res.places.length) montrerNoticeCablage(res);
     };
     window.workspace.addChangeListener(e => {
         // Bloc cree par un glisser depuis la colonne : seuls les blocs de module sont retenus.
