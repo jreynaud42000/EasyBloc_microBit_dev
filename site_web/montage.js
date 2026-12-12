@@ -1911,6 +1911,9 @@ const MATRICE_LED = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
 const produit = listes => listes.reduce((acc, l) => acc.flatMap(a => l.map(v => a.concat([v]))), [[]]);
 const valeursBroches = v => String(v).split(/\s*,\s*/).filter(Boolean);
 let messageCablage = '';
+// Compte rendu du rangement sur le multiplexeur : affiche 15 s dans le bandeau, quel que soit le nombre de redessins
+// qui suivent (messageCablage, lui, ne survit qu'au premier : apres la notice, il etait efface avant d'etre lu).
+let messageMux = '', messageMuxFin = 0, minuterieMux = 0;
 
 /** Modules I2C a ranger sur le multiplexeur : en conflit d'adresse et branches sur le bus de la carte (pas deja sur un
     canal). Deux modules en conflit sur un meme canal : rien a proposer, l'eleve change le canal de l'un des deux. */
@@ -1927,9 +1930,27 @@ function aRangerSurMultiplexeur(etat) {
 function rangerSurMultiplexeur() {
     const ws = window.workspace;
     if (!ws) return;
-    const etat = lireMontage(), aRanger = aRangerSurMultiplexeur(etat);
-    if (!aRanger.length) return;
-    const en = window.LANGUE === 'en';
+    const aRanger = aRangerSurMultiplexeur(lireMontage());
+    if (aRanger.length) rangerSurCanaux(aRanger.map(m => ({ nom: m.nom, blocs: m.blocs })));
+}
+/** « Ajouter un autre module » de la notice, pour un bloc de module I2C qui a rejoint le module deja present : le bloc
+    depose devient un deuxieme module, sur un canal libre du multiplexeur ; les blocs du premier passent aussi sur un
+    canal s'ils etaient sur le bus de la carte (sinon les deux modules partageraient encore le bus). */
+function ajouterSurMultiplexeur(ids) {
+    const ws = window.workspace;
+    if (!ws || !ids.length) return;
+    const m = lireMontage().modules.find(x => x.i2c && x.blocs && x.blocs.some(b => ids.includes(b.id)));
+    if (!m) return;
+    const nouveaux = m.blocs.filter(b => ids.includes(b.id)), anciens = m.blocs.filter(b => !ids.includes(b.id));
+    rangerSurCanaux((m.canal === undefined && anciens.length ? [{ nom: m.nom, blocs: anciens }] : []).concat({ nom: m.nom, blocs: nouveaux }));
+}
+/** Un deuxieme module I2C identique est possible avec le multiplexeur (pas pour le multiplexeur lui-meme). */
+const autreI2c = p => p.nom !== 'Multiplexeur I2C' && (p.ids || []).length > 0;
+/** Range chaque groupe { nom, blocs } sur un canal libre du multiplexeur (voir rangerSurMultiplexeur) et l'ecrit dans
+    le bandeau. */
+function rangerSurCanaux(groupes) {
+    const ws = window.workspace, en = window.LANGUE === 'en';
+    const aRanger = groupes;
     const pris = new Set(ws.getAllBlocks(false).filter(b => b.type === 'grove_mux_canal').map(b => Number(b.getFieldValue('CANAL'))));
     const libres = [0, 1, 2, 3, 4, 5, 6, 7].filter(c => !pris.has(c));
     const instruction = b => { let x = b; while (x && x.outputConnection) x = x.getParent(); return x && x.previousConnection ? x : null; };
@@ -1964,7 +1985,10 @@ function rangerSurMultiplexeur() {
     if (communes.size) phrases.push(en ? 'One instruction uses two modules with the same address: store the value in a variable first'
                                        : 'Une instruction utilise deux modules à la même adresse : passez d\'abord par une variable');
     if (sansCanal.length) phrases.push((en ? 'No free channel for: ' : 'Plus de canal libre pour : ') + sansCanal.join(', '));
-    messageCablage = phrases.join('. ');
+    messageMux = phrases.join('. ');
+    messageMuxFin = Date.now() + 15000;
+    clearTimeout(minuterieMux);
+    minuterieMux = setTimeout(redessiner, 15100);
 }
 /** Place les instructions debut ... fin (une suite) dans un nouveau bloc « sur le canal n du multiplexeur I2C », a
     leur place dans le programme. */
@@ -2030,11 +2054,12 @@ function cablerTout(options = {}) {
     };
     const impossibles = [], changements = [], places = [...dejaRejoints];
     // Modules I2C (ecrans LCD/OLED, capteurs…) deposes : port impose, rien a deplacer ; la notice dit ou il est branche,
-    // ou que le bloc pilote le module deja present (un seul par carte : adresse I2C fixe). Pas de « Ajouter un autre module ».
+    // ou que le bloc pilote le module deja present ; « Ajouter un autre module » : un canal du multiplexeur I2C chacun
+    // (adresse I2C fixe ; dec. 2026, demande de l'utilisateur).
     if (forcer) for (const m of etat.modules) {
         if (!m.i2c || !m.blocs || !m.blocs.some(b => forcer.has(b.id))) continue;
         const tous = m.blocs.every(b => forcer.has(b.id));
-        places.push({ nom: m.nom, etiquette: m.etiquette, i2c: true, rejoint: !tous });
+        places.push({ nom: m.nom, etiquette: m.etiquette, i2c: true, rejoint: !tous, ids: m.blocs.filter(b => forcer.has(b.id)).map(b => b.id) });
     }
     let deplaces = 0;
     Blockly.Events.setGroup(true);
@@ -2119,8 +2144,9 @@ function montrerNoticeCablage(res) {
             const autre = e.target.closest('.montage-autre');
             if (autre) {
                 // Le bloc devient un nouveau module, sur une place libre (Annuler de la nouvelle notice : retour au meme module).
-                const ids = (noticeCablage.places || [])[Number(autre.dataset.i)]?.ids || [];
+                const place = (noticeCablage.places || [])[Number(autre.dataset.i)], ids = place?.ids || [];
                 cacherNoticeCablage();
+                if (place && place.i2c) { ajouterSurMultiplexeur(ids); return; }
                 const res = cablerTout({ forcer: new Set(ids), nouveau: true });
                 if (res.places.length) montrerNoticeCablage(res);
                 else if (res.impossibles.length) { messageCablage = trTexte('Pas de broche libre pour :') + ' ' + trTexte(res.impossibles[0]); }
@@ -2138,10 +2164,10 @@ function montrerNoticeCablage(res) {
     const en = window.LANGUE === 'en';
     const phrase = p => p.rejoint
         ? trTexte(p.nom) + (en ? ': same module as the previous blocks (' : ' : même module que les blocs précédents (') + trTexte(p.etiquette) + ')' +
-          (p.i2c ? (en ? ', only one per board (fixed I2C address)' : ', un seul par carte (adresse I2C fixe)') : '')
+          (p.i2c && autreI2c(p) ? (en ? '; a second one needs the I2C multiplexer (fixed I2C address)' : ' ; un deuxième passe par le multiplexeur I2C (adresse I2C fixe)') : '')
         : trTexte(p.nom) + (en ? ' on ' : ' sur ') + trTexte(p.etiquette) + (en ? ' (automatic wiring)' : ' (câblage automatique)');   // sans accord (« LED », « Buzzer »)
     const texte = res.places.map(phrase).join(' · ');
-    const boutonsAutre = res.places.map((p, i) => p.rejoint && !p.i2c
+    const boutonsAutre = res.places.map((p, i) => p.rejoint && (!p.i2c || autreI2c(p))
         ? '<button type="button" class="montage-autre" data-i="' + i + '">' + (en ? 'Add another module' : 'Ajouter un autre module') + '</button>' : '').join('');
     noticeCablage.changements = res.changements;
     noticeCablage.places = res.places;
@@ -2255,6 +2281,7 @@ function majBandeauConflit(etat) {
                          (mux ? 'un canal du multiplexeur chacun, ou n\'en garder qu\'un' : 'mettez-les sur deux canaux différents, ou n\'en garder qu\'un'));
     });
     if (messageCablage) { lignes.push(messageCablage); messageCablage = ''; }
+    if (messageMux && Date.now() < messageMuxFin) lignes.push(messageMux);
     if (!bandeau.dataset.ecoute) {
         bandeau.dataset.ecoute = '1';
         bandeau.addEventListener('click', e => {
