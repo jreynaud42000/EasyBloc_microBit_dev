@@ -4303,15 +4303,22 @@ try {
         piloteRegistre();
         pilote('multiplexeur', [
             '_MUX_CLES = ("oled", "bmp280", "sgp30", "rtc", "pca9685", "gestes", "th", "lcd", "lcdrgb", "couleur", "scd30", "scd41")',
-            '_mux_etat = {"canal": None}',
+            '_mux_etat = {"canal": None, "pile": []}',
             '_mux_tables = {}',
             '',
-            'def _multiplexeur(canal):',
+            'def _mux_ouvrir(canal):',
             '    if canal != _mux_etat["canal"]:',
             '        _mux_tables[_mux_etat["canal"]] = {c: _grove_objets.pop(c) for c in _MUX_CLES if c in _grove_objets}',
             '        _grove_objets.update(_mux_tables.get(canal, {}))',
             '        _mux_etat["canal"] = canal',
             '    i2c.write(0x70, bytes([0 if canal is None else 1 << canal]))',
+            '',
+            'def _multiplexeur(canal):',
+            '    _mux_etat["pile"].append(_mux_etat["canal"])',
+            '    _mux_ouvrir(canal)',
+            '',
+            'def _multiplexeur_fin():',
+            '    _mux_ouvrir(_mux_etat["pile"].pop() if _mux_etat["pile"] else None)',
         ]);
     }
 
@@ -4329,9 +4336,10 @@ try {
     }};
     P.forBlock['grove_mux_canal'] = function(block) {
         piloteMultiplexeur();
-        // Les blocs contenus restent au niveau du bloc : ouvrir le canal, les executer, puis refermer le multiplexeur.
+        // Les blocs contenus restent au niveau du bloc : ouvrir le canal, les executer, puis revenir au canal d'avant
+        // (blocs imbriques : un canal dans un autre ; sinon multiplexeur referme).
         const dedans = P.blockToCode(block.getInputTargetBlock('DO'));
-        return '_multiplexeur(' + block.getFieldValue('CANAL') + ')\n' + (typeof dedans === 'string' ? dedans : '') + '_multiplexeur(None)\n';
+        return '_multiplexeur(' + block.getFieldValue('CANAL') + ')\n' + (typeof dedans === 'string' ? dedans : '') + '_multiplexeur_fin()\n';
     };
 
     // --- Pilote 16 servos (Grove 16-Channel PWM Driver, PCA9685, I2C 0x7F ; cartes Adafruit et autres : 0x40) ---

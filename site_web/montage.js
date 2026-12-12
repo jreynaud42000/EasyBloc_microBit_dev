@@ -529,7 +529,7 @@ function lireMontage() {
             const cle = adresse + '|' + l.map(m => m.id).sort().join('|');
             if (l.length < 2 || vus.has(cle)) continue;
             vus.add(cle);
-            conflitsI2c.push({ adresse, noms: l.map(m => m.nom) });
+            conflitsI2c.push({ adresse, noms: l.map(m => m.nom), ids: l.map(m => m.id) });
             l.forEach(m => { m.alerte = m.alerte || 'adresse I2C partagée'; m.conflit = true; });
         }
     }
@@ -1911,6 +1911,77 @@ const MATRICE_LED = ['pin3', 'pin4', 'pin6', 'pin7', 'pin9', 'pin10'];
 const produit = listes => listes.reduce((acc, l) => acc.flatMap(a => l.map(v => a.concat([v]))), [[]]);
 const valeursBroches = v => String(v).split(/\s*,\s*/).filter(Boolean);
 let messageCablage = '';
+
+/** Modules I2C a ranger sur le multiplexeur : en conflit d'adresse et branches sur le bus de la carte (pas deja sur un
+    canal). Deux modules en conflit sur un meme canal : rien a proposer, l'eleve change le canal de l'un des deux. */
+function aRangerSurMultiplexeur(etat) {
+    const ids = new Set((etat.conflitsI2c || []).flatMap(c => c.ids || []));
+    return etat.modules.filter(m => ids.has(m.id) && m.canal === undefined && m.picto !== 'mux' && m.blocs && m.blocs.length);
+}
+
+/** Bouton « Utiliser le multiplexeur I2C » du bandeau rouge (choix A de l'utilisateur, dec. 2026) : chaque module en
+    conflit d'adresse est range sur un canal libre (0, 1, 2...) ; ses instructions sont placees dans des blocs « sur le
+    canal n du multiplexeur I2C », une suite d'instructions voisines dans un seul bloc. Un bloc valeur (mesure d'un
+    capteur) range l'instruction qui le contient. Une instruction qui sert a deux modules en conflit n'est pas rangee
+    (il faut passer par une variable) : le bandeau le dit. Un seul groupe d'evenements : Ctrl+Z annule tout. */
+function rangerSurMultiplexeur() {
+    const ws = window.workspace;
+    if (!ws) return;
+    const etat = lireMontage(), aRanger = aRangerSurMultiplexeur(etat);
+    if (!aRanger.length) return;
+    const en = window.LANGUE === 'en';
+    const pris = new Set(ws.getAllBlocks(false).filter(b => b.type === 'grove_mux_canal').map(b => Number(b.getFieldValue('CANAL'))));
+    const libres = [0, 1, 2, 3, 4, 5, 6, 7].filter(c => !pris.has(c));
+    const instruction = b => { let x = b; while (x && x.outputConnection) x = x.getParent(); return x && x.previousConnection ? x : null; };
+    const parModule = aRanger.map(m => new Set(m.blocs.map(instruction).filter(Boolean)));
+    const communes = new Set();
+    parModule.forEach((e, i) => e.forEach(x => { if (parModule.some((f, j) => j !== i && f.has(x))) communes.add(x); }));
+    const ranges = [], sansCanal = [];
+    Blockly.Events.setGroup(true);
+    try {
+        aRanger.forEach((m, i) => {
+            const ens = new Set([...parModule[i]].filter(x => !communes.has(x)));
+            // Une instruction deja contenue dans une autre de l'ensemble (si ... alors) est rangee avec elle.
+            for (const x of [...ens]) for (let p = x.getSurroundParent(); p; p = p.getSurroundParent()) if (ens.has(p)) { ens.delete(x); break; }
+            if (!ens.size) return;
+            if (!libres.length) { sansCanal.push(trTexte(m.nom)); return; }
+            const canal = libres.shift(), vus = new Set();
+            for (const x of ens) {
+                if (vus.has(x)) continue;
+                let debut = x;
+                for (let p = debut.getPreviousBlock(); p && ens.has(p) && p.getNextBlock() === debut; p = debut.getPreviousBlock()) debut = p;
+                let fin = debut;
+                vus.add(debut);
+                while (fin.getNextBlock() && ens.has(fin.getNextBlock())) { fin = fin.getNextBlock(); vus.add(fin); }
+                envelopperCanal(ws, debut, fin, canal);
+            }
+            ranges.push(trTexte(m.nom) + (en ? ': channel ' : ' : canal ') + canal);
+        });
+    } finally { Blockly.Events.setGroup(false); }
+    const phrases = [];
+    if (ranges.length) phrases.push((en ? 'Moved to the I2C multiplexer (plug each module into its channel socket): '
+                                        : 'Rangés sur le multiplexeur I2C (branchez chaque module sur la prise de son canal) : ') + ranges.join(', '));
+    if (communes.size) phrases.push(en ? 'One instruction uses two modules with the same address: store the value in a variable first'
+                                       : 'Une instruction utilise deux modules à la même adresse : passez d\'abord par une variable');
+    if (sansCanal.length) phrases.push((en ? 'No free channel for: ' : 'Plus de canal libre pour : ') + sansCanal.join(', '));
+    messageCablage = phrases.join('. ');
+}
+/** Place les instructions debut ... fin (une suite) dans un nouveau bloc « sur le canal n du multiplexeur I2C », a
+    leur place dans le programme. */
+function envelopperCanal(ws, debut, fin, canal) {
+    const parent = debut.previousConnection.targetConnection, apres = fin.getNextBlock();
+    const xy = debut.getRelativeToSurfaceXY();
+    if (apres) apres.previousConnection.disconnect();
+    if (parent) debut.previousConnection.disconnect();
+    const c = ws.newBlock('grove_mux_canal');
+    c.setFieldValue(String(canal), 'CANAL');
+    c.initSvg();
+    c.render();
+    if (parent) parent.connect(c.previousConnection);
+    else c.moveBy(xy.x, xy.y);
+    c.getInput('DO').connection.connect(debut.previousConnection);
+    if (apres) c.nextConnection.connect(apres.previousConnection);
+}
 // options.forcer (dec. 2026, cablage d'office au depot d'un bloc) : identifiants des blocs deposes. Seuls leurs
 // modules sont replaces, sur la meilleure place libre (la leur si c'est deja la meilleure) ; les autres modules,
 // meme mal places, ne bougent pas. Retour : changements (pour « Annuler ») et places obtenues.
@@ -2174,19 +2245,27 @@ function majBandeauConflit(etat) {
         const m = etat.modules.find(x => x.alerte && x.blocs && x.champs && !x.i2c);
         lignes.push(trTexte(m.nom) + (en ? ': ' : ' : ') + trTexte(m.alerte));
     }
+    // Conflit d'adresse avec un module sur le bus de la carte : bouton « Utiliser le multiplexeur I2C » (un canal chacun).
+    const parMux = new Set(aRangerSurMultiplexeur(etat).map(m => m.id));
     (etat.conflitsI2c || []).forEach(c => {
-        const noms = c.noms.map(trTexte), fin = noms.pop();
-        lignes.push(en ? noms.join(', ') + ' and ' + fin + ' have the same I2C address ' + c.adresse + ': they cannot work together, keep only one'
-                       : noms.join(', ') + ' et ' + fin + ' ont la même adresse I2C ' + c.adresse + ' : ils ne peuvent pas fonctionner ensemble, n\'en garder qu\'un');
+        const noms = c.noms.map(trTexte), fin = noms.pop(), mux = (c.ids || []).some(id => parMux.has(id));
+        lignes.push(en ? noms.join(', ') + ' and ' + fin + ' have the same I2C address ' + c.adresse + ': they cannot work together, ' +
+                         (mux ? 'give each one its own multiplexer channel or keep only one' : 'put them on two different channels or keep only one')
+                       : noms.join(', ') + ' et ' + fin + ' ont la même adresse I2C ' + c.adresse + ' : ils ne peuvent pas fonctionner ensemble, ' +
+                         (mux ? 'un canal du multiplexeur chacun, ou n\'en garder qu\'un' : 'mettez-les sur deux canaux différents, ou n\'en garder qu\'un'));
     });
     if (messageCablage) { lignes.push(messageCablage); messageCablage = ''; }
     if (!bandeau.dataset.ecoute) {
         bandeau.dataset.ecoute = '1';
-        bandeau.addEventListener('click', e => { if (e.target.closest('.montage-cabler-auto')) cablerTout(); });
+        bandeau.addEventListener('click', e => {
+            if (e.target.closest('.montage-cabler-auto')) cablerTout();
+            if (e.target.closest('.montage-multiplexeur')) rangerSurMultiplexeur();
+        });
     }
     bandeau.hidden = !lignes.length;
     bandeau.innerHTML = lignes.map(t => '<span>' + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' + echap(t) + '</span>').join('') +
-        (aReparer ? '<button type="button" class="montage-cabler-auto">' + echap(trTexte('Câbler automatiquement')) + '</button>' : '');
+        (aReparer ? '<button type="button" class="montage-cabler-auto">' + echap(trTexte('Câbler automatiquement')) + '</button>' : '') +
+        (aRangerSurMultiplexeur(etat).length ? '<button type="button" class="montage-cabler-auto montage-multiplexeur">' + echap(trTexte('Utiliser le multiplexeur I2C')) + '</button>' : '');
 }
 
 function finirRedessin(etat) {

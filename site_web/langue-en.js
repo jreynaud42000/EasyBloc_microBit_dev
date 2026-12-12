@@ -1063,6 +1063,7 @@ window.DICO_EN = {
   "hub I2C, J{n}": "I2C hub, J{n}",
   "hub I2C {h}, J{n}": "I2C hub {h}, J{n}",
   "canal {n}": "channel {n}",
+  "Utiliser le multiplexeur I2C": "Use the I2C multiplexer",
   "canal {n} du multiplexeur": "channel {n} of the multiplexer",
   "hors port Grove": "outside a Grove port",
   "P13 réservée aux LED de la carte": "P13 is reserved for the board's LEDs",
