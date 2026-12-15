@@ -1204,6 +1204,13 @@
        faux et les blocs correspondants ne se declenchent jamais. */
     #btn-shake { background: #5e5e5e; width: 100%; font-size: 15px; padding: 10px; box-sizing: border-box; margin: 0; }
     #btn-shake:hover { background: #747474; }
+    /* « Afficher les peripheriques » : seulement en affichage « Simulation seule », hors vue agrandie (bandeau.js) */
+    #sim-voir-peripheriques { display: none; width: 100%; margin: 0; padding: 10px; box-sizing: border-box; min-height: 44px;
+        background: transparent; border: 1.5px solid #cf4400; border-radius: 8px; color: #ffb74d; font-size: 15px; font-weight: 700; cursor: pointer; }
+    #simulator-container.vue-simulation:not(.simulation-agrandie) #sim-voir-peripheriques { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    #sim-voir-peripheriques:hover { background: rgba(207, 68, 0, 0.15); }
+    #sim-voir-peripheriques:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
+    :root[data-theme="light"] #sim-voir-peripheriques { color: #a33600; }
 
     /* Vue montage (montage.js) : la micro:bit enfichee dans sa carte d'extension, modules et cables autour.
        Posee sur la zone de blocs, la simulation continue derriere. */
@@ -1259,7 +1266,7 @@
     .montage-reglages-bascule[hidden] { display: none; }
     .montage-reglages-bascule:focus-visible { outline: 3px solid #4fc3d9; outline-offset: 2px; }
     #grove-panneau.montage-reglages > h4 { display: none; }
-    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
+    #grove-panneau.montage-reglages .grove-bloc:not(#grove-sec-ultrason):not(#grove-sec-joystick):not(#grove-sec-potentiometre):not(#grove-sec-bouton):not(#grove-sec-lumiere):not(#grove-sec-pir):not(#grove-sec-coeur):not(#grove-sec-pression):not(#grove-sec-cov):not(#grove-sec-gestes):not(#grove-sec-th):not(#grove-sec-co2):not(#grove-sec-couleur):not(#grove-sec-radio):not(#grove-sec-stopbit):not(#grove-sec-lampbit):not(#grove-sec-accessbit):not(#grove-sec-kitronik):not(#grove-sec-maquettes):not(#grove-sec-pergola):not(#grove-sec-portail):not(#grove-sec-porte):not(#grove-sec-iotbit) { display: none !important; }
     /* Bouton poussoir : il s'actionne dans le montage ; seule la case « maintenu enfonce » reste a regler. */
     #grove-panneau.montage-reglages #grove-bouton-appui { display: none; }
     #grove-panneau.montage-reglages.reglages-replies .grove-bloc { display: none !important; }
@@ -1428,6 +1435,7 @@
     #simulateur-console.montage-en-colonne #carte-cadre { display: none; }
     #simulateur-console.montage-en-colonne #simulateur-actions { width: 100%; flex-direction: row; flex-wrap: wrap; }
     #simulateur-console.montage-en-colonne #simulateur-actions > button { flex: 1 1 150px; width: auto; }
+    #simulateur-console.montage-en-colonne #simulateur-actions > #sim-voir-peripheriques { flex: 1 1 100%; }
     #carte-cadre.montage-carte-absente { align-items: center; }
     #carte-cadre.montage-carte-absente::after { content: "La carte est affichée dans le montage."; font-size: 13px;
         color: var(--texte-chrome); opacity: 0.8; text-align: center; }
@@ -1464,6 +1472,22 @@
        couleurs de la LED (clic sur le module). */
     .mod-encoche { fill: var(--ec-sim); }
     #menu-couleur-module { display: block; min-width: 160px; }
+    /* Loupe des ecrans du montage (dec. 2026, montage.js : installerLoupe) : bulle a bord orange au-dessus du module */
+    #montage-loupe { position: fixed; z-index: 200100; pointer-events: none; padding: 3px; background: #0b0b0b;
+        border: 3px solid #cf4400; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+    #montage-loupe[hidden] { display: none; }
+    #montage-loupe svg { display: block; border-radius: 6px; }
+    #montage-loupe::after { content: ''; position: absolute; left: var(--fleche, 50%); bottom: -13px; transform: translateX(-50%);
+        border: 10px solid transparent; border-top-color: #cf4400; border-bottom-width: 0; }
+    #montage-loupe.dessous::after { bottom: auto; top: -13px; border-top-width: 0; border-bottom: 10px solid #cf4400; border-top-color: transparent; }
+    /* Reglage du capteur cardiaque dans le montage (dec. 2026, montage.js : reglerCoeur) */
+    #menu-couleur-module.reglage-coeur { width: 240px; padding-bottom: 10px; }
+    .reglage-coeur .reglage-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 14px 0; font-size: 12px; opacity: 0.8; }
+    .reglage-coeur input[type=range] { flex: 1; min-height: 32px; accent-color: #cf4400; cursor: pointer; }
+    .reglage-coeur input[type=range]:disabled { cursor: not-allowed; opacity: 0.5; }
+    .reglage-coeur .reglage-valeur { display: block; padding: 2px 14px 6px; text-align: center; font-weight: 700; }
+    .reglage-coeur .reglage-case { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 14px; cursor: pointer; }
+    .reglage-coeur .reglage-case input { width: 18px; height: 18px; accent-color: #cf4400; cursor: pointer; }
     #menu-couleur-module .menu-pastille { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%;
         border: 1px solid rgba(0,0,0,.35); vertical-align: -1px; }
     .vue-boutons button { width: 32px; height: 32px; padding: 0; margin: 0; display: flex; align-items: center; justify-content: center;
@@ -1618,15 +1642,24 @@
     /* Carte moteurs DFR0548 (un.js, dessinerDfr) : une vignette par moteur pilote (motoreducteur jaune « TT » et sa
        roue qui tourne, jauge de vitesse) et par moteur pas a pas (dessin selon le modele, repere sur l'axe). */
     #dfr-moteurs, #dfr-pas, #motorbit-moteurs { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* Pilote Grove (dec. 2026) : vignettes des moteurs commandes, comme la DFR0548, au lieu de la phrase d'attente. */
+    #grove-moteurs.dfr-liste { display: flex; flex-wrap: wrap; gap: 6px; background: none; padding: 0; }
     #dfr-pas { margin-top: 6px; }
     #dfr-moteurs[hidden], #dfr-pas[hidden], #motorbit-moteurs[hidden] { display: none; }
     .dfr-vignette { background: var(--fond-saisie); border-radius: 4px; padding: 6px 8px; font-size: 11px;
                     display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    #dfr-moteurs .dfr-vignette svg, #motorbit-moteurs .dfr-vignette svg { width: 85px; height: 45px; }
+    #dfr-moteurs .dfr-vignette svg, #motorbit-moteurs .dfr-vignette svg, #grove-moteurs .dfr-vignette svg { width: 85px; height: 45px; }
     #dfr-pas .dfr-vignette svg { width: 56px; height: 56px; }
     #dfr-pas .dfr-jauge { display: none; }
     .dfr-vignette.arret svg { filter: grayscale(1); opacity: 0.6; }
     .dfr-roue { transform-box: fill-box; transform-origin: center; }
+    /* Capteur cardiaque (dec. 2026) : le coeur grossit a chaque battement, au rythme choisi (--periode) ; mouvement
+       reduit demande par le systeme : le coeur reste fixe, la valeur affichee suffit. */
+    .coeur-visuel path, .mv-coeur { transform-box: fill-box; transform-origin: center; }
+    .coeur-visuel.bat path, .mv-coeur.bat { animation: coeur-bat var(--periode, 0.8s) ease-out infinite; }
+    .coeur-visuel:not(.bat) path, .mv-coeur:not(.bat) { opacity: 0.35; }
+    @keyframes coeur-bat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.28); } 30% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .coeur-visuel.bat path, .mv-coeur.bat { animation: none; } }
     .dfr-roue.tourne { animation: dfr-tourne var(--duree, 1s) linear infinite; }
     .dfr-roue.tourne.inverse { animation-direction: reverse; }
     @keyframes dfr-tourne { to { transform: rotate(360deg); } }
@@ -2562,11 +2595,11 @@
       <div id="sim-barre">
         <h3>Simulateur visuel <span id="mb-version-tag">V2</span></h3>
         <div id="sim-affichage" class="tb-dropdown menu-deroulant sim-menu">
-          <button type="button" class="menu-btn sim-btn" title="Afficher la simulation, le tableau des modules, ou les deux"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/></svg><span class="sim-lib">Affichage</span> ▾</button>
+          <button type="button" class="menu-btn sim-btn" title="Afficher la simulation, les périphériques, ou les deux"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 13h18"/></svg><span class="sim-lib">Affichage</span> ▾</button>
           <div class="tb-dropdown-menu menu-panneau">
-            <button type="button" data-vue="simulation">Simulation</button>
-            <button type="button" data-vue="tableau">Tableau</button>
-            <button type="button" data-vue="deux">Les deux</button>
+            <button type="button" data-vue="simulation">Simulation seule</button>
+            <button type="button" data-vue="tableau">Périphériques seuls</button>
+            <button type="button" data-vue="deux">Simulation et périphériques</button>
           </div>
         </div>
         <div id="sim-carte" class="tb-dropdown menu-deroulant sim-menu" hidden>
@@ -2667,6 +2700,8 @@
       <button id="run-sim">▶ Lancer la simulation</button>
       <button id="btn-reset">⟲ Réinitialiser la simulation</button>
       <button id="btn-montage" hidden aria-expanded="false" aria-controls="montage-panneau"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Voir le montage</button>
+      <!-- Affichage « Simulation seule » (dec. 2026) : « Peripheriques » est masque ; ce bouton le rend en un clic (bandeau.js). -->
+      <button type="button" id="sim-voir-peripheriques"><svg class="ic-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg> Afficher les périphériques</button>
       </div>
       </div>
 
@@ -2751,6 +2786,15 @@
             <circle class="module-led" cx="88" cy="76" r="4"/>
           </svg>
           <label class="grove-case"><input type="checkbox" id="grove-pir"> mouvement détecté</label>
+        </div>
+
+        <!-- Capteur cardiaque Grove a pince d'oreille (dec. 2026, un.js : rythmeCoeurSimule) : rythme du curseur ; sans la
+             pince, aucun battement (le bloc « frequence cardiaque » donne 0). Le coeur bat au rythme choisi. -->
+        <div class="grove-bloc" id="grove-sec-coeur">
+          <span class="grove-titre">Capteur cardiaque</span>
+          <div class="mesure-ligne"><svg class="mesure-module coeur-visuel" id="grove-coeur-visuel" viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z" fill="#e53935"/></svg><span class="mesure-lecture"><b id="grove-coeur-val" aria-live="polite">75 battements/min</b></span></div>
+          <input type="range" id="grove-coeur" min="40" max="180" value="75" aria-label="Fréquence cardiaque (40 à 180 battements/min)">
+          <label class="grove-case"><input type="checkbox" id="grove-coeur-pince" checked> pince sur l'oreille</label>
         </div>
 
         <div class="grove-bloc" id="grove-sec-buzzer">
@@ -3811,6 +3855,15 @@
         v = int(window.simu_groveEntree('lumiere'))
         return round(v * 100 / 1023) if unite == "pourcent" else v
     def _grove_pir(broche): return bool(window.simu_groveEntree('pir'))
+    # Capteur cardiaque (dec. 2026) : la mesure dure 5 battements au rythme du curseur ; sans la pince, 2 s puis 0.
+    def _grove_coeur_bpm(broche):
+        bpm = int(window.simu_groveEntree('coeur_bpm'))
+        if bpm <= 0:
+            sleep(2000)
+            return 0
+        sleep(int(5 * 60000 / bpm))
+        return bpm
+    def _grove_coeur_battement(broche): return bool(window.simu_groveEntree('coeur'))
     def _grove_buzzer(broche, etat): window.simu_groveSortie('buzzer', broche.id_pin, 1 if etat else 0)
     def _grove_buzzer_bip(broche, duree):
         window.simu_groveSortie('buzzer', broche.id_pin, 1)
@@ -4290,6 +4343,7 @@
             '_grove_potentiometre': _grove_potentiometre,
             '_grove_bouton': _grove_bouton, '_grove_bouton_front': _grove_bouton_front,
             '_grove_lumiere': _grove_lumiere, '_grove_pir': _grove_pir,
+            '_grove_coeur_bpm': _grove_coeur_bpm, '_grove_coeur_battement': _grove_coeur_battement,
             '_grove_buzzer': _grove_buzzer, '_grove_buzzer_bip': _grove_buzzer_bip, '_grove_relais': _grove_relais,
             '_lampbit_lampe': _lampbit_lampe, '_lampbit_lumiere': _lampbit_lumiere,
             '_iot_etat': _iot_etat, '_iot_wifi': _iot_wifi, '_iot_thingspeak': _iot_thingspeak, '_iot_mqtt': _iot_mqtt,
