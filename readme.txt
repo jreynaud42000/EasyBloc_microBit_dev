@@ -2331,3 +2331,22 @@ portail en simulation, montage, scenes Table et Jardin.
     - Cables : gaine sombre + trait colore par sous-reseau (reseauDuLien(), via segment()), WiFi en pointilles ronds ;
       legende « Cables par reseau » placee sous les appareils. Lien sans adresse connue : gris.
     - reseau.css : .rv-lien-gaine, .rv-legende-*, nom en currentColor ; langue-en.js : « Câbles par réseau ».
+
+78. SCENE A LUTINS, COMME SCRATCH (dec. 2026, demande de l'utilisateur : « le même type d'interaction qu'avec
+    Scratch » ; maquette B validee : vue « Scène » du menu Affichage)
+    - scene.js (nouveau) : scene 480 x 360 (x -240..240, y -180..180, direction 90 = droite), 6 lutins originaux a deux
+      costumes (TS-Bot, Balle, Étoile, Fusée, Poisson, Papillon), 5 arriere-plans (Prairie, Espace, Océan, Ville, Uni),
+      bulles « dire » / « penser », vignette micro:bit (LED recopiees, boutons A et B transmis a la carte), fiche du lutin
+      choisi (x, y, montre, taille, direction), liste des lutins (+ pour en ajouter), carte de l'arriere-plan (clic : suivant).
+      Sur la scene : clic sur un lutin = il devient le lutin choisi (valeur par defaut des blocs de la palette) et
+      l'evenement « quand le lutin est cliqué » part ; touches du clavier quand la scene a le focus.
+    - un.js : categorie « Scène » (Mouvement, Apparence, Événements de la scène, Capteurs de la scène), 23 blocs. Pilote
+      Python « scene » (classe _Lutin : etat, rebond, contacts) : garde par le simulateur, sans effet visible sur la carte
+      (_scene_ecran vide). Gestionnaires on_scene_clic_<lutin>, on_scene_touche_<touche>, on_scene_contact_<lutin>_<autre>
+      appeles par _scene_traiter() (entree de GESTIONNAIRES). File du simulateur : action { type: 'scene' } (glisser et
+      « dire pendant » font attendre la file).
+    - index.html : HTML et CSS de la vue (#scene-cadre), substituts _scene_ecran / _scene_evenements / _scene_touche ;
+      bandeau.js : vue « scene » ; app.spec : scene.js embarque ; langue-en.js : libelles anglais.
+    - TS-Bot (avatar Technologie Services, SVG v3 fournis par l'utilisateur, sans le fond rond) : lutin par defaut ;
+      costume 1 = neutre, costume 2 = mi-pas de « marche-droite ». Style de rotation « gauche-droite » (maquette B) : il
+      se retourne en miroir quand sa direction est negative, sans jamais tourner la tete en bas.

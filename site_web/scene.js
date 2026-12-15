@@ -1,0 +1,344 @@
+// Scène à lutins (déc. 2026, demande de l'utilisateur : « le même type d'interaction qu'avec Scratch », maquette B
+// validée) : vue « Scène » du menu Affichage. Une scène de 480 x 360 (x de -240 à 240, y de -180 à 180, direction
+// 90 = vers la droite, comme Scratch), des lutins et des arrière-plans dessinés ici (dessins originaux), la micro:bit en
+// vignette dans un coin.
+//
+// Les blocs « Scène » (un.js) produisent un pilote Python « scene » : il tient l'état des lutins (positions, direction,
+// taille...) et appelle _scene_ecran(...). Sur la carte, _scene_ecran ne fait rien (pas d'écran) ; dans le simulateur
+// (index.html), il pousse une action { type: 'scene' } dans la file du simulateur, rejouée ici par EB_scene.jouer().
+// Clics sur les lutins et touches du clavier : file d'événements lue par _scene_traiter() à chaque tour de boucle.
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------ catalogue
+  // Lutins : id (nom Python, sans accent ni espace), nom affiché, position de départ, rayon de contact (taille 100),
+  // deux costumes centrés sur (0, 0) et tournés vers la droite (direction 90).
+  const LUTINS = [
+    // TS-Bot, avatar Technologie Services (dec. 2026, demande de l'utilisateur ; maquette B : il se retourne en miroir
+    // vers la gauche au lieu de tourner la tete en bas, comme le style de rotation « gauche-droite » de Scratch).
+    { id: 'TSBot', nom: 'TS-Bot', x: -60, y: -20, r: 45, rotation: 'gauche-droite', costumes: [tsbot(0), tsbot(1)] },
+    { id: 'Balle', nom: 'Balle', x: 90, y: -110, r: 16, costumes: [balle(0), balle(1)] },
+    { id: 'Etoile', nom: 'Étoile', x: 150, y: 110, r: 24, costumes: [etoile(0), etoile(1)] },
+    { id: 'Fusee', nom: 'Fusée', x: -170, y: 100, r: 36, costumes: [fusee(0), fusee(1)] },
+    { id: 'Poisson', nom: 'Poisson', x: 60, y: 40, r: 28, costumes: [poisson(0), poisson(1)] },
+    { id: 'Papillon', nom: 'Papillon', x: -140, y: -100, r: 26, costumes: [papillon(0), papillon(1)] },
+  ];
+  const FONDS = [
+    { id: 'Prairie', nom: 'Prairie', vignette: 'linear-gradient(#bfe3ff, #e9f6ff 60%, #9fd486 60%)', svg: fondPrairie },
+    { id: 'Espace', nom: 'Espace', vignette: 'radial-gradient(circle at 70% 30%, #6b4fa0 0 12%, #10142b 13%)', svg: fondEspace },
+    { id: 'Ocean', nom: 'Océan', vignette: 'linear-gradient(#5cc4e8, #1f6fa8 75%, #e8d29a 75%)', svg: fondOcean },
+    { id: 'Ville', nom: 'Ville', vignette: 'linear-gradient(#ffd7a8, #ffeede 55%, #50607a 55%)', svg: fondVille },
+    { id: 'Uni', nom: 'Uni', vignette: '#ffffff', svg: () => '<rect width="480" height="360" fill="#ffffff"/>' },
+  ];
+  const TOUCHES = [['espace', ' '], ['flèche haut', 'ArrowUp'], ['flèche bas', 'ArrowDown'], ['flèche gauche', 'ArrowLeft'],
+    ['flèche droite', 'ArrowRight']].concat('abcdefghijklmnopqrstuvwxyz0123456789'.split('').map(c => [c, c]));
+  // Nom Python d'une touche (gestionnaire on_scene_touche_<id>)
+  const idTouche = k => ({ ' ': 'espace', ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' }[k] || k);
+
+  // ------------------------------------------------------------------ dessins des lutins
+  // Dessin repris des SVG « neutre » (costume 1) et « marche-droite » (costume 2) de TS-Bot v3, sans le fond rond ;
+  // coordonnees d'origine (boite de 256), recentrees sur (0, 0) et reduites de moitie.
+  function tsbot(c) {
+    const jambe = x => `<path d="M${x} 206 V234" fill="none" stroke="#303030" stroke-width="8" stroke-linecap="round"/><rect x="${x - 10}" y="232" width="24" height="11" rx="5.5" fill="#303030"/><rect x="${x - 8}" y="240" width="20" height="3" rx="1.5" fill="#FF9600"/>`;
+    const brasG = '<path d="M72 184 Q58 192 56 206" fill="none" stroke="#303030" stroke-width="8" stroke-linecap="round"/><circle cx="56" cy="208" r="7" fill="#FF9600"/>';
+    const brasD = '<path d="M160 184 Q174 192 176 206" fill="none" stroke="#303030" stroke-width="8" stroke-linecap="round"/><circle cx="176" cy="208" r="7" fill="#FF9600"/>';
+    const membres = c
+      ? `<g transform="rotate(18 96 206)">${jambe(96)}</g><g transform="rotate(-18 136 206)">${jambe(136)}</g><g transform="rotate(-14 72 182)">${brasG}</g><g transform="rotate(-14 160 182)">${brasD}</g>`
+      : jambe(96) + jambe(136) + brasG + brasD;
+    const dx = c ? 5 : 0, bx = c ? 4 : 0;
+    return '<defs><linearGradient id="sc-tsbot-cube" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E82018"/><stop offset="1" stop-color="#F07808"/></linearGradient>' +
+      '<linearGradient id="sc-tsbot-ts" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E82018"/><stop offset="1" stop-color="#FF9600"/></linearGradient></defs>' +
+      '<g transform="scale(0.5) translate(-118 -140)">' + membres +
+      '<path d="M80 164 h10 l6 6 h14 l6 -6 h36 a8 8 0 0 1 8 8 v30 a8 8 0 0 1 -8 8 h-36 l-6 6 h-14 l-6 -6 h-10 a8 8 0 0 1 -8 -8 v-30 a8 8 0 0 1 8 -8 z" fill="#303030"/>' +
+      '<text class="scene-texte-lisible" x="116" y="198" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="24" fill="url(#sc-tsbot-ts)">TS</text>' +
+      '<rect x="104" y="152" width="24" height="14" rx="3" fill="#555555"/>' +
+      '<polygon points="70,68 166,68 186,52 90,52" fill="#FFB547"/><polygon points="164,68 186,52 186,140 164,156" fill="#C8400C"/>' +
+      '<line x1="128" y1="60" x2="128" y2="36" stroke="#303030" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="128" cy="31" r="7.5" fill="#FF9600" stroke="#303030" stroke-width="2.5"/>' +
+      '<rect x="66" y="66" width="100" height="90" rx="12" fill="url(#sc-tsbot-cube)"/><rect x="78" y="80" width="76" height="56" rx="10" fill="#303030"/>' +
+      `<rect x="${94 + dx}" y="94" width="13" height="19" rx="5" fill="#FFFFFF"/><rect x="${125 + bx}" y="94" width="13" height="19" rx="5" fill="#FFFFFF"/>` +
+      `<path d="M${107 + bx} 121 Q${116 + bx} 127 ${125 + bx} 121" fill="none" stroke="#FF9600" stroke-width="4" stroke-linecap="round"/>` +
+      '<circle cx="74" cy="146" r="2.5" fill="#FFFFFF" opacity=".7"/><circle cx="158" cy="146" r="2.5" fill="#FFFFFF" opacity=".7"/></g>';
+  }
+  function balle(c) {
+    return c ? '<ellipse rx="18" ry="12" fill="#e5b12d" stroke="#b98a17" stroke-width="2"/><path d="M-18 0 Q0 -7 18 0" stroke="#b98a17" stroke-width="2" fill="none"/>'
+      : '<circle r="15" fill="#e5b12d" stroke="#b98a17" stroke-width="2"/><path d="M-15 0 Q0 -9 15 0" stroke="#b98a17" stroke-width="2" fill="none"/><path d="M-6 -14 Q-2 0 -6 14" stroke="#b98a17" stroke-width="1.5" fill="none"/><circle cx="-6" cy="-6" r="3" fill="#fff" opacity=".5"/>';
+  }
+  function etoile(c) {
+    const pts = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, r = i % 2 ? 10 : 24; pts.push((r * Math.cos(a)).toFixed(1) + ',' + (r * Math.sin(a)).toFixed(1)); }
+    return `<polygon points="${pts.join(' ')}" fill="${c ? '#ffe066' : '#ffd23f'}" stroke="#d9a400" stroke-width="2" stroke-linejoin="round"/>` +
+      '<circle cx="-4" cy="-2" r="1.8" fill="#5a3d00"/><circle cx="4" cy="-2" r="1.8" fill="#5a3d00"/>' +
+      (c ? '<path d="M-4 3 Q0 7 4 3" stroke="#5a3d00" stroke-width="1.6" fill="none"/><g stroke="#fff6b0" stroke-width="2" stroke-linecap="round"><line x1="22" y1="-22" x2="28" y2="-28"/><line x1="-22" y1="-22" x2="-28" y2="-28"/><line x1="0" y1="26" x2="0" y2="32"/></g>'
+        : '<path d="M-3 4 Q0 6 3 4" stroke="#5a3d00" stroke-width="1.6" fill="none"/>');
+  }
+  function fusee(c) {
+    return (c ? '<path d="M-30 -7 L-48 0 L-30 7 Z" fill="#ff8a00"/><path d="M-30 -4 L-40 0 L-30 4 Z" fill="#ffe066"/>' : '<path d="M-30 -5 L-38 0 L-30 5 Z" fill="#ff8a00" opacity=".7"/>') +
+      '<path d="M-22 -10 L-34 -22 L-14 -10 Z" fill="#c62828"/><path d="M-22 10 L-34 22 L-14 10 Z" fill="#c62828"/>' +
+      '<path d="M-30 -10 H14 Q34 -8 38 0 Q34 8 14 10 H-30 Z" fill="#eceff1" stroke="#90a4ae" stroke-width="2"/>' +
+      '<path d="M22 -7 Q34 -5 38 0 Q34 5 22 7 Z" fill="#c62828"/>' +
+      '<circle cx="4" cy="0" r="6" fill="#4fc3f7" stroke="#607d8b" stroke-width="2"/>';
+  }
+  function poisson(c) {
+    return `<path d="M-18 0 L-34 ${c ? -6 : -14} L-34 ${c ? 14 : 14} Z" fill="#ff7043" stroke="#d84315" stroke-width="1.5" stroke-linejoin="round"/>` +
+      '<ellipse cx="2" cy="0" rx="24" ry="15" fill="#ff8a65" stroke="#d84315" stroke-width="1.5"/>' +
+      '<path d="M-4 -14 Q4 -24 12 -13" fill="#ff7043" stroke="#d84315" stroke-width="1.5"/>' +
+      '<path d="M-6 -12 Q-10 0 -6 12" stroke="#d84315" stroke-width="1.2" fill="none"/>' +
+      '<circle cx="14" cy="-4" r="4.5" fill="#fff"/><circle cx="15.5" cy="-4" r="2.2" fill="#222"/>' +
+      (c ? '<circle cx="30" cy="-8" r="2.5" fill="none" stroke="#81d4fa" stroke-width="1.2"/><circle cx="34" cy="-15" r="1.8" fill="none" stroke="#81d4fa" stroke-width="1.2"/>' : '') +
+      '<path d="M22 4 Q19 6 16 5" stroke="#bf360c" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  }
+  function papillon(c) {
+    const s = c ? 0.45 : 1;
+    return `<g transform="scale(1 ${s})"><path d="M0 -2 C-8 -26 -30 -28 -26 -8 C-24 2 -10 2 0 -2 Z" fill="#ab47bc" stroke="#6a1b9a" stroke-width="1.5"/>` +
+      '<path d="M0 -2 C8 -26 30 -28 26 -8 C24 2 10 2 0 -2 Z" fill="#ab47bc" stroke="#6a1b9a" stroke-width="1.5"/>' +
+      '<path d="M0 2 C-6 18 -22 20 -18 8 C-16 2 -8 2 0 2 Z" fill="#ce93d8" stroke="#6a1b9a" stroke-width="1.5"/>' +
+      '<path d="M0 2 C6 18 22 20 18 8 C16 2 8 2 0 2 Z" fill="#ce93d8" stroke="#6a1b9a" stroke-width="1.5"/>' +
+      '<circle cx="-15" cy="-12" r="4" fill="#ffd23f"/><circle cx="15" cy="-12" r="4" fill="#ffd23f"/></g>' +
+      '<rect x="-2.5" y="-12" width="5" height="24" rx="2.5" fill="#4a148c"/>' +
+      '<path d="M-1 -12 Q-6 -20 -9 -22 M1 -12 Q6 -20 9 -22" stroke="#4a148c" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  }
+
+  // ------------------------------------------------------------------ arrière-plans (480 x 360, y vers le bas)
+  function fondPrairie() {
+    return '<defs><linearGradient id="sc-ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3ff"/><stop offset="1" stop-color="#e9f6ff"/></linearGradient></defs>' +
+      '<rect width="480" height="360" fill="url(#sc-ciel)"/><circle cx="70" cy="60" r="26" fill="#ffe08a"/>' +
+      '<g fill="#fff" opacity=".9"><ellipse cx="300" cy="60" rx="40" ry="14"/><ellipse cx="330" cy="52" rx="26" ry="14"/><ellipse cx="160" cy="95" rx="30" ry="10"/></g>' +
+      '<path d="M0 270 Q120 230 240 262 T480 250 V360 H0Z" fill="#9fd486"/><path d="M0 300 Q160 280 300 300 T480 296 V360 H0Z" fill="#7cc06a"/>' +
+      '<g transform="translate(410 236)"><rect x="-4" y="0" width="8" height="40" fill="#8a5a2b"/><circle cx="0" cy="-8" r="26" fill="#4f9d4a"/><circle cx="-14" cy="4" r="16" fill="#5aab53"/><circle cx="14" cy="2" r="17" fill="#5aab53"/></g>' +
+      '<g fill="#f48fb1"><circle cx="60" cy="318" r="4"/><circle cx="120" cy="336" r="4"/><circle cx="250" cy="326" r="4"/></g>';
+  }
+  function fondEspace() {
+    let etoiles = '';
+    for (let i = 0; i < 70; i++) { const x = (i * 137.5) % 480, y = (i * 89.3) % 360, r = (i % 5 === 0) ? 1.8 : 1; etoiles += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff" opacity="${0.5 + (i % 3) / 5}"/>`; }
+    return '<rect width="480" height="360" fill="#10142b"/>' + etoiles +
+      '<circle cx="360" cy="100" r="46" fill="#6b4fa0"/><ellipse cx="360" cy="100" rx="78" ry="14" fill="none" stroke="#c9b6ff" stroke-width="5" transform="rotate(-15 360 100)"/>' +
+      '<circle cx="345" cy="88" r="10" fill="#7e63b5"/><circle cx="90" cy="300" r="70" fill="#9aa3ad"/><circle cx="70" cy="280" r="12" fill="#808a95"/><circle cx="115" cy="320" r="8" fill="#808a95"/>';
+  }
+  function fondOcean() {
+    return '<defs><linearGradient id="sc-mer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc4e8"/><stop offset="1" stop-color="#1f6fa8"/></linearGradient></defs>' +
+      '<rect width="480" height="360" fill="url(#sc-mer)"/><path d="M0 300 Q120 280 240 300 T480 296 V360 H0Z" fill="#e8d29a"/>' +
+      '<g fill="#2e7d32"><path d="M60 300 q-10 -40 6 -80 q-14 40 4 80Z"/><path d="M420 298 q12 -50 -4 -100 q18 50 10 100Z"/><path d="M440 300 q-6 -30 6 -60 q-2 30 2 60Z"/></g>' +
+      '<g fill="none" stroke="#e1f5fe" stroke-width="1.5" opacity=".8"><circle cx="300" cy="120" r="6"/><circle cx="310" cy="90" r="4"/><circle cx="120" cy="160" r="5"/></g>' +
+      '<g fill="#ff8a65"><circle cx="200" cy="318" r="6"/><circle cx="214" cy="322" r="4"/></g>';
+  }
+  function fondVille() {
+    const immeubles = [[0, 160, 70], [70, 120, 60], [130, 190, 80], [210, 140, 55], [265, 100, 70], [335, 170, 60], [395, 130, 85]];
+    return '<defs><linearGradient id="sc-soir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ffeede"/></linearGradient></defs>' +
+      '<rect width="480" height="360" fill="url(#sc-soir)"/><circle cx="380" cy="70" r="30" fill="#ffb74d"/>' +
+      immeubles.map(([x, h, w], i) => `<rect x="${x}" y="${300 - h}" width="${w}" height="${h}" fill="${i % 2 ? '#5d6b84' : '#6f7d96'}"/>` +
+        Array.from({ length: Math.floor(h / 26) }, (_, j) => Array.from({ length: Math.floor(w / 18) }, (_, k) => `<rect x="${x + 6 + k * 18}" y="${300 - h + 10 + j * 26}" width="8" height="12" fill="${(i + j + k) % 3 ? '#ffe9a8' : '#3f4a5e'}"/>`).join('')).join('')).join('') +
+      '<rect y="300" width="480" height="60" fill="#50607a"/><g fill="#e0e0e0">' + [20, 100, 180, 260, 340, 420].map(x => `<rect x="${x}" y="328" width="40" height="5"/>`).join('') + '</g>';
+  }
+
+  // ------------------------------------------------------------------ état affiché
+  const lutinDe = id => LUTINS.find(l => l.id === id);
+  const etatDepart = l => ({ x: l.x, y: l.y, direction: 90, taille: 100, costume: 1, visible: true, bulle: null });
+  const etat = {};
+  let fond = 'Prairie', presents = ['TSBot'], ajoutes = new Set(), lutinChoisi = 'TSBot';
+  const evenements = [], touchesEnfoncees = new Set();
+
+  function reinitialiser() {
+    LUTINS.forEach(l => { etat[l.id] = etatDepart(l); });
+    fond = 'Prairie';
+    animations.forEach(cancelAnimationFrame); animations.clear();
+    evenements.length = 0;
+    dessiner();
+  }
+  const animations = new Set();
+
+  // ------------------------------------------------------------------ interface
+  const $ = id => document.getElementById(id);
+  let svg = null;
+  function construire() {
+    const cadre = $('scene-cadre');
+    if (!cadre || svg) return;
+    svg = $('scene-svg');
+    // Vignette micro:bit : 25 LED recopiées de la carte du simulateur, boutons A et B transmis à la carte.
+    const mat = $('scene-mb-leds');
+    if (mat) {
+      mat.innerHTML = Array.from({ length: 25 }, (_, i) => `<rect x="${21 + (i % 5) * 6}" y="${7 + Math.floor(i / 5) * 6}" width="3.6" height="3.6" rx=".6"/>`).join('');
+      const recopier = () => {
+        const leds = document.querySelectorAll('#led-grid .led');
+        mat.querySelectorAll('rect').forEach((r, i) => r.setAttribute('class', leds[i] && leds[i].classList.contains('on') ? 'allumee' : ''));
+      };
+      const grille = $('led-grid');
+      if (grille) new MutationObserver(recopier).observe(grille, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      recopier();
+    }
+    ['a', 'b'].forEach(b => {
+      const el = $('scene-mb-' + b), cible = $('btn-' + b);
+      if (!el || !cible) return;
+      const relayer = type => () => cible.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      el.addEventListener('mousedown', relayer('mousedown'));
+      el.addEventListener('mouseup', relayer('mouseup'));
+      el.addEventListener('mouseleave', relayer('mouseleave'));
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); relayer('mousedown')(); setTimeout(relayer('mouseup'), 150); } });
+    });
+    // Clic sur un lutin : il devient le lutin choisi (fiche, blocs de la palette) et l'événement « quand ce lutin est cliqué » part.
+    svg.addEventListener('mousedown', e => {
+      const g = e.target.closest('[data-lutin]');
+      cadre.focus({ preventScroll: true });
+      if (!g) return;
+      choisir(g.dataset.lutin);
+      signaler('clic_' + g.dataset.lutin);
+    });
+    // Touches : seulement quand la scène a le focus (sinon Suppr, flèches... resteraient aux blocs et aux champs).
+    cadre.addEventListener('keydown', e => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (!TOUCHES.some(t => t[1] === k)) return;
+      e.preventDefault();
+      if (!touchesEnfoncees.has(k)) signaler('touche_' + idTouche(k));
+      touchesEnfoncees.add(k);
+    });
+    cadre.addEventListener('keyup', e => touchesEnfoncees.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+    cadre.addEventListener('blur', () => touchesEnfoncees.clear());
+    $('scene-fond-carte').addEventListener('click', () => {
+      const i = FONDS.findIndex(f => f.id === fond);
+      fond = FONDS[(i + 1) % FONDS.length].id;
+      dessiner();
+    });
+    $('scene-ajouter').addEventListener('click', e => { e.stopPropagation(); const m = $('scene-menu-lutins'); m.hidden = !m.hidden; });
+    document.addEventListener('click', e => { const m = $('scene-menu-lutins'); if (m && !m.hidden && !m.contains(e.target)) m.hidden = true; });
+    reinitialiser();
+  }
+
+  function choisir(id) {
+    if (!lutinDe(id)) return;
+    lutinChoisi = id;
+    dessinerListe(); dessinerFiche();
+  }
+  // Événement venu de la scène : file lue par le programme ; si la simulation est arrêtée et que le programme attend ce
+  // genre d'événement, elle repart (comme un appui sur le bouton A de la carte simulée).
+  function signaler(ev) {
+    evenements.push(ev);
+    if (evenements.length > 50) evenements.shift();
+    const code = window.currentPythonCode || '';
+    if (code.includes('def on_scene_' + ev + '(') && !window.simuEnCours && typeof window.simu_continuerOuLancer === 'function') window.simu_continuerOuLancer();
+  }
+
+  function transformLutin(e, l) {
+    const k = e.taille / 100;
+    // « gauche-droite » : jamais tourne, seulement retourne en miroir quand il regarde vers la gauche (direction < 0).
+    if (l && l.rotation === 'gauche-droite') return `translate(${240 + e.x} ${180 - e.y}) scale(${e.direction < 0 ? -k : k} ${k})`;
+    return `translate(${240 + e.x} ${180 - e.y}) rotate(${e.direction - 90}) scale(${k})`;
+  }
+  function bulleSvg(id, e) {
+    if (!e.bulle || !e.visible) return '';
+    const l = lutinDe(id), texte = String(e.bulle.texte).slice(0, 60);
+    const larg = Math.max(44, Math.min(220, 14 + texte.length * 7.4)), haut = 30;
+    const px = Math.max(4, Math.min(476 - larg, 240 + e.x + l.r * e.taille / 100 * 0.4)), py = Math.max(4, 180 - e.y - l.r * e.taille / 100 - haut - 10);
+    const queue = e.bulle.mode === 'penser'
+      ? `<circle cx="${px + 14}" cy="${py + haut + 6}" r="4" fill="#fff" stroke="#9aa3ad" stroke-width="1.5"/><circle cx="${px + 8}" cy="${py + haut + 14}" r="2.5" fill="#fff" stroke="#9aa3ad" stroke-width="1.5"/>`
+      : `<path d="M${px + 14} ${py + haut - 1} L${px + 6} ${py + haut + 12} L${px + 26} ${py + haut - 1}" fill="#fff" stroke="#9aa3ad" stroke-width="1.5" stroke-linejoin="round"/>`;
+    return `<g class="scene-bulle">${queue}<rect x="${px}" y="${py}" width="${larg}" height="${haut}" rx="${e.bulle.mode === 'penser' ? 15 : 12}" fill="#fff" stroke="#9aa3ad" stroke-width="1.5"/>` +
+      (e.bulle.mode === 'penser' ? '' : `<rect x="${px + 8}" y="${py + haut - 3}" width="16" height="4" fill="#fff"/>`) +
+      `<text x="${px + larg / 2}" y="${py + 20}" text-anchor="middle" font-size="14" fill="#222">${esc(texte)}</text></g>`;
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function dessiner() {
+    if (!svg) return;
+    const f = FONDS.find(x => x.id === fond) || FONDS[0];
+    const visibles = presents.concat([...ajoutes].filter(id => !presents.includes(id)));
+    svg.innerHTML = f.svg() +
+      visibles.map(id => {
+        const l = lutinDe(id), e = etat[id];
+        if (!l || !e) return '';
+        return `<g data-lutin="${id}" class="scene-lutin${id === lutinChoisi ? ' choisi' : ''}${l.rotation === 'gauche-droite' && e.direction < 0 ? ' miroir' : ''}" transform="${transformLutin(e, l)}"${e.visible ? '' : ' visibility="hidden"'}>` +
+          `<title>${esc(l.nom)}</title><ellipse cx="0" cy="${l.r * 0.95}" rx="${l.r * 0.6}" ry="${l.r * 0.12}" fill="#000" opacity=".12"/>${l.costumes[(e.costume - 1) % 2]}</g>`;
+      }).join('') +
+      visibles.map(id => etat[id] ? bulleSvg(id, etat[id]) : '').join('');
+    const fc = $('scene-fond-vignette'); if (fc) fc.style.background = f.vignette;
+    const fn = $('scene-fond-nom'); if (fn) fn.textContent = f.nom;
+    dessinerListe(); dessinerFiche();
+  }
+  function dessinerListe() {
+    const liste = $('scene-lutins');
+    if (!liste) return;
+    const visibles = presents.concat([...ajoutes].filter(id => !presents.includes(id)));
+    if (!visibles.includes(lutinChoisi)) lutinChoisi = visibles[0] || 'TSBot';
+    liste.innerHTML = visibles.map(id => {
+      const l = lutinDe(id);
+      return `<button type="button" class="scene-lutin-carte${id === lutinChoisi ? ' choisi' : ''}" data-choisir="${id}" aria-pressed="${id === lutinChoisi}" title="${esc(l.nom)}">` +
+        `<svg viewBox="${-l.r * 1.5} ${-l.r * 1.5} ${l.r * 3} ${l.r * 3}" width="34" height="34" aria-hidden="true">${l.costumes[0]}</svg><span>${esc(l.nom)}</span></button>`;
+    }).join('');
+    liste.querySelectorAll('[data-choisir]').forEach(b => b.addEventListener('click', () => choisir(b.dataset.choisir)));
+    const menu = $('scene-menu-lutins');
+    if (menu) {
+      menu.innerHTML = LUTINS.filter(l => !visibles.includes(l.id)).map(l => `<button type="button" data-ajouter="${l.id}">` +
+        `<svg viewBox="${-l.r * 1.5} ${-l.r * 1.5} ${l.r * 3} ${l.r * 3}" width="22" height="22" aria-hidden="true">${l.costumes[0]}</svg>${esc(l.nom)}</button>`).join('') ||
+        '<p>Tous les lutins sont sur la scène.</p>';
+      menu.querySelectorAll('[data-ajouter]').forEach(b => b.addEventListener('click', () => {
+        ajoutes.add(b.dataset.ajouter); menu.hidden = true; lutinChoisi = b.dataset.ajouter; dessiner();
+      }));
+    }
+  }
+  function dessinerFiche() {
+    const e = etat[lutinChoisi], l = lutinDe(lutinChoisi);
+    if (!e || !l || !$('scene-f-nom')) return;
+    $('scene-f-nom').textContent = l.nom;
+    $('scene-f-x').textContent = Math.round(e.x);
+    $('scene-f-y').textContent = Math.round(e.y);
+    $('scene-f-taille').textContent = Math.round(e.taille);
+    $('scene-f-direction').textContent = Math.round(e.direction);
+    $('scene-f-montre').classList.toggle('actif', e.visible);
+    $('scene-f-cache').classList.toggle('actif', !e.visible);
+  }
+
+  // ------------------------------------------------------------------ actions du programme (file du simulateur)
+  const nombre = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+  function jouer(action, fini) {
+    const a = action.args || [];
+    if (action.op === 'fond') { if (FONDS.some(f => f.id === a[0])) fond = a[0]; dessiner(); fini(); return; }
+    const id = a[0], e = etat[id];
+    if (!e) { fini(); return; }
+    if (!presents.includes(id) && !ajoutes.has(id)) ajoutes.add(id);
+    if (action.op === 'dire') {
+      const duree = nombre(a[3]);
+      e.bulle = String(a[1]) === '' ? null : { texte: a[1], mode: a[2] };
+      dessiner();
+      if (duree > 0) setTimeout(() => { e.bulle = null; dessiner(); fini(); }, duree); else fini();
+      return;
+    }
+    if (action.op === 'etat') {
+      const cible = { x: nombre(a[1]), y: nombre(a[2]), direction: nombre(a[3]), taille: nombre(a[4]), costume: nombre(a[5]) || 1, visible: a[6] !== 'False' };
+      const duree = nombre(a[7]);
+      if (duree <= 0) { Object.assign(e, cible); dessiner(); fini(); return; }
+      // « glisser » : interpolation sur la durée demandée, la file attend la fin.
+      const depart = { x: e.x, y: e.y }, t0 = performance.now();
+      Object.assign(e, { direction: cible.direction, taille: cible.taille, costume: cible.costume, visible: cible.visible });
+      const pas = t => {
+        const k = Math.min(1, (t - t0) / duree);
+        e.x = depart.x + (cible.x - depart.x) * k; e.y = depart.y + (cible.y - depart.y) * k;
+        dessiner();
+        if (k < 1) { const id2 = requestAnimationFrame(pas); animations.add(id2); } else fini();
+      };
+      animations.add(requestAnimationFrame(pas));
+      return;
+    }
+    fini();
+  }
+
+  // Lutins utilisés par les blocs du programme (un.js, à chaque modification) : ce sont eux qui sont sur la scène.
+  function majLutinsUtilises(ids) {
+    const valides = ids.filter(id => lutinDe(id));
+    presents = valides.length ? [...new Set(valides)] : (ajoutes.size ? [] : ['TSBot']);
+    dessiner();
+  }
+
+  window.simu_scene = function (op, args) {
+    window.simuQueue.push({ type: 'scene', op: String(op), args: String(args).split('\x1f') });
+  };
+  window.simu_sceneEvenements = function () { return evenements.splice(0).join('|'); };
+  window.simu_sceneTouche = function (nom) {
+    const t = TOUCHES.find(x => idTouche(x[1]) === String(nom));
+    return !!t && touchesEnfoncees.has(t[1]);
+  };
+
+  window.EB_scene = {
+    LUTINS, FONDS, TOUCHES, idTouche, jouer, reinitialiser, majLutinsUtilises, construire,
+    lutinChoisi: () => lutinChoisi,
+    etat: () => JSON.parse(JSON.stringify({ etat, fond, presents, ajoutes: [...ajoutes], lutinChoisi })),
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', construire); else construire();
+})();
