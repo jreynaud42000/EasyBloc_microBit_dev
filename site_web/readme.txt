@@ -759,14 +759,14 @@ Apres toute modification des fichiers du projet :
 
    python -m PyInstaller app.spec --noconfirm
 
-Le resultat est le DOSSIER dist/MicrobitEasybloc_V2.0E/ (MicrobitEasybloc_V2.0E.exe et _internal/,
+Le resultat est le DOSSIER dist/MicrobitEasybloc_V1.0E/ (MicrobitEasybloc_V1.0E.exe et _internal/,
 ~50 Mo, sans installation). Depuis nov. 2026, mode dossier ("onedir") et non plus exe unique : l'exe unique
 (~26 Mo) etait supprime de dist/ par l'antivirus de Windows, faux positif courant avec PyInstaller. Distribuer
-le dossier ENTIER (par exemple zippe : Compress-Archive dist\MicrobitEasybloc_V2.0E
-dist\MicrobitEasybloc_V2.0E.zip), jamais l'exe seul : sans _internal/ il ne demarre pas. UPX n'est pas
+le dossier ENTIER (par exemple zippe : Compress-Archive dist\MicrobitEasybloc_V1.0E
+dist\MicrobitEasybloc_V1.0E.zip), jamais l'exe seul : sans _internal/ il ne demarre pas. UPX n'est pas
 utilise (upx=False ; il n'etait de toute facon pas installe). Pour supprimer l'avertissement SmartScreen ou
 une detection persistante : signer l'exe (certificat de signature de code) ou signaler le faux positif a
-Microsoft (portail Microsoft Security Intelligence). NUMERO DE VERSION (actuellement V2.0E) : a changer aux
+Microsoft (portail Microsoft Security Intelligence). NUMERO DE VERSION (actuellement V1.0E, renumerotee depuis V2.0E en dec. 2026) : a changer aux
 QUATRE endroits suivants, sinon ils divergent : VERSION dans app.py (affichee
 dans la fenetre console de l'exe), version_info.txt (proprietes du fichier,
 onglet Details : filevers/prodvers en nombres + FileVersion/ProductVersion/
@@ -1229,7 +1229,7 @@ Blocs en contraste eleve : clair = fond blanc, bord noir 3 px, texte noir ; somb
 
 Bandeau du haut : fond ORANGE (clair #ff5501 = charte Technologie Services, sombre #d94700 un peu plus profond), filet bas orange fonce #b33a00 ; en contraste eleve il reste noir. Variables --bandeau / --bandeau-sombre / --accent-fonce (index.html).
 
-Logo (barre d'outils et fenetre d'aide des blocs) et mention « RAJ Editions » retires de index.html ; le numero de version est affiche en derniere ligne du menu Aide (« Version V2.0E »). logo.png n'est plus utilise par la page (il reste dans app.spec, sans effet). Les proprietes du fichier .exe (version_info.txt, CompanyName) gardent « RAJ Editions » : a changer separement si besoin.
+Logo (barre d'outils et fenetre d'aide des blocs) et mention de l'ancien editeur retires de index.html ; le numero de version est affiche en derniere ligne du menu Aide (« Version V1.0E » depuis dec. 2026, auparavant V2.0E). logo.png n'est plus utilise par la page (il reste dans app.spec, sans effet). Proprietes du fichier .exe (version_info.txt) : CompanyName = Technologie Services (dec. 2026).
 
 31. EXERCICES PAS A PAS ET MODE EVALUATION (copie d'essai)
 Fichiers : exercices.js (moteur, charge apres bandeau.js) et exercices.json (44 exercices en 8 niveaux depuis nov. 2026 : premiers pas, temps, boutons, decider, capteurs, Grove, cartes d'extension, aller plus loin ; modifiable a la main : voir le champ « aide_enseignant »).

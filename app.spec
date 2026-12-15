@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Mode dossier ("onedir", nov. 2026) : dist/MicrobitEasybloc_V2.0E/ contient l'exe et _internal/. Un exe unique
+# Mode dossier ("onedir", nov. 2026) : dist/MicrobitEasybloc_V1.0E/ contient l'exe et _internal/. Un exe unique
 # ("onefile") se decompresse dans un dossier temporaire a chaque lancement : Defender le classait comme dangereux et
 # le supprimait de dist/. Distribuer le dossier entier (zip), jamais l'exe seul.
 
@@ -24,7 +24,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='MicrobitEasybloc_V2.0E',
+    name='MicrobitEasybloc_V1.0E',
     version='version_info.txt',
     icon='icone.ico',   # carte micro:bit sur fond violet (outils/icone/creer_icone.py, variante B, nov. 2026)
     debug=False,
@@ -46,5 +46,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name='MicrobitEasybloc_V2.0E',
+    name='MicrobitEasybloc_V1.0E',
 )

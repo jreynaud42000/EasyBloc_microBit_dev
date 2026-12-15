@@ -21,7 +21,7 @@ import webbrowser
 PORT = 8000
 # Numero de version : a tenir identique dans version_info.txt (proprietes de
 # l'exe), app.spec (nom du fichier) et le texte de #copyright-toolbar (index.html).
-VERSION = "V2.0E"
+VERSION = "V1.0E"
 NOM_APPLICATION = "MicrobitEasybloc"
 TITRE_BOITE = "Programmation Micro:bit V2"
 
