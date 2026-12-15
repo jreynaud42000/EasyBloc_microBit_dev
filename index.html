@@ -1519,7 +1519,12 @@
     #simulateur-actions #btn-reset { display: none; }
     /* Scène à lutins (scene.js) : affichée seulement dans la vue « Scène » ; la carte, le montage et les
        périphériques s'effacent alors. */
-    #scene-cadre { display: none; outline: none; }
+    #scene-cadre { display: none; outline: none; width: 100%; }
+    /* Vue « Simulation, périphériques et scène » (maquette B choisie par l'utilisateur, déc. 2026) : la carte en haut,
+       la scène dessous (sans vignette, la carte est déjà visible), puis les boutons et les périphériques. */
+    #simulator-container.vue-tout #scene-cadre { display: block; order: 1; margin: 4px 0 10px; }
+    #simulator-container.vue-tout #simulateur-actions { order: 2; }
+    #simulator-container.vue-tout #scene-mb { display: none; }
     #simulator-container.vue-scene #scene-cadre { display: block; }
     #simulator-container.vue-scene #simulateur-console > :not(#scene-cadre):not(#simulateur-actions),
     #simulator-container.vue-scene #simulateur-panneaux,
@@ -1527,7 +1532,9 @@
     #scene-ecran { position: relative; border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 8px; overflow: hidden; line-height: 0; }
     #scene-cadre:focus-visible #scene-ecran { outline: 2px solid var(--accent, #ff5501); outline-offset: 2px; }
     #scene-svg { width: 100%; height: auto; display: block; user-select: none; }
-    #scene-svg .scene-lutin { cursor: pointer; }
+    #scene-svg { touch-action: none; }
+    #scene-svg .scene-lutin { cursor: grab; }
+    #scene-svg.glisse, #scene-svg.glisse .scene-lutin { cursor: grabbing; }
     /* Lutin retourne en miroir (rotation « gauche-droite ») : ses inscriptions restent lisibles, comme « marche-gauche » de TS-Bot */
     #scene-svg .scene-lutin.miroir .scene-texte-lisible { transform: scale(-1, 1); transform-box: fill-box; transform-origin: center; }
     #scene-mb { position: absolute; top: 8px; right: 8px; background: rgba(21,23,27,.85); border: 1px solid #4a505a; border-radius: 8px;
@@ -1538,7 +1545,10 @@
     .scene-mb-btn { font: 600 11px/1 inherit; padding: 4px 0; border-radius: 4px; border: 1px solid #666; background: #222; color: #ddd; cursor: pointer; }
     .scene-mb-btn:hover { background: #333; }
     .scene-mb-btn:active { background: #ff5501; color: #fff; }
-    #scene-bas { display: grid; grid-template-columns: 1fr 96px; gap: 8px; margin-top: 8px; line-height: 1.2; }
+    /* Fiche du lutin et carte de l'arriere-plan cote a cote ; dans une colonne etroite, la carte passe dessous. */
+    #scene-bas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; line-height: 1.2; }
+    #scene-fiche { flex: 1 1 230px; min-width: 0; }
+    #scene-fond-carte { flex: 0 0 96px; }
     #scene-fiche { background: var(--fond-panneau, #262a30); border-radius: 8px; padding: 8px; font-size: 12px; color: var(--texte-chrome, #e6e8eb); }
     .scene-ligne { display: flex; align-items: center; gap: 4px 5px; flex-wrap: wrap; margin-bottom: 7px; }
     .scene-champ { background: rgba(0,0,0,.25); border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 14px; padding: 2px 7px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -2653,6 +2663,7 @@
             <button type="button" data-vue="tableau">Périphériques seuls</button>
             <button type="button" data-vue="deux">Simulation et périphériques</button>
             <button type="button" data-vue="scene">Scène (lutins)</button>
+            <button type="button" data-vue="tout">Simulation, périphériques et scène</button>
           </div>
         </div>
         <div id="sim-carte" class="tb-dropdown menu-deroulant sim-menu" hidden>

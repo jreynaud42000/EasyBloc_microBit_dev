@@ -951,6 +951,7 @@ function appliquerVueSimu(vue) {
     conteneurSimu.classList.toggle('vue-simulation', vue === 'simulation');
     conteneurSimu.classList.toggle('vue-tableau', vue === 'tableau');
     conteneurSimu.classList.toggle('vue-scene', vue === 'scene');   // scene a lutins (scene.js, dec. 2026)
+    conteneurSimu.classList.toggle('vue-tout', vue === 'tout');     // carte + scene + peripheriques (maquette B)
     document.querySelectorAll('#sim-affichage [data-vue]').forEach(b => b.classList.toggle('choisi', b.dataset.vue === vue));
 }
 document.querySelectorAll('#sim-affichage [data-vue]').forEach(b => b.addEventListener('click', () => {
@@ -967,7 +968,7 @@ if ($('sim-voir-peripheriques')) $('sim-voir-peripheriques').addEventListener('c
 });
 let vueSimu = 'deux';
 try { vueSimu = localStorage.getItem(CLE_VUE_SIMU) || 'deux'; } catch (erreur) { /* stockage indisponible */ }
-appliquerVueSimu(['simulation', 'tableau', 'deux', 'scene'].includes(vueSimu) ? vueSimu : 'deux');
+appliquerVueSimu(['simulation', 'tableau', 'deux', 'scene', 'tout'].includes(vueSimu) ? vueSimu : 'deux');
 
 // « Reinitialiser » = « Arreter » puis « Lancer la simulation », en un clic. Si la simulation tourne, on attend qu'elle
 // soit vraiment arretee (3 s au plus) avant de la relancer ; sinon on la lance.

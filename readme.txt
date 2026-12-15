@@ -2350,3 +2350,15 @@ portail en simulation, montage, scenes Table et Jardin.
     - TS-Bot (avatar Technologie Services, SVG v3 fournis par l'utilisateur, sans le fond rond) : lutin par defaut ;
       costume 1 = neutre, costume 2 = mi-pas de « marche-droite ». Style de rotation « gauche-droite » (maquette B) : il
       se retourne en miroir quand sa direction est negative, sans jamais tourner la tete en bas.
+    - Vitesse comme Scratch (dec. 2026, demande de l'utilisateur) : dans le simulateur, un tour de boucle qui dessine sur
+      la scene dure au moins 1/30 s (simu_lancerTours, DUREE_IMAGE_SCENE). « avancer de 4 pas » dans « répéter
+      indéfiniment » : environ 120 pixels par seconde, comme Scratch. Programmes sans bloc « Scène » : non ralentis.
+    - Analyse du bouton « Réinitialiser » : pas de defaut (6 relances sur 6, programme arrete ou en cours) ; les echecs vus
+      venaient des essais (apercu masque, clic avant la mise a jour du code par Blockly).
+    - Lutins deplaces a la souris (dec. 2026, demande de l'utilisateur) : clic bref = « quand le lutin est cliqué » ;
+      au-dela de 4 pixels, glisser. La position lachee devient la position de depart (memorisee par le navigateur, cle
+      easybloc_scene_departs, reprise dans _SCENE_DEPART du code Python) ; programme en cours : evenement « deplace_… »
+      lu par _scene_traiter(), qui met a jour x et y du lutin.
+    - Vue « Simulation, périphériques et scène » (data-vue="tout", maquette B choisie) : carte ou montage en haut, scene
+      dessous sans vignette, puis les boutons et le tableau des peripheriques. Colonne etroite : la carte de
+      l'arriere-plan passe sous la fiche du lutin.

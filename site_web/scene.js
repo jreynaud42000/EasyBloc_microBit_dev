@@ -132,6 +132,11 @@
 
   // ------------------------------------------------------------------ état affiché
   const lutinDe = id => LUTINS.find(l => l.id === id);
+  // Positions de depart choisies en faisant glisser les lutins sur la scene (navigateur seulement, pas dans le programme).
+  const CLE_DEPARTS = 'easybloc_scene_departs';
+  let departs = {};
+  try { departs = JSON.parse(localStorage.getItem(CLE_DEPARTS) || '{}') || {}; } catch (erreur) { departs = {}; }
+  Object.entries(departs).forEach(([id, p]) => { const l = lutinDe(id); if (l && Array.isArray(p)) { l.x = Number(p[0]) || 0; l.y = Number(p[1]) || 0; } });
   const etatDepart = l => ({ x: l.x, y: l.y, direction: 90, taille: 100, costume: 1, visible: true, bulle: null });
   const etat = {};
   let fond = 'Prairie', presents = ['TSBot'], ajoutes = new Set(), lutinChoisi = 'TSBot';
@@ -175,13 +180,51 @@
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); relayer('mousedown')(); setTimeout(relayer('mouseup'), 150); } });
     });
     // Clic sur un lutin : il devient le lutin choisi (fiche, blocs de la palette) et l'événement « quand ce lutin est cliqué » part.
-    svg.addEventListener('mousedown', e => {
+    // Glisser un lutin (dec. 2026, demande de l'utilisateur) : comme Scratch, un clic bref reste un clic pour le programme ;
+    // au-dela de 4 pixels, c'est un deplacement. La position lachee devient la position de depart du lutin (retenue par le
+    // navigateur, reprise dans le code Python) et, si le programme tourne, il en est informe (evenement « deplace_… »).
+    let glisse = null;
+    const pointScene = e => {
+      const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return { x: q.x - 240, y: 180 - q.y };
+    };
+    svg.addEventListener('pointerdown', e => {
       const g = e.target.closest('[data-lutin]');
       cadre.focus({ preventScroll: true });
-      if (!g) return;
-      choisir(g.dataset.lutin);
-      signaler('clic_' + g.dataset.lutin);
+      if (!g || e.button > 0) return;
+      const id = g.dataset.lutin, p = pointScene(e);
+      choisir(id);
+      glisse = { id, dx: etat[id].x - p.x, dy: etat[id].y - p.y, x0: e.clientX, y0: e.clientY, bouge: false };
+      svg.setPointerCapture(e.pointerId);
+      e.preventDefault();
     });
+    svg.addEventListener('pointermove', e => {
+      if (!glisse) return;
+      if (!glisse.bouge && Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) < 4) return;
+      glisse.bouge = true;
+      svg.classList.add('glisse');
+      const p = pointScene(e), st = etat[glisse.id];
+      st.x = Math.round(Math.max(-240, Math.min(240, p.x + glisse.dx)));
+      st.y = Math.round(Math.max(-180, Math.min(180, p.y + glisse.dy)));
+      dessiner();
+    });
+    const finGlisse = e => {
+      if (!glisse) return;
+      const { id, bouge } = glisse;
+      glisse = null;
+      svg.classList.remove('glisse');
+      if (e.type === 'pointercancel') return;
+      if (!bouge) { signaler('clic_' + id); return; }
+      const l = lutinDe(id), st = etat[id];
+      l.x = st.x; l.y = st.y;
+      departs[id] = [st.x, st.y];
+      try { localStorage.setItem(CLE_DEPARTS, JSON.stringify(departs)); } catch (erreur) { /* position oubliee au rechargement */ }
+      evenements.push('deplace_' + id + '_' + st.x + '_' + st.y);
+      if (typeof window.regenererCodePython === 'function') window.regenererCodePython();
+    };
+    svg.addEventListener('pointerup', finGlisse);
+    svg.addEventListener('pointercancel', finGlisse);
     // Touches : seulement quand la scène a le focus (sinon Suppr, flèches... resteraient aux blocs et aux champs).
     cadre.addEventListener('keydown', e => {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;

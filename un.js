@@ -4085,6 +4085,12 @@ try {
             'def _scene_traiter():',
             '    g = globals()',
             '    for ev in str(_scene_evenements()).split(\'|\'):',
+            '        if ev.startswith(\'deplace_\'):',
+            '            n, x, y = ev[8:].split(\'_\')',
+            '            l = _scene_lutin(n)',
+            '            l.x = int(x)',
+            '            l.y = int(y)',
+            '            continue',
             '        f = g.get(\'on_scene_\' + ev) if ev else None',
             '        if f:',
             '            f()',
@@ -11597,6 +11603,8 @@ try {
     }
     window.workspace.addChangeListener(updatePythonCode);
     updatePythonCode();
+    // Scene a lutins : un lutin deplace a la souris change sa position de depart, donc le pilote Python (scene.js).
+    window.regenererCodePython = updatePythonCode;
 
     // ------------------------------------------
     // ANNULER / REFAIRE
@@ -14593,6 +14601,7 @@ try {
         else if (action.type === 'scene') {
             // Scene a lutins (scene.js) : la file reprend quand le dessin (ou le glissement, la bulle minutee) est fini.
             const jeton = jetonSimulation;
+            sceneDansTour = true;   // tour cale sur une image (simu_lancerTours)
             if (!window.EB_scene) window.simu_playQueue();
             else window.EB_scene.jouer(action, () => { if (jeton === jetonSimulation) window.simu_playQueue(); });
         }
@@ -14771,6 +14780,8 @@ try {
     // d'erreur), simu_finDesTours() s'exécute une fois les tours épuisés.
     // C'est ici, côté JS, que le rythme réel (vider la file avec de vrais
     // délais avant d'enchaîner) est imposé.
+    const DUREE_IMAGE_SCENE = 1000 / 30;
+    let sceneDansTour = false;
     window.simu_lancerTours = function(nRestants) {
         if (nRestants <= 0) {
             if (typeof window.simu_finDesTours === 'function') window.simu_finDesTours();
@@ -14797,11 +14808,21 @@ try {
             return;
         }
         window.simuEnCours = true;
+        const debutTour = performance.now();
+        sceneDansTour = false;
         const succes = typeof window.simu_tourSuivant === 'function' ? window.simu_tourSuivant() : false;
         if (succes === false) { window.simuEnCours = false; return; }   // l'erreur est déjà affichée côté Brython
         const jeton = jetonSimulation;
         window._simuApresVidageFile = () => {
-            if (jeton === jetonSimulation) window.simu_lancerTours(nRestants - 1);
+            if (jeton !== jetonSimulation) return;
+            // Scene a lutins (dec. 2026, demande de l'utilisateur) : comme Scratch, un tour de boucle qui a dessine sur
+            // la scene dure au moins une image (1/30 s). Sans cela, « avancer de 4 pas » dans « répéter indéfiniment »
+            // traversait la scene en moins d'une seconde. Les programmes sans bloc « Scène » ne sont pas ralentis.
+            const reste = sceneDansTour ? DUREE_IMAGE_SCENE - (performance.now() - debutTour) : 0;
+            if (reste > 1) {
+                pauseDansPassage = true;   // le temps de l'image remplace les 20 ms implicites de fin de passage
+                setTimeout(() => { if (jeton === jetonSimulation) window.simu_lancerTours(nRestants - 1); }, reste);
+            } else window.simu_lancerTours(nRestants - 1);
         };
         window.simu_playQueue();
     };

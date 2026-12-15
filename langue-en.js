@@ -2555,6 +2555,7 @@ window.DICO_EN = {
   "Câblage (si les fils ne suivent pas ce brochage)": "Wiring (if the leads do not follow this pinout)",
   // Scene a lutins (scene.js, dec. 2026)
   "espace": "space",
+  "Simulation, périphériques et scène": "Simulation, peripherals and stage",
   "Scène": "Stage",
   "Apparence": "Looks",
   "Événements de la scène": "Stage events",
