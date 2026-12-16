@@ -3967,7 +3967,7 @@ try {
     }
     function piloteScene() {
         importerMicrobit();
-        const depart = SCENE().LUTINS.map(l => "'" + l.id + "': (" + l.x + ', ' + l.y + ', ' + l.r + ')').join(', ');
+        const depart = SCENE().LUTINS.map(l => "'" + l.id + "': (" + l.x + ', ' + l.y + ', ' + l.r + ', ' + l.costumes.length + ')').join(', ');
         pilote('scene', [
             '# Scène à lutins : elle n\'existe que dans le simulateur EasyBloc (la carte n\'a pas d\'écran).',
             '# Sur la carte, ces lignes tiennent seulement les positions à jour, sans rien afficher.',
@@ -3986,11 +3986,12 @@ try {
             '',
             'class _Lutin:',
             '    def __init__(self, nom):',
-            '        d = _SCENE_DEPART.get(nom, (0, 0, 30))',
+            '        d = _SCENE_DEPART.get(nom, (0, 0, 30, 2))',
             '        self.nom = nom',
             '        self.x = d[0]',
             '        self.y = d[1]',
             '        self.r = d[2]',
+            '        self.nb_costumes = d[3]',
             '        self.direction = 90',
             '        self.taille = 100',
             '        self.costume = 1',
@@ -4051,7 +4052,7 @@ try {
             '    def dire(self, texte, mode, duree=0):',
             '        _scene_ecran(\'dire\', self.nom, texte, mode, int(duree * 1000))',
             '    def changer_costume(self, c):',
-            '        self.costume = (2 if self.costume == 1 else 1) if c == 0 else c',
+            '        self.costume = self.costume % self.nb_costumes + 1 if c == 0 else max(1, min(self.nb_costumes, c))',
             '        self.dessiner()',
             '    def regler_taille(self, t):',
             '        self.taille = max(10, min(300, t))',
@@ -4213,10 +4214,26 @@ try {
         return lutinPy(b) + '.dire(str(' + (P.valueToCode(b, 'TEXTE', P.ORDER_NONE) || "''") + "), '" + b.getFieldValue('MODE') + "', " + nombreScene(b, 'S', '2') + ')\n';
     };
 
+    // Costumes du lutin choisi dans le bloc (déc. 2026) : deux pour la plupart des lutins, 22 nommés pour TS-Bot.
+    const optionsCostumes = idLutin => {
+        const l = SCENE().LUTINS.find(x => x.id === idLutin) || SCENE().LUTINS[0];
+        return [['le costume suivant', '0']].concat((l.costumes || [0, 0]).map((c, i) =>
+            [l.nomsCostumes ? 'le costume ' + (i + 1) + ' : ' + l.nomsCostumes[i] : 'le costume ' + (i + 1), String(i + 1)]));
+    };
     blocScene('scene_costume', function() {
+        const bloc = this;
         this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('basculer sur')
-            .appendField(new Blockly.FieldDropdown([['le costume suivant', '0'], ['le costume 1', '1'], ['le costume 2', '2']]), 'COSTUME');
-    }, 'Chaque lutin a deux costumes : les alterner donne l\'impression qu\'il marche, nage ou vole.');
+            .appendField(new Blockly.FieldDropdown(function() {
+                const b = (this && this.getSourceBlock && this.getSourceBlock()) || bloc;
+                return optionsCostumes(b && b.getFieldValue('LUTIN'));
+            }), 'COSTUME');
+        // Lutin changé : un costume qu'il n'a pas (n° 15 pour la Balle) revient au « costume suivant ».
+        this.getField('LUTIN').setValidator(function(id) {
+            const l = SCENE().LUTINS.find(x => x.id === id);
+            if (l && Number(bloc.getFieldValue('COSTUME')) > l.costumes.length) setTimeout(() => bloc.setFieldValue('0', 'COSTUME'));
+            return id;
+        });
+    }, 'Change le dessin du lutin. TS-Bot a 22 costumes (neutre, marche, course, saut, émotions, en clair et en sombre) ; les autres lutins en ont deux. « Le costume suivant » passe au costume d\'après, puis revient au premier : les alterner donne l\'impression qu\'il marche, nage ou vole.');
     P.forBlock['scene_costume'] = b => { piloteScene(); return lutinPy(b) + '.changer_costume(' + b.getFieldValue('COSTUME') + ')\n'; };
 
     blocScene('scene_fond', function() {

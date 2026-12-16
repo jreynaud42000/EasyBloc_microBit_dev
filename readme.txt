@@ -2350,6 +2350,13 @@ portail en simulation, montage, scenes Table et Jardin.
     - TS-Bot (avatar Technologie Services, SVG v3 fournis par l'utilisateur, sans le fond rond) : lutin par defaut ;
       costume 1 = neutre, costume 2 = mi-pas de « marche-droite ». Style de rotation « gauche-droite » (maquette B) : il
       se retourne en miroir quand sa direction est negative, sans jamais tourner la tete en bas.
+    - Costumes de TS-Bot (dec. 2026, demande de l'utilisateur : tous les costumes du zip TS-Bot v3) : 22 costumes,
+      les 11 etats en theme clair (1 neutre, 2 marche a droite, 3 marche a gauche, 4 course a droite, 5 course a gauche,
+      6 saut, 7 connectee, 8 reflexion, 9 succes, 10 erreur, 11 veille) puis les memes en theme sombre (12 a 22).
+      Generes depuis les SVG fixes du zip (fond rond et ombre au sol retires) : tableau TSBOT_COSTUMES de scene.js.
+      Les autres lutins gardent deux costumes. Bloc « basculer sur » : menu des costumes du lutin choisi dans le bloc
+      (noms pour TS-Bot) ; « le costume suivant » parcourt tous les costumes puis revient au premier (pilote :
+      nb_costumes, 4e valeur de _SCENE_DEPART).
     - Vitesse comme Scratch (dec. 2026, demande de l'utilisateur) : dans le simulateur, un tour de boucle qui dessine sur
       la scene dure au moins 1/30 s (simu_lancerTours, DUREE_IMAGE_SCENE). « avancer de 4 pas » dans « répéter
       indéfiniment » : environ 120 pixels par seconde, comme Scratch. Programmes sans bloc « Scène » : non ralentis.
