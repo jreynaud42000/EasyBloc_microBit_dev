@@ -483,6 +483,30 @@
     .ext-etat { font-size: 12px; font-weight: 600; color: #777; display: inline-flex; align-items: center; gap: 4px; }
     .ext-carte[aria-pressed="true"] .ext-etat { color: var(--couleur-bandeau); }
     .ext-note { font-size: 12px; color: #666; }
+    /* Pied de la fenetre Extensions : code d'acces des cartes reservees (lien discret, puis champ). */
+    .fen-pied.ext-pied { align-items: center; }
+    .ext-code { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-right: auto; min-height: 36px; }
+    .ext-lien { background: none; border: 0; padding: 6px 2px; color: var(--couleur-bandeau); font: inherit; font-size: 13px;
+        text-decoration: underline; text-underline-offset: 2px; cursor: pointer; border-radius: 4px; }
+    .ext-lien:hover { text-decoration-thickness: 2px; }
+    .ext-lien:focus-visible { outline: 3px solid var(--couleur-bandeau); outline-offset: 2px; }
+    .ext-code-etiquette { font-size: 13px; color: #444; }
+    .ext-code-champ { width: 140px; font-size: 15px; padding: 6px 9px; border: 2px solid #ccc; border-radius: 6px; font-family: inherit; }
+    .ext-code-champ:focus { outline: none; border-color: var(--couleur-bandeau); }
+    .ext-code-erreur { flex-basis: 100%; font-size: 12px; color: #c62828; }
+    .ext-code-erreur:empty { display: none; }
+    .ext-code-ok { font-size: 13px; font-weight: 600; color: #2e7d32; }
+    :root:not([data-theme="light"]) .ext-lien { color: #ff9a5c; }
+    :root:not([data-theme="light"]) .ext-code-etiquette { color: #d0d2d6; }
+    :root:not([data-theme="light"]) .ext-code-champ { background: #25272b; color: #e6e6e6; border-color: #4a4d53; }
+    :root:not([data-theme="light"]) .ext-code-erreur { color: #ff8a80; }
+    :root:not([data-theme="light"]) .ext-code-ok { color: #81c784; }
+    :root[data-contrast="high"] .ext-lien, :root[data-contrast="high"] .ext-code-etiquette, :root[data-contrast="high"] .ext-code-ok,
+    :root[data-contrast="high"] .ext-code-erreur { color: #fff; }
+    :root[data-contrast="high"] .ext-code-champ { background: #000; color: #fff; border-color: #fff; }
+    :root[data-theme="light"][data-contrast="high"] .ext-lien, :root[data-theme="light"][data-contrast="high"] .ext-code-etiquette,
+    :root[data-theme="light"][data-contrast="high"] .ext-code-ok, :root[data-theme="light"][data-contrast="high"] .ext-code-erreur { color: #000; }
+    :root[data-theme="light"][data-contrast="high"] .ext-code-champ { background: #fff; color: #000; border-color: #000; }
     :root:not([data-theme="light"]) .ext-carte { background: #3a3d42; border-color: #4a4d53; }
     :root:not([data-theme="light"]) .ext-carte:hover { background: #44474d; }
     :root:not([data-theme="light"]) .ext-carte[aria-pressed="true"] { border-color: #ff7a33; }

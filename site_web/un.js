@@ -7469,17 +7469,33 @@ try {
     // « parDefaut: false » : extension de materiel, absente de la colonne tant que l'utilisateur ne l'a pas ajoutee
     // (comme dans MakeCode). Son ajout est retenu sous une seconde cle (CLE_EXTENSIONS_AJOUTEES).
     const EXTENSIONS = [
-        // adminSeulement (dec. 2026) : carte proposee seulement en mode administrateur (Ctrl+Alt+Maj+A).
-        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, adminSeulement: true },
-        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, adminSeulement: true },
-        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, adminSeulement: true },
-        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, adminSeulement: true },
-        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, adminSeulement: true },
-        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, adminSeulement: true },
+        // reserve (dec. 2026, demande de l'utilisateur) : carte proposee seulement apres le code d'acces de son groupe, tape
+        // dans la fenetre Extensions (« J'ai un code… ») : « kitronik » pour les cartes Kitronik, « ts42 » pour les kits
+        // Technologie Services. Remplace le mode administrateur (Ctrl+Alt+Maj+A) pour ces cartes.
+        { nom: 'STOP:bit', desc: 'Feu tricolore Kitronik STOP:bit : rouge (P0), orange (P1) et vert (P2).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'LAMP:bit', desc: 'Lampadaire Kitronik LAMP:bit : lampe (P0) et capteur de lumière (P1).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'ACCESS:bit', desc: 'Barrière Kitronik ACCESS:bit : servomoteur (P0) et buzzer (P1).', parDefaut: false, reserve: 'kitronik' },
+        { nom: 'Pergola', desc: 'Kit pergola micro:bit Technologie Services : lames orientables (servomoteur P2), éclairage à 10 LED (P1) et capteur de pluie (P0).', parDefaut: false, reserve: 'ts' },
+        { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, reserve: 'ts' },
+        { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, reserve: 'ts' },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
+    // Codes d'acces des cartes reservees (dec. 2026). Comme l'ancien raccourci, ils evitent seulement qu'un eleve tombe
+    // sur ces cartes par hasard : l'application n'a ni serveur ni compte, le code reste lisible dans la page.
+    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts' };
+    const NOMS_GROUPES_RESERVES = { kitronik: 'Cartes Kitronik disponibles', ts: 'Kits Technologie Services disponibles' };
+    const CLE_EXTENSIONS_DEBLOQUEES = 'easybloc_ts_extensions_debloquees';
+    const groupesDebloques = new Set();
+    try {
+        const lu = JSON.parse(localStorage.getItem(CLE_EXTENSIONS_DEBLOQUEES) || '[]');
+        if (Array.isArray(lu)) lu.forEach(g => { if (Object.values(CODES_EXTENSIONS).includes(g)) groupesDebloques.add(g); });
+    } catch (erreur) { /* stockage illisible : rien de debloque */ }
+    function memoriserDeblocage() {
+        try { localStorage.setItem(CLE_EXTENSIONS_DEBLOQUEES, JSON.stringify([...groupesDebloques])); }
+        catch (erreur) { /* stockage indisponible : le deblocage vaut pour la session */ }
+    }
     const extensionsRetirees = new Set();
     const parDefaut = nom => { const e = EXTENSIONS.find(x => x.nom === nom); return !e || e.parDefaut !== false; };
     EXTENSIONS.forEach(e => { if (e.parDefaut === false) extensionsRetirees.add(e.nom); });
@@ -7552,8 +7568,62 @@ try {
         if (b) b.focus();
     }
     function clavierExtensions(e) { if (e.key === 'Escape') { e.stopPropagation(); fermerFenetreExtensions(); } }
-    function ouvrirFenetreExtensions() {
+    // Pied de la fenetre Extensions (maquette B choisie par l'utilisateur, dec. 2026) : lien discret « J'ai un code… »,
+    // qui laisse la place au champ « Code d'acces » ; une fois une carte reservee debloquee, « Masquer les cartes reservees ».
+    function installerCodeExtensions(pied, fermer, message) {
+        const zone = document.createElement('div');
+        zone.className = 'ext-code';
+        pied.insertBefore(zone, fermer);
+        const lien = (texte, action) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'ext-lien'; b.textContent = window.tr(texte);
+            b.addEventListener('click', action);
+            return b;
+        };
+        function etatRepos() {
+            zone.textContent = '';
+            if (message) {
+                const ok = document.createElement('span');
+                ok.className = 'ext-code-ok'; ok.setAttribute('role', 'status'); ok.textContent = '✓ ' + window.tr(message);
+                zone.appendChild(ok);
+                message = null;
+            }
+            zone.appendChild(lien('J\'ai un code…', etatSaisie));
+            if (groupesDebloques.size) zone.appendChild(lien('Masquer les cartes réservées', () => {
+                groupesDebloques.clear(); memoriserDeblocage();
+                fermerFenetreExtensions(); ouvrirFenetreExtensions();
+            }));
+        }
+        function etatSaisie() {
+            zone.textContent = '';
+            const etiquette = document.createElement('label');
+            etiquette.className = 'ext-code-etiquette'; etiquette.htmlFor = 'ext-code-champ'; etiquette.textContent = window.tr('Code d\'accès');
+            const champ = document.createElement('input');
+            champ.type = 'password'; champ.id = 'ext-code-champ'; champ.className = 'ext-code-champ';
+            champ.autocomplete = 'off'; champ.spellcheck = false; champ.setAttribute('aria-describedby', 'ext-code-erreur');
+            const valider = document.createElement('button');
+            valider.type = 'button'; valider.className = 'fen-btn'; valider.textContent = window.tr('Valider');
+            const erreur = document.createElement('span');
+            erreur.id = 'ext-code-erreur'; erreur.className = 'ext-code-erreur'; erreur.setAttribute('role', 'alert');
+            const essayer = () => {
+                const groupe = CODES_EXTENSIONS[champ.value.trim().toLowerCase()];
+                if (!groupe) { erreur.textContent = window.tr('Code inconnu'); champ.select(); return; }
+                groupesDebloques.add(groupe); memoriserDeblocage();
+                fermerFenetreExtensions(); ouvrirFenetreExtensions(NOMS_GROUPES_RESERVES[groupe]);
+            };
+            valider.addEventListener('click', essayer);
+            champ.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); essayer(); }
+            });
+            champ.addEventListener('input', () => { erreur.textContent = ''; });
+            zone.append(etiquette, champ, valider, erreur);
+            champ.focus();
+        }
+        etatRepos();
+    }
+    function ouvrirFenetreExtensions(messageCode) {
         if (voileExtensions) return;
+        if (typeof messageCode !== 'string') messageCode = null;   // clic sur le bouton : l'evenement recu n'est pas un message
         voileExtensions = document.createElement('div');
         voileExtensions.className = 'fen-voile';
         voileExtensions.id = 'extensions-voile';
@@ -7561,10 +7631,9 @@ try {
         boite.className = 'fen-boite ext-boite';
         boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-modal', 'true'); boite.setAttribute('aria-labelledby', 'extensions-titre');
         boite.innerHTML = '<h3 class="fen-titre" id="extensions-titre"></h3><div class="fen-corps"><p></p><div class="ext-grille"></div>' +
-            '<p class="ext-note"></p></div><div class="fen-pied"><button type="button" class="fen-btn principal"></button></div>';
+            '<p class="ext-note"></p></div><div class="fen-pied ext-pied"><button type="button" class="fen-btn principal"></button></div>';
         boite.querySelector('h3').textContent = window.tr('Extensions');
-        const admin = !!(window.modeAdminActif && window.modeAdminActif());
-        const proposees = EXTENSIONS.filter(ext => admin || !ext.adminSeulement);
+        const proposees = EXTENSIONS.filter(ext => !ext.reserve || groupesDebloques.has(ext.reserve));
         boite.querySelector('.fen-corps > p').textContent = proposees.length
             ? window.tr('Choisissez les catégories de blocs à afficher dans la colonne de gauche. Cliquez sur une carte pour l\'ajouter ou la retirer.')
             : window.tr('Aucune extension pour l\'instant. De nouvelles fonctionnalités seront proposées ici.');
@@ -7596,6 +7665,7 @@ try {
         const fermer = boite.querySelector('.principal');
         fermer.textContent = window.tr('Fermer');
         fermer.addEventListener('click', fermerFenetreExtensions);
+        installerCodeExtensions(boite.querySelector('.ext-pied'), fermer, messageCode);
         voileExtensions.addEventListener('click', e => { if (e.target === voileExtensions) fermerFenetreExtensions(); });
         voileExtensions.appendChild(boite);
         document.body.appendChild(voileExtensions);

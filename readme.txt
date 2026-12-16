@@ -832,6 +832,16 @@ bouton ⚙ est invisible tant que ce raccourci n'a pas ete utilise. Ce n'est pas
 une vraie protection (l'app est 100% cliente, sans compte ni serveur) : ca
 evite juste qu'un eleve tombe dessus par hasard.
 
+Cartes reservees de la fenetre Extensions (dec. 2026) : elles ne dependent plus
+de ce raccourci mais d'un code d'acces. Dans la fenetre Extensions, cliquer sur
+"J'ai un code…", taper le code puis Entree (ou "Valider") :
+  - kitronik : cartes STOP:bit, LAMP:bit et ACCESS:bit ;
+  - ts42     : kits Technologie Services (Pergola, Portail, Porte d'entree).
+Majuscules indifferentes ; les deux codes se cumulent. Les cartes debloquees
+restent proposees sur ce poste (cle easybloc_ts_extensions_debloquees) ;
+"Masquer les cartes reservees" les cache de nouveau. Meme limite que le
+raccourci : les codes sont lisibles dans la page.
+
 Le panneau a quatre onglets :
 
 - CATEGORIES : glisser pour reordonner, l'oeil masque une categorie aux
