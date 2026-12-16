@@ -7479,13 +7479,21 @@ try {
         { nom: 'Portail', desc: 'Kit portail à bras articulé Technologie Services : un servomoteur (P0) ouvre et ferme le vantail par un pignon, un secteur denté et une biellette.', parDefaut: false, reserve: 'ts' },
         { nom: "Porte d'entrée", desc: "Kit système domotique porte d'entrée Technologie Services : la boussole de la micro:bit sent l'aimant de la porte, un détecteur de mouvement (P1) voit les passages.", parDefaut: false, reserve: 'ts' },
         { nom: 'IoT:bit', desc: 'Carte ELECFREAKS IoT:bit : WiFi, ThingSpeak et MQTT, buzzer (P0) et horloge.', parDefaut: false },
+        // Codes « scene » et « exos » (dec. 2026, demande de l'utilisateur), sur le modele des cartes Kitronik. Scene : la
+        // categorie et les vues « Scene » du menu Affichage de la simulation. Exercices pas a pas : une fonctionnalite, pas une
+        // categorie (fonction: true) : l'entree du menu Fichier > Apprendre. Voir majFonctionnalites().
+        { nom: 'Scène', desc: 'Scène à lutins comme Scratch, avec TS-Bot : catégorie Scène et vues « Scène » de la simulation.', parDefaut: false, reserve: 'scene' },
+        { nom: 'Exercices pas à pas', desc: 'Exercices progressifs avec indices et étoiles : entrée du menu Fichier > Apprendre.', parDefaut: false, reserve: 'exos',
+          fonction: true, couleur: '#BD4500' },
     ];
     const CLE_EXTENSIONS = 'easybloc_ts_extensions_retirees';
     const CLE_EXTENSIONS_AJOUTEES = 'easybloc_ts_extensions_ajoutees';
     // Codes d'acces des cartes reservees (dec. 2026). Comme l'ancien raccourci, ils evitent seulement qu'un eleve tombe
     // sur ces cartes par hasard : l'application n'a ni serveur ni compte, le code reste lisible dans la page.
-    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts' };
-    const NOMS_GROUPES_RESERVES = { kitronik: 'Cartes Kitronik disponibles', ts: 'Kits Technologie Services disponibles' };
+    const CODES_EXTENSIONS = { kitronik: 'kitronik', ts42: 'ts', scene: 'scene', exos: 'exos' };
+    const CODE_TOUT = 'tout';   // debloque tous les groupes ci-dessus
+    const NOMS_GROUPES_RESERVES = { kitronik: 'Cartes Kitronik disponibles', ts: 'Kits Technologie Services disponibles',
+                                    scene: 'Scène disponible', exos: 'Exercices pas à pas disponibles' };
     const CLE_EXTENSIONS_DEBLOQUEES = 'easybloc_ts_extensions_debloquees';
     const groupesDebloques = new Set();
     try {
@@ -7553,10 +7561,12 @@ try {
         if (!voileExtensions) return;
         voileExtensions.querySelectorAll('.ext-carte').forEach(carte => {
             const active = !extensionsRetirees.has(carte.dataset.nom);
+            const fonction = carte.dataset.fonction === '1';
             carte.setAttribute('aria-pressed', String(active));
             carte.querySelector('.ext-etat').textContent = active ? window.tr('✓ Activée') : window.tr('+ Ajouter');
-            carte.title = active ? window.tr('Cliquez pour retirer cette catégorie de la colonne')
-                                 : window.tr('Cliquez pour ajouter cette catégorie à la colonne');
+            carte.title = fonction
+                ? (active ? window.tr('Cliquez pour retirer cette fonctionnalité du menu') : window.tr('Cliquez pour ajouter cette fonctionnalité au menu'))
+                : (active ? window.tr('Cliquez pour retirer cette catégorie de la colonne') : window.tr('Cliquez pour ajouter cette catégorie à la colonne'));
         });
     }
     function fermerFenetreExtensions() {
@@ -7606,7 +7616,14 @@ try {
             const erreur = document.createElement('span');
             erreur.id = 'ext-code-erreur'; erreur.className = 'ext-code-erreur'; erreur.setAttribute('role', 'alert');
             const essayer = () => {
-                const groupe = CODES_EXTENSIONS[champ.value.trim().toLowerCase()];
+                const saisi = champ.value.trim().toLowerCase();
+                // Code « tout » (dec. 2026, demande de l'utilisateur) : toutes les cartes reservees d'un coup.
+                if (saisi === CODE_TOUT) {
+                    Object.values(CODES_EXTENSIONS).forEach(g => groupesDebloques.add(g)); memoriserDeblocage();
+                    fermerFenetreExtensions(); ouvrirFenetreExtensions('Toutes les extensions disponibles');
+                    return;
+                }
+                const groupe = CODES_EXTENSIONS[saisi];
                 if (!groupe) { erreur.textContent = window.tr('Code inconnu'); champ.select(); return; }
                 groupesDebloques.add(groupe); memoriserDeblocage();
                 fermerFenetreExtensions(); ouvrirFenetreExtensions(NOMS_GROUPES_RESERVES[groupe]);
@@ -7648,10 +7665,11 @@ try {
             carte.type = 'button';
             carte.className = 'ext-carte';
             carte.dataset.nom = ext.nom;
+            if (ext.fonction) carte.dataset.fonction = '1';
             const nomAffiche = (configAdmin.categories.labels && configAdmin.categories.labels[ext.nom]) || window.tr(ext.nom);
             carte.innerHTML = '<span class="ext-nom"><span class="ext-puce" aria-hidden="true"></span><span></span></span>' +
                 '<span class="ext-desc"></span><span class="ext-etat"></span>';
-            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || '#888';
+            carte.querySelector('.ext-puce').style.background = PALETTE_CATEGORIES[ext.nom] || ext.couleur || '#888';
             carte.querySelector('.ext-nom > span:last-child').textContent = nomAffiche;
             carte.querySelector('.ext-desc').textContent = window.tr(ext.desc);
             carte.addEventListener('click', () => {
@@ -7714,6 +7732,23 @@ try {
     function appliquerToolbox() {
         window.workspace.updateToolbox({ kind: 'categoryToolbox', contents: construireToolbox() });
         Blockly.svgResize(window.workspace);
+        majFonctionnalites();
+    }
+
+    // Ce que les cartes « Scene » et « Exercices pas a pas » montrent hors de la colonne des categories (dec. 2026) :
+    // l'entree du menu Fichier > Apprendre, et les vues « Scene » du menu Affichage de la simulation. Vue « Scene » choisie
+    // alors que la carte est retiree : retour a « Simulation et peripheriques » (choix memorise inchange).
+    function majFonctionnalites() {
+        const montrer = (el, oui) => { if (el) el.style.display = oui ? '' : 'none'; };
+        montrer(document.getElementById('ex-menu-btn'), !extensionsRetirees.has('Exercices pas à pas'));
+        const scene = !extensionsRetirees.has('Scène');
+        document.querySelectorAll('#sim-affichage [data-vue="scene"], #sim-affichage [data-vue="tout"]').forEach(b => montrer(b, scene));
+        const simu = document.getElementById('simulator-container');
+        if (!scene && simu && (simu.classList.contains('vue-scene') || simu.classList.contains('vue-tout'))) {
+            if (typeof window.appliquerVueSimu === 'function') window.appliquerVueSimu('deux');
+            else { simu.classList.remove('vue-scene', 'vue-tout'); }
+            window.dispatchEvent(new Event('resize'));
+        }
     }
 
     // Toujours reconstruite au demarrage, meme sans config sauvegardee : des

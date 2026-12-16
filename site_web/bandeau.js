@@ -968,7 +968,10 @@ if ($('sim-voir-peripheriques')) $('sim-voir-peripheriques').addEventListener('c
 });
 let vueSimu = 'deux';
 try { vueSimu = localStorage.getItem(CLE_VUE_SIMU) || 'deux'; } catch (erreur) { /* stockage indisponible */ }
+// Vues « Scene » sans la carte Scene (Fichier > Extensions, code « scene ») : vue par defaut.
+if ((vueSimu === 'scene' || vueSimu === 'tout') && typeof window.extensionActive === 'function' && !window.extensionActive('Scène')) vueSimu = 'deux';
 appliquerVueSimu(['simulation', 'tableau', 'deux', 'scene', 'tout'].includes(vueSimu) ? vueSimu : 'deux');
+window.appliquerVueSimu = appliquerVueSimu;   // un.js (majFonctionnalites) : retour a la vue par defaut quand la Scene est retiree
 
 // « Reinitialiser » = « Arreter » puis « Lancer la simulation », en un clic. Si la simulation tourne, on attend qu'elle
 // soit vraiment arretee (3 s au plus) avant de la relancer ; sinon on la lance.

@@ -837,6 +837,10 @@ de ce raccourci mais d'un code d'acces. Dans la fenetre Extensions, cliquer sur
 "J'ai un code…", taper le code puis Entree (ou "Valider") :
   - kitronik : cartes STOP:bit, LAMP:bit et ACCESS:bit ;
   - ts42     : kits Technologie Services (Pergola, Portail, Porte d'entree).
+  - scene    : carte Scene (categorie Scene et vues "Scene (lutins)" et "Simulation, peripheriques
+               et scene" du menu Affichage de la simulation, absentes sans elle) ;
+  - exos     : carte Exercices pas a pas (entree du menu Fichier > Apprendre, absente sans elle).
+  - tout     : toutes les cartes reservees ci-dessus d'un coup.
 Majuscules indifferentes ; les deux codes se cumulent. Les cartes debloquees
 restent proposees sur ce poste (cle easybloc_ts_extensions_debloquees) ;
 "Masquer les cartes reservees" les cache de nouveau. Meme limite que le
