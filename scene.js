@@ -154,10 +154,81 @@
   // ------------------------------------------------------------------ interface
   const $ = id => document.getElementById(id);
   let svg = null;
+  // Taille de la scène (déc. 2026, demande de l'utilisateur) : mêmes poignées que le cadre du montage (montage.js,
+  // installerTailleColonne). Barre sous la scène et poignée d'angle ; les proportions 480 x 360 (4:3) sont gardées,
+  // seule la largeur change (bornée à la colonne, scène centrée). Taille mémorisée ; double-clic : taille d'origine
+  // (toute la largeur) ; clavier : flèches (Maj : pas de 80 px).
+  const CLE_SCENE_L = 'sceneLargeur', SCENE_L_MIN = 240, RATIO = 480 / 360;
+  function installerTaille() {
+    const cadre = $('scene-cadre'), ecran = $('scene-ecran');
+    if (!cadre || !ecran) return;
+    const tr = t => (window.tr ? window.tr(t) : t);
+    const largeurMax = () => (cadre.clientWidth ? Math.max(SCENE_L_MIN, cadre.clientWidth) : Infinity);
+    const poignee = document.createElement('div'), angle = document.createElement('div');
+    const largeur = () => ecran.getBoundingClientRect().width;
+    function fixer(w, garder) {
+      w = Math.max(SCENE_L_MIN, Math.min(largeurMax(), Math.round(w)));
+      ecran.style.width = poignee.style.width = w + 'px';
+      poignee.setAttribute('aria-valuenow', String(w));
+      if (garder) { try { localStorage.setItem(CLE_SCENE_L, String(w)); } catch (e) { /* stockage indisponible */ } }
+    }
+    function origine() {
+      ecran.style.width = poignee.style.width = '';
+      try { localStorage.removeItem(CLE_SCENE_L); } catch (e) { /* rien */ }
+    }
+    // Glisser : la largeur suit le déplacement (dx en largeur, dy converti en largeur par le rapport 4:3).
+    function glisser(el, versLargeur) {
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault(); e.stopPropagation();
+        try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointeur déjà relâché */ }
+        const x0 = e.clientX, y0 = e.clientY, w0 = largeur();
+        const bouger = ev => fixer(w0 + versLargeur(ev.clientX - x0, ev.clientY - y0), false);
+        const lacher = () => {
+          el.removeEventListener('pointermove', bouger); el.removeEventListener('pointerup', lacher);
+          el.removeEventListener('pointercancel', lacher); fixer(largeur(), true);
+        };
+        el.addEventListener('pointermove', bouger); el.addEventListener('pointerup', lacher); el.addEventListener('pointercancel', lacher);
+      });
+      el.addEventListener('dblclick', e => { e.stopPropagation(); origine(); });
+    }
+    // Barre du bas
+    poignee.className = 'vue3d-poignee scene-poignee'; poignee.tabIndex = 0;
+    poignee.setAttribute('role', 'separator'); poignee.setAttribute('aria-orientation', 'horizontal');
+    poignee.setAttribute('aria-valuemin', String(SCENE_L_MIN));
+    const texteH = tr('Taille de la scène (glisser, ou flèches haut et bas ; double-clic : taille d\'origine)');
+    poignee.title = texteH; poignee.setAttribute('aria-label', texteH);
+    ecran.insertAdjacentElement('afterend', poignee);
+    glisser(poignee, (dx, dy) => dy * RATIO);
+    poignee.addEventListener('keydown', e => {
+      const pas = e.shiftKey ? 80 : 20;
+      if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); fixer(largeur() + pas, true); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); fixer(largeur() - pas, true); }
+    });
+    // Poignée d'angle
+    angle.className = 'vue3d-angle scene-angle'; angle.tabIndex = 0; angle.setAttribute('role', 'button');
+    const texteA = tr('Taille de la scène : glisser (double-clic : taille d\'origine ; flèches : plus grande ou plus petite)');
+    angle.title = texteA; angle.setAttribute('aria-label', texteA);
+    angle.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 6L6 14M14 10l-4 4M14 2L2 14"/></svg>';
+    ecran.appendChild(angle);
+    glisser(angle, (dx, dy) => (dx + dy * RATIO) / 2);
+    angle.addEventListener('keydown', e => {
+      const pas = e.shiftKey ? 80 : 20;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); fixer(largeur() + pas, true); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); fixer(largeur() - pas, true); }
+    });
+    // Taille mémorisée ; bornée à la colonne si elle se rétrécit ensuite (scène masquée : largeur inconnue, rien à faire).
+    let w = 0;
+    try { w = Number(localStorage.getItem(CLE_SCENE_L)) || 0; } catch (e) { /* rien */ }
+    if (w) { ecran.style.width = poignee.style.width = w + 'px'; }
+    new ResizeObserver(() => {
+      if (ecran.style.width && cadre.clientWidth && largeur() > largeurMax() + 1) fixer(largeurMax(), false);
+    }).observe(cadre);
+  }
   function construire() {
     const cadre = $('scene-cadre');
     if (!cadre || svg) return;
     svg = $('scene-svg');
+    installerTaille();
     // Vignette micro:bit : 25 LED recopiées de la carte du simulateur, boutons A et B transmis à la carte.
     const mat = $('scene-mb-leds');
     if (mat) {

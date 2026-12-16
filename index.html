@@ -1543,7 +1543,11 @@
     #simulator-container.vue-scene #simulateur-console > :not(#scene-cadre):not(#simulateur-actions),
     #simulator-container.vue-scene #simulateur-panneaux,
     #simulator-container.vue-scene #btn-shake, #simulator-container.vue-scene #sim-voir-peripheriques { display: none !important; }
-    #scene-ecran { position: relative; border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 8px; overflow: hidden; line-height: 0; }
+    #scene-ecran { position: relative; border: 1px solid var(--bordure-chrome, #3e434c); border-radius: 8px 8px 0 0; overflow: hidden; line-height: 0;
+                   box-sizing: border-box; max-width: 100%; margin: 0 auto; }
+    /* Taille de la scène (scene.js, installerTaille ; déc. 2026) : mêmes poignées que le cadre du montage, proportions 4:3 gardées. */
+    #scene-cadre > .scene-poignee { box-sizing: border-box; max-width: 100%; margin: 0 auto; }
+    #scene-ecran > .scene-angle { border-radius: 0; }
     #scene-cadre:focus-visible #scene-ecran { outline: 2px solid var(--accent, #ff5501); outline-offset: 2px; }
     #scene-svg { width: 100%; height: auto; display: block; user-select: none; }
     #scene-svg { touch-action: none; }
