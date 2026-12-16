@@ -2856,7 +2856,7 @@ window.DICO_EN = {
   "Les cartes Kitronik autour d'un passage piéton": "The Kitronik boards around a pedestrian crossing",
   "Les cartes Kitronik sur une table": "The Kitronik boards on a table",
   "Vue 3D commune : les cartes Kitronik du programme dans la même scène": "Shared 3D view: the program's Kitronik boards in the same scene",
-  "Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : taille d'origine)": "Wiring view height (drag, or up and down arrows; double-click: original size)",
+  "Hauteur du montage (glisser, ou flèches haut et bas ; double-clic : occuper la place libre)": "Wiring view height (drag, or up and down arrows; double-click: fill the free space)",
   "Taille du montage : glisser (double-clic : taille d'origine ; flèches : largeur et hauteur)": "Wiring view size: drag (double-click: original size; arrow keys: width and height)",
   "Taille de la scène (glisser, ou flèches haut et bas ; double-clic : taille d'origine)": "Stage size (drag, or up and down arrow keys; double-click: original size)",
   "Taille de la scène : glisser (double-clic : taille d'origine ; flèches : plus grande ou plus petite)": "Stage size: drag (double-click: original size; arrow keys: larger or smaller)",
