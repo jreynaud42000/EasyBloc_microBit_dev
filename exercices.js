@@ -8,7 +8,12 @@
 //   - le mode evaluation (sans indice ni solution, 3 essais, chronometre, note sur 20, rapport imprimable / CSV).
 // Rien ici ne modifie les blocs, les generateurs ou la simulation : le moteur LIT les blocs du plan de travail
 // (window.workspace) et ne les change que pour (re)poser l'espace de depart ou la solution d'un exercice.
-// Variante sans mode seance : pas de seances.js, les exercices viennent toujours de exercices.json.
+//
+// Mode SEANCE (seances.js) : l'enseignant distribue un fichier de seance (exercices choisis, groupes, mode).
+// Le moteur prend alors ses exercices dans la seance au lieu de exercices.json, garde la progression a part
+// (cle de stockage propre a la seance), memorise le programme de l'eleve pour chaque exercice, accepte des
+// exercices sans controle automatique (« J'ai termine », correction par l'enseignant) et fabrique le fichier
+// « rendu » (window.exercicesSeance.rendu()).
 
 const CLE = 'exercices_progression_v1';
 const NOM_DEFAUT = 'Élève';
@@ -21,15 +26,17 @@ const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + '
 const etoiles = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // ---------------------------------------------------------------- donnees (localStorage)
+let seance = null;       // { def, eleves: [...], groupe } quand une seance est ouverte (seances.js)
+const cleStockage = () => (seance ? CLE + ':seance:' + seance.def.id : CLE);
 function lire() {
     try {
-        const d = JSON.parse(localStorage.getItem(CLE) || 'null');
+        const d = JSON.parse(localStorage.getItem(cleStockage()) || 'null');
         if (d && typeof d === 'object') return Object.assign({ profil: NOM_DEFAUT, libre: false, profils: {}, evaluations: [] }, d);
     } catch (erreur) { /* donnees illisibles : on repart de zero */ }
     return { profil: NOM_DEFAUT, libre: false, profils: {}, evaluations: [] };
 }
 let donnees = lire();
-function sauver() { try { localStorage.setItem(CLE, JSON.stringify(donnees)); } catch (erreur) { /* navigation privee */ } }
+function sauver() { try { localStorage.setItem(cleStockage(), JSON.stringify(donnees)); } catch (erreur) { /* navigation privee */ } }
 function profil(nom = donnees.profil) {
     if (!donnees.profils[nom]) donnees.profils[nom] = { faits: {} };
     return donnees.profils[nom];
@@ -48,6 +55,12 @@ function majPlat() {   // a chaque ouverture : les extensions ont pu changer
     for (const n of niveauxProposes()) for (const e of n.exercices || []) plat.push(Object.assign({ niveau: n, points: 1 }, e));
 }
 async function chargerExercices() {
+    if (seance) {
+        if (!defs) defs = { titre: 'Séance « ' + seance.def.titre + ' »',
+                 niveaux: [{ id: 'seance', titre: seance.def.titre, notion: seance.def.classe || '', exercices: seance.def.exercices || [] }] };
+        plat = defs.niveaux[0].exercices.map(e => Object.assign({ niveau: defs.niveaux[0], points: 1 }, e));
+        return defs;
+    }
     if (!defs) {
         try {
             const reponse = await fetch('exercices.json', { cache: 'no-store' });
@@ -63,8 +76,11 @@ async function chargerExercices() {
 }
 const exo = id => plat.find(e => e.id === id);
 const fait = id => profil().faits[id];
-// « independant » (niveaux Kitronik) : le premier exercice du niveau est ouvert sans avoir fini les niveaux d'avant.
-const accessible = i => donnees.libre || i === 0 || !!fait(plat[i - 1].id) ||
+// Deux sortes de series independantes, dont le premier exercice s'ouvre sans avoir fini les niveaux d'avant :
+// « apres » (id d'un exercice) l'ouvre des que cet exercice est fait (Mode classe : un niveau par robot, apres 8.4) ;
+// « independant » (niveaux Kitronik, Technologie Services, Reseau) l'ouvre d'emblee.
+const debutSerie = i => i > 0 && !!plat[i].niveau.apres && plat[i - 1].niveau !== plat[i].niveau;
+const accessible = i => donnees.libre || i === 0 || !!fait(debutSerie(i) ? plat[i].niveau.apres : plat[i - 1].id) ||
     (!!plat[i].niveau.independant && plat[i].niveau.exercices[0].id === plat[i].id);
 
 // ---------------------------------------------------------------- lecture des blocs (validation)
@@ -121,11 +137,27 @@ function charger(blocsJson, variables) {
 }
 const espaceVierge = () => !blocs().some(b => !['au_demarrage', 'boucle_infinie'].includes(b.type));
 function reinitialiserEspace() { charger(BLOCS_DEPART); }
-// Blocs de depart de l'exercice, sinon espace vierge.
-function espaceDe(e) {
+// Seance : on reprend le programme deja commence par l'eleve pour cet exercice, sinon ses blocs de depart.
+function espaceDe(e, reprendre = true) {
     planDe(e.depart_reseau, e.ouvrir_reseau);
+    const p = profil().programmes && profil().programmes[e.id];
+    if (seance && reprendre && p && p.blocs) { Blockly.serialization.workspaces.load(p.blocs, ws()); return; }
     if (e.depart && e.depart.blocks) { charger(e.depart.blocks, e.depart.variables); return; }
     reinitialiserEspace();
+}
+// Seance : programme de l'eleve memorise pour chaque exercice (blocs + code Python), pour le fichier rendu.
+let memo = null;
+function memoriserProgramme(id) {
+    if (!seance || !id || !ws()) return;
+    const p = profil();
+    p.programmes = p.programmes || {};
+    p.programmes[id] = { blocs: Blockly.serialization.workspaces.save(ws()),
+                         python: window.genererCodeTest ? window.genererCodeTest(ws()) : '', date: new Date().toISOString() };
+    sauver();
+}
+function idEnCours() {
+    if (!session) return null;
+    return session.mode === 'tp' ? session.id : (session.termine ? null : session.liste[session.idx]);
 }
 // Vue Reseau : plan de depart (ou solution) d'un exercice, et ouverture de la vue si l'exercice se fait sur le plan.
 function planDe(plan, ouvrir) {
@@ -137,6 +169,14 @@ function planDe(plan, ouvrir) {
 // ---------------------------------------------------------------- session en cours
 let session = null;      // { mode:'tp'|'eval', ... }
 let minuteur = null, verif = null;
+// Seance d'evaluation : ni exercices libres ni evaluation choisie par l'eleve, seulement celle de la seance.
+const evalSeance = () => !!(seance && seance.def.mode === 'eval');
+// Seance : l'evaluation en cours est gardee avec la progression de la seance, pour la reprendre apres un rechargement.
+function garderEval() {
+    if (!seance) return;
+    donnees.evalEnCours = session && session.mode === 'eval' && !session.termine ? session : null;
+    sauver();
+}
 
 function stopMinuteur() { if (minuteur) { clearInterval(minuteur); minuteur = null; } }
 
@@ -150,8 +190,9 @@ async function lancerExercice(id) {
     if (!(await chargerExercices())) return;
     const e = exo(id);
     if (!e) return;
-    if (session && session.mode === 'eval') return;
+    if ((session && session.mode === 'eval') || evalSeance()) return;
     if (!confirmerRemplacement()) return;
+    if (session && session.mode === 'tp') memoriserProgramme(session.id);
     espaceDe(e);
     fermerFenetres();
     session = { mode: 'tp', id, debut: Date.now(), indices: 0, solution: false, essais: 0, valide: false };
@@ -170,6 +211,7 @@ function validerTp() {
         secondes: Math.round((Date.now() - s.debut) / 1000), date: new Date().toISOString(), manuel: !e.regle
     };
     sauver();
+    memoriserProgramme(e.id);
     afficherPanneau();
 }
 
@@ -195,11 +237,15 @@ function voirSolution() {
     planifierVerification();
     afficherPanneau();
 }
-function recommencer() { espaceDe(exo(session.id)); session.valide = false; afficherPanneau(); }
+function recommencer() { espaceDe(exo(session.id), false); session.valide = false; afficherPanneau(); }
 function suivant() {
+    memoriserProgramme(session.id);
     const i = plat.findIndex(e => e.id === session.id);
     const prochain = plat[i + 1];
-    if (!prochain) { session = null; masquerPanneau(); ouvrirFenetre('exercices'); return; }
+    // Fin d'une serie independante (ou entree dans l'une d'elles) : retour a la liste pour choisir la suite.
+    const serie = n => !!(n.apres || n.independant);
+    const finSerie = prochain && prochain.niveau !== plat[i].niveau && (serie(prochain.niveau) || serie(plat[i].niveau));
+    if (!prochain || finSerie) { session = null; masquerPanneau(); ouvrirFenetre('exercices'); return; }
     espaceDe(prochain);
     session = { mode: 'tp', id: prochain.id, debut: Date.now(), indices: 0, solution: false, essais: 0, valide: false };
     afficherPanneau();
@@ -214,13 +260,28 @@ function passerTp() {
 function demarrerEvaluation(ids, minutes) {
     if (!ids.length) return;
     if (!confirmerRemplacement()) return;
-    espaceDe(exo(ids[0]));
+    espaceDe(exo(ids[0]), false);
     fermerFenetres();
     session = { mode: 'eval', nom: donnees.profil, liste: ids, idx: 0, debut: Date.now(), limiteMs: minutes ? minutes * 60000 : 0,
         resultats: [], essais: 0, debutExo: Date.now(), termine: false, etat: '' };
+    garderEval();
     stopMinuteur();
     minuteur = setInterval(tictac, 1000);
     afficherPanneau();
+}
+// Apres un rechargement : l'evaluation reprend ou elle en etait (exercice, essais, resultats, chronometre d'origine).
+function reprendreEvaluation(s) {
+    if (!s || s.mode !== 'eval' || s.termine || !Array.isArray(s.liste) || !s.liste.every(exo)) return false;
+    if (s.etat === 'retente') s.etat = '';
+    session = s;
+    fermerFenetres();
+    stopMinuteur();
+    if (s.idx >= s.liste.length) { terminerEvaluation(''); return true; }
+    espaceDe(exo(s.liste[s.idx]));                  // le programme commence pour cet exercice est retrouve
+    minuteur = setInterval(tictac, 1000);
+    afficherPanneau();
+    tictac();                                       // temps ecoule pendant le rechargement : la limite s'applique
+    return true;
 }
 function tictac() {
     if (!session || session.mode !== 'eval') { stopMinuteur(); return; }
@@ -234,8 +295,10 @@ function chronoEval() {
 }
 function enregistrerResultat(ok, points) {
     const e = exo(session.liste[session.idx]);
+    memoriserProgramme(e.id);
     session.resultats.push({ id: e.id, titre: e.titre, ok, essais: session.essais, points, sur: e.points,
         secondes: Math.round((Date.now() - session.debutExo) / 1000) });
+    garderEval();
 }
 function validerEval() {
     const s = session;
@@ -259,6 +322,7 @@ function validerEval() {
     } else {
         s.etat = 'retente';
     }
+    garderEval();
     afficherPanneau();
     if (s.etat === 'retente') setTimeout(() => { if (session === s && s.etat === 'retente') { s.etat = ''; afficherPanneau(); } }, 2500);
 }
@@ -273,7 +337,8 @@ function suivantEval() {
     s.idx++;
     s.essais = 0; s.etat = ''; s.debutExo = Date.now();
     if (s.idx >= s.liste.length) { terminerEvaluation(''); return; }
-    espaceDe(exo(s.liste[s.idx]));
+    garderEval();
+    espaceDe(exo(s.liste[s.idx]), false);
     afficherPanneau();
 }
 function abandonner() {
@@ -293,6 +358,7 @@ function terminerEvaluation(motif) {
     const rapport = { nom: s.nom, date: new Date().toISOString(), secondes: Math.round((Date.now() - s.debut) / 1000), motif,
         points: Math.round(obtenu * 100) / 100, total, note: total ? Math.round(obtenu / total * 200) / 10 : 0, details: s.resultats };
     donnees.evaluations.push(rapport);
+    donnees.evalEnCours = null;
     sauver();
     session = null;
     masquerPanneau();
@@ -341,6 +407,7 @@ function creerPanneau() {
         else if (a === 'suivant-eval') suivantEval();
         else if (a === 'abandonner') abandonner();
         else if (a === 'termine') validerTp();
+        else if (a === 'rendre' && window.seanceRendre) window.seanceRendre();
     });
     return p;
 }
@@ -366,7 +433,8 @@ function afficherPanneau() {
         if (session.valide) {
             html += '<p class="ex-ok">✓ Bien joué ! ' + etoiles(etoilesPour(session)) + (session.solution ? ' (solution vue)' : '') + '</p>';
             html += '<div class="ex-boutons"><button class="ex-primaire" data-act="suivant">' + (plat[plat.findIndex(x => x.id === e.id) + 1] ? 'Exercice suivant ▶' : 'Terminer') + '</button>' +
-                '<button data-act="recommencer">Recommencer</button><button data-act="liste">Liste</button></div>';
+                '<button data-act="recommencer">Recommencer</button><button data-act="liste">Liste</button>' +
+                (seance ? '<button data-act="rendre">' + window.icone('envoyer') + 'Rendre mon travail</button>' : '') + '</div>';
         } else if (!e.regle) {
             html += '<p class="ex-attente">Cet exercice sera corrigé par ton professeur : clique sur « J\'ai terminé » quand ton programme est prêt.</p>';
             html += '<div class="ex-boutons"><button class="ex-primaire" data-act="termine">✓ J\'ai terminé</button>' +
@@ -425,13 +493,18 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#ex-v
 async function ouvrirFenetre(onglet = 'exercices') {
     if (!(await chargerExercices())) return;
     if (session && session.mode === 'eval') return;
+    if (evalSeance() && onglet === 'exercices') onglet = 'evaluation';
     const nomActuel = donnees.profil;
     const noms = Object.keys(donnees.profils);
     let contenu = '<div class="ex-haut"><h2>' + esc(defs.titre || 'Exercices') + '</h2><button class="ex-x" data-f="fermer" title="Fermer">✕</button></div>';
-    contenu += '<div class="ex-profil"><label>Nom de l\'élève <input id="ex-nom" type="text" value="' + esc(nomActuel) + '" maxlength="40" list="ex-noms" autocomplete="off"></label>' +
+    if (seance) {
+        contenu += '<div class="ex-seance">' + esc(seance.def.classe ? seance.def.classe + ' · ' : '') + esc(seance.groupe) + ' · <b>' + esc(seance.eleves.join(', ')) + '</b>' +
+            '<span class="ex-boutons"><button class="ex-primaire" data-a="rendre">' + window.icone('envoyer') + 'Rendre mon travail</button><button data-a="quitter-seance">Quitter la séance</button></span></div>';
+    }
+    contenu += '<div class="ex-profil"' + (seance ? ' hidden' : '') + '><label>Nom de l\'élève <input id="ex-nom" type="text" value="' + esc(nomActuel) + '" maxlength="40" list="ex-noms" autocomplete="off"></label>' +
         '<datalist id="ex-noms">' + noms.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
         '<label class="ex-libre"><input id="ex-libre" type="checkbox"' + (donnees.libre ? ' checked' : '') + '> Accès libre (tout déverrouiller)</label></div>';
-    contenu += '<div class="ex-onglets"><button data-onglet="exercices">Exercices</button><button data-onglet="resultats">Résultats</button></div>';
+    contenu += '<div class="ex-onglets">' + (evalSeance() ? '' : '<button data-onglet="exercices">Exercices</button>') + '<button data-onglet="evaluation">Évaluation</button><button data-onglet="resultats">Résultats</button></div>';
     contenu += '<div id="ex-contenu"></div>';
     const v = voile(contenu);
     const gerer = () => { // nom de profil : memorise des qu'il change
@@ -454,12 +527,14 @@ async function ouvrirFenetre(onglet = 'exercices') {
         if (o) { montrer(o.dataset.onglet); return; }
         if (ev.target.closest('[data-f="fermer"]')) { fermerFenetres(); return; }
         const ex = ev.target.closest('[data-exo]');
-        if (ex && !ex.disabled) { gerer(); lancerExercice(ex.dataset.exo); return; }
+        if (ex && !ex.disabled && !evalSeance()) { gerer(); lancerExercice(ex.dataset.exo); return; }
         const a = ev.target.closest('[data-a]');
         if (!a) return;
         gerer();
         const act = a.dataset.a;
-        if (act === 'eval') {
+        if (act === 'eval-seance') {
+            if (evalSeance() && !evalRendue()) demarrerEvaluation(plat.map(e => e.id), Number(seance.def.minutes) || 0);
+        } else if (act === 'eval' && !evalSeance()) {
             const sel = $('#ex-eval-niveau', v).value;
             const ids = plat.filter(e => sel === 'tous' || e.niveau.id === sel).map(e => e.id);
             const minutes = Number($('#ex-eval-min', v).value) || 0;
@@ -475,6 +550,8 @@ async function ouvrirFenetre(onglet = 'exercices') {
         } else if (act === 'imprimer') window.print();
         else if (act === 'rapport') ouvrirRapport(donnees.evaluations[Number(a.dataset.i)]);
         else if (act === 'csv-classe') telecharger('classe.csv', csvClasse(), 'text/csv');
+        else if (act === 'rendre' && window.seanceRendre) window.seanceRendre();
+        else if (act === 'quitter-seance' && window.seanceQuitter) window.seanceQuitter();
     });
     v.addEventListener('change', ev => {
         if (ev.target.id === 'ex-import-fichier') importerProgression(ev.target.files, () => montrer('resultats'));
@@ -498,7 +575,19 @@ function htmlExercices() {
     }
     return h;
 }
+// Seance d'evaluation : l'evaluation de cet eleve est-elle deja terminee (rapport enregistre) ?
+const evalRendue = () => donnees.evaluations.some(r => r.nom === donnees.profil);
 function htmlEvaluation() {
+    if (evalSeance()) {
+        const min = Number(seance.def.minutes) || 0;
+        return evalRendue()
+            ? '<p class="ex-ok">✓ Ton évaluation est terminée. Le résultat est dans l\'onglet « Résultats ».</p>' +
+              '<p class="ex-note">Pense à rendre ton travail si ce n\'est pas déjà fait.</p>'
+            : '<p>Cette séance est une <b>évaluation</b> : ' + plat.length + ' exercice' + (plat.length > 1 ? 's' : '') +
+              (min ? ', ' + min + ' minutes' : ', sans limite de temps') + ', ' + ESSAIS_MAX + ' essais par exercice, ni indice ni solution.</p>' +
+              '<div class="ex-boutons"><button class="ex-primaire" data-a="eval-seance">Commencer l\'évaluation</button></div>' +
+              '<p class="ex-note">Les exercices libres et l\'entraînement ne sont pas disponibles pendant une séance d\'évaluation.</p>';
+    }
     return '<p>En évaluation, <b>aucun indice ni solution</b> : l\'élève a ' + ESSAIS_MAX + ' essais par exercice, validés avec le bouton « Valider ». ' +
         'Un exercice réussi du premier coup rapporte tous ses points, du deuxième 75 %, du troisième 50 %. ' +
         'Le résultat (note sur 20, temps, essais) est enregistré et un rapport imprimable est proposé à la fin.</p>' +
@@ -544,13 +633,15 @@ function ouvrirRapport(r) {
         '<p><b>' + esc(r.nom) + '</b> — ' + esc(new Date(r.date).toLocaleString('fr-FR')) + ' — durée ' + fmt(r.secondes) + (r.motif ? ' (' + esc(r.motif) + ')' : '') + '</p>' +
         '<p class="ex-grand">Note : <b>' + r.note + ' / 20</b> <small>(' + r.points + ' point' + (r.points > 1 ? 's' : '') + ' sur ' + r.total + ')</small></p>' +
         '<table class="ex-table"><tr><th>N°</th><th>Exercice</th><th>Résultat</th><th>Essais</th><th>Temps</th><th>Points</th></tr>' + lignes + '</table>' +
-        '<div class="ex-boutons ex-noprint"><button class="ex-primaire" data-a="imprimer">' + window.icone('imprimante') + 'Imprimer</button><button data-a="csv">Exporter (CSV)</button>' +
+        '<div class="ex-boutons ex-noprint">' + (seance ? '<button class="ex-primaire" data-a="rendre">' + window.icone('envoyer') + 'Rendre mon travail</button>' : '') +
+        '<button' + (seance ? '' : ' class="ex-primaire"') + ' data-a="imprimer">' + window.icone('imprimante') + 'Imprimer</button><button data-a="csv">Exporter (CSV)</button>' +
         '<button data-a="json">Exporter (JSON)</button><button data-f="fermer">Fermer</button></div>', 'ex-rapport');
     v.addEventListener('click', ev => {
         if (ev.target.closest('[data-f="fermer"]')) fermerFenetres();
         const a = ev.target.closest('[data-a]');
         if (!a) return;
         if (a.dataset.a === 'imprimer') window.print();
+        else if (a.dataset.a === 'rendre' && window.seanceRendre) window.seanceRendre();
         else if (a.dataset.a === 'csv') telecharger('evaluation_' + r.nom + '.csv', csvRapport(r), 'text/csv');
         else if (a.dataset.a === 'json') telecharger('evaluation_' + r.nom + '.json', JSON.stringify(r, null, 2), 'application/json');
     });
@@ -653,6 +744,9 @@ style.textContent = `
 :root[data-contrast="high"] .ex-haut { border-bottom: 2px solid #fff; }
 #ex-voile .ex-haut .ex-x { width: 28px; height: 28px; padding: 0 !important; background: transparent; border: none; color: #fff; font-size: 14px; }
 #ex-voile .ex-haut .ex-x:hover { background: rgba(255,255,255,.15); filter: none; }
+.ex-seance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; padding: 8px 10px;
+  border-radius: 6px; background: rgba(106, 44, 145, .12); border: 1px solid var(--couleur-bandeau, #6a2c91); }
+.ex-seance .ex-boutons { margin: 0; }
 .ex-profil { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 10px 0; }
 .ex-profil input[type=text] { padding: 4px 8px; border-radius: 4px; border: 1px solid var(--bordure-chrome, #555); background: var(--fond-saisie, #202020); color: var(--texte-saisie, #e6e6e6); }
 .ex-onglets { display: flex; gap: 4px; border-bottom: 2px solid var(--couleur-bandeau, #6a2c91); margin-bottom: 10px; }
@@ -691,10 +785,70 @@ function brancher() {
     if (ws()) ws().addChangeListener(ev => {
         if (ev.isUiEvent) return;
         planifierVerification();
+        // Seance : le programme en cours est memorise (une seconde apres la derniere modification).
+        if (seance && idEnCours()) { clearTimeout(memo); const id = idEnCours(); memo = setTimeout(() => memoriserProgramme(id), 1000); }
     });
     window.addEventListener('beforeunload', ev => { if (session && session.mode === 'eval') { ev.preventDefault(); ev.returnValue = ''; } });
 }
 brancher();
+
+// ---------------------------------------------------------------- seance (appele par seances.js)
+window.exercicesSeance = {
+    /** Ouvre une seance : exercices, progression et programmes propres a cette seance et a ces eleves. */
+    activer(def, eleves, groupe) {
+        if (session && session.mode === 'eval') return false;
+        session = null; masquerPanneau(); fermerFenetres();
+        seance = { def, eleves, groupe };
+        defs = null;
+        donnees = lire();
+        donnees.profil = eleves.join(' et ');
+        donnees.libre = true;               // en seance, tous les exercices sont ouverts
+        sauver();
+        return true;
+    },
+    /** force : poste rendu a un autre eleve (plateforme) ; l'evaluation en cours est abandonnee sur ce poste. */
+    quitter(force = false) {
+        if (session && session.mode === 'eval' && !force) return false;
+        stopMinuteur();
+        session = null; masquerPanneau(); fermerFenetres();
+        seance = null; defs = null; donnees = lire();
+        return true;
+    },
+    active: () => seance,
+    enEvaluation: () => !!(session && session.mode === 'eval'),
+    async ouvrir() { await chargerExercices(); ouvrirFenetre('exercices'); },
+    async evaluer() { await chargerExercices(); demarrerEvaluation(plat.map(e => e.id), Number(seance && seance.def.minutes) || 0); },
+    /** Apres un rechargement de la page : reprend l'evaluation de la seance laissee en cours. Vrai si elle a repris. */
+    async reprendreEvaluation() {
+        if (!evalSeance() || !donnees.evalEnCours || session) return false;
+        if (!(await chargerExercices())) return false;
+        return reprendreEvaluation(donnees.evalEnCours);
+    },
+    /** Contenu du fichier rendu : chaque exercice avec son statut et le programme de l'eleve. */
+    rendu() {
+        if (!seance) return null;
+        const id = idEnCours();
+        if (id) memoriserProgramme(id);
+        const p = profil(), prog = p.programmes || {};
+        const evaluation = donnees.evaluations.filter(r => r.nom === donnees.profil).slice(-1)[0] || null;
+        const exercices = (seance.def.exercices || []).map(e => {
+            const f = p.faits[e.id], d = evaluation && evaluation.details.find(x => x.id === e.id);
+            let statut = 'non fait';
+            if (d) statut = d.nonFait ? 'non fait' : d.aCorriger ? 'à corriger' : d.ok ? 'réussi' : d.essais === 0 ? 'passé' : 'échec';
+            else if (f) statut = f.passe ? 'passé' : f.manuel ? 'à corriger' : 'réussi';
+            else if (prog[e.id]) statut = 'commencé';
+            return { id: e.id, titre: e.titre, statut, etoiles: f && !f.passe ? f.etoiles : 0, indices: f ? f.indices || 0 : 0,
+                     solutionVue: !!(f && f.solution), secondes: d ? d.secondes : f ? f.secondes || 0 : 0,
+                     essais: d ? d.essais : null, points: d ? d.points : null, sur: d ? d.sur : (e.points || 1),
+                     blocs: prog[e.id] ? prog[e.id].blocs : null, python: prog[e.id] ? prog[e.id].python : '' };
+        });
+        return { format: 'rendu-microbit', version: 1, date: new Date().toISOString(),
+                 seance: { id: seance.def.id, titre: seance.def.titre, classe: seance.def.classe || '', mode: seance.def.mode || 'tp' },
+                 groupe: seance.groupe, eleves: seance.eleves, exercices,
+                 evaluation: evaluation ? { note: evaluation.note, points: evaluation.points, total: evaluation.total,
+                                            secondes: evaluation.secondes, motif: evaluation.motif } : null };
+    },
+};
 
 window.exercicesTest = { chargerExercices, regleOk, correspond, lancerExercice, ouvrirFenetre, demarrerEvaluation, validerEval,
     etat: () => ({ session, donnees }), plat: () => plat, reinitialiserEspace, charger, validerTp };

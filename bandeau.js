@@ -210,7 +210,8 @@ if ($('btn-radio-multi')) {
 // Proposition du multi-editeur : quand l'eleve glisse un bloc Radio (types radio_*) dans la zone de programmation,
 // un bandeau (#proposition-radio) propose d'ouvrir le multi-editeur. Seul le glisser declenche (evenement 'drag' de
 // fin) : charger un fichier, un exercice ou un exemple ne glisse rien. Une seule fois par onglet (sessionStorage) ;
-// « Ne plus proposer » est memorise dans le navigateur (localStorage). Jamais dans le multi-editeur lui-meme.
+// « Ne plus proposer » est memorise dans le navigateur (localStorage). Jamais dans le multi-editeur lui-meme,
+// ni pendant une seance ouverte (exercicesSeance.active()).
 const CLE_RADIO_VUE = 'propositionRadioVue', CLE_RADIO_JAMAIS = 'propositionRadioJamais';
 function lireStockage(stockage, cle) { try { return stockage.getItem(cle); } catch (erreur) { return null; } }
 function ecrireStockage(stockage, cle) { try { stockage.setItem(cle, '1'); } catch (erreur) { /* navigation privee */ } }
@@ -242,6 +243,7 @@ function installerPropositionRadio() {
     ws.addChangeListener(ev => {
         if (ev.type !== Blockly.Events.BLOCK_DRAG || ev.isStart) return;
         if (lireStockage(sessionStorage, CLE_RADIO_VUE) || lireStockage(localStorage, CLE_RADIO_JAMAIS)) return;
+        if (window.exercicesSeance && window.exercicesSeance.active()) return;   // seance ouverte : pas de proposition
         const bloc = ws.getBlockById(ev.blockId);   // absent si le bloc a fini a la corbeille
         if (!bloc || !bloc.getDescendants(false).some(b => b.type.startsWith('radio_'))) return;
         ecrireStockage(sessionStorage, CLE_RADIO_VUE);
@@ -970,7 +972,10 @@ let vueSimu = 'deux';
 try { vueSimu = localStorage.getItem(CLE_VUE_SIMU) || 'deux'; } catch (erreur) { /* stockage indisponible */ }
 // Vues « Scene » sans la carte Scene (Fichier > Extensions, code « scene ») : vue par defaut.
 if ((vueSimu === 'scene' || vueSimu === 'tout') && typeof window.extensionActive === 'function' && !window.extensionActive('Scène')) vueSimu = 'deux';
-appliquerVueSimu(['simulation', 'tableau', 'deux', 'scene', 'tout'].includes(vueSimu) ? vueSimu : 'deux');
+// Vue memorisee acceptee seulement si cet editeur propose son bouton (socle commun : un editeur sans Scene, comme le
+// mode classe, peut lire « scene » memorise par un autre editeur servi a la meme adresse).
+const vuesProposees = [...document.querySelectorAll('#sim-affichage [data-vue]')].map(b => b.dataset.vue);
+appliquerVueSimu((vuesProposees.length ? vuesProposees : ['simulation', 'tableau', 'deux']).includes(vueSimu) ? vueSimu : 'deux');
 window.appliquerVueSimu = appliquerVueSimu;   // un.js (majFonctionnalites) : retour a la vue par defaut quand la Scene est retiree
 
 // « Reinitialiser » = « Arreter » puis « Lancer la simulation », en un clic. Si la simulation tourne, on attend qu'elle
