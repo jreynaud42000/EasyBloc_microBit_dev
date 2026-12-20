@@ -37,7 +37,8 @@ Un seul dossier, servi par son propre serveur Python (`app.py`, voir ci-dessous)
 | `outils/fiches/` | Fabrication des fiches : textes (`fiches-data.js`, `fiches-data-en.js`), générateur, serveur d'écriture — **non livré** (§30) |
 | `site_web/` | Copie prête à héberger en site statique (§26) — à régénérer après chaque modification |
 | `firmware.hex` | Image MicroPython officielle (fournie par l'utilisateur) |
-| `app.py` | Serveur local : sert le dossier et **interdit la mise en cache** |
+| `app.py` | Serveur local : sert le dossier et **interdit la mise en cache** ; fichier du socle commun (§34), identique dans tous les éditeurs |
+| `profil_app.py` | Ce qui distingue cet éditeur pour `app.py` : `PORT`, `VERSION`, `NOM_APPLICATION`, `TITRE_BOITE`, `FENETRE_APPLICATION` (§34) |
 | `app.spec` | Recette PyInstaller, pour produire un `.exe` autonome |
 | `lancer_projet.bat` | Démarrage du serveur local |
 | `readme.txt` | Documentation destinée à l'utilisateur — aussi chargée en runtime par `fetch()` dans l'onglet Aide du panneau administrateur (§12) : doit rester à côté d'`index.html`, y compris dans `app.spec` |
@@ -412,8 +413,9 @@ function versTexte(block, nomEntree) {
 Un espace vide au premier lancement laisse l'élève devant une page blanche.
 Poser d'emblée un bloc **« Au démarrage »** et un bloc **« Répéter
 indéfiniment »**, aux deux emplacements attendus. « Au démarrage » est limité à
-un exemplaire : `maxInstances: { 'au_demarrage': 1 }` dans les options de
-l'espace de travail — Blockly grise alors l'entrée du tiroir toute seule.
+un exemplaire, et « Répéter indéfiniment » aussi : `maxInstances: { 'au_demarrage': 1, 'boucle_infinie': 1 }`
+dans les options de l'espace de travail — Blockly grise alors l'entrée du tiroir toute seule dès que le bloc est posé,
+et la dégrise s'il est supprimé.
 
 ### Catégories dynamiques : Variables et Fonctions
 
@@ -2441,7 +2443,7 @@ renvoie 404 sur un site statique : sans conséquence. Respecter la casse des nom
 
 **Exécutable** : `python -m PyInstaller app.spec --noconfirm`. `datas` : `index.html`, `un.js`, `deux.js`, `trois.js`, `ia.js`, `tuto.js`,
 `ia-son-immediat.js`, `ia-immediat.js`, `bandeau.js`, `exercices.js`, `exercices.json`, `firmware.hex`, `logo.png`, `readme.txt`, `lib` — **tout nouveau fichier utilisé par la page doit y être
-ajouté**. Le numéro de version est à tenir identique à **quatre** endroits : `VERSION` (`app.py`), `version_info.txt` (nombres + chaînes),
+ajouté**. Le numéro de version est à tenir identique à **quatre** endroits : `VERSION` (`profil_app.py`, lu par `app.py`), `version_info.txt` (nombres + chaînes),
 `name=` (`app.spec`) et `#copyright-toolbar` (`index.html`). Vérifier l'archive sans lancer l'exe :
 `from PyInstaller.archive.readers import CArchiveReader; CArchiveReader(chemin).toc`. Port 8000 : si un autre serveur l'occupe, l'exe risque de ne pas démarrer
 ou de servir l'autre application — ne pas le tuer sans l'accord de l'utilisateur.
@@ -2525,6 +2527,15 @@ verrouillage par 4 impulsions sur la donnée), `_CapteurBMP280` (compensation Bo
 (PCA9685, prédiviseur 121 pour 50 Hz, 4096 pas sur 20 ms). Les objets I²C passent par le registre `_grove_obj` ; la
 reconstruction reconnaît `_fabrique().methode(...)` (`appelMethodeGrove`).
 
+**Écran OLED, deux blocs ajoutés (déc. 2026)** :
+- « OLED : affichage [normal | inversé] » (`grove_oled_inverser`) : commandes `0xA6` / `0xA7` du SSD1306, qui inversent
+  tous les points **sans toucher à la mémoire de l'écran** (rien n'est effacé ni redessiné). Pilote : méthode
+  `inverser(oui)` de `_EcranOLED` ; simulateur : `simu_oled('inverser', '', 0|1, 0)` et variable `oledInverse`, remise à
+  faux par l'initialisation (qui envoie `0xA6`).
+- « OLED : réinitialiser l'écran » (`grove_oled_reinit`), à côté de « initialiser » : même effet (séquence de démarrage,
+  écran effacé, affichage normal) mais appel distinct `_grove_oled().reinitialiser()`, sinon la relecture d'un `.py`
+  redonnerait le bloc « initialiser ». Les deux sont reconnus à l'import d'un `.hex` / `.py` et ont leur fiche d'aide FR / EN.
+
 **PIÈGE nº 77 — guillemet dans un nom de catégorie** : `"Écran OLED 0,96""` casse tout `un.js` (la page reste vide). Utiliser
 le signe pouce ″ (U+2033). Vérifier la syntaxe d'un module avec `node --check` sur une copie en `.mjs`.
 
@@ -2579,6 +2590,12 @@ Après génération : recopier les pages dans `site_web/aide/` (et dans les autr
   - barre sous la vue du montage : la vue prend toute la hauteur libre de la colonne ; il reste au plus 120 px aux
     réglages des capteurs, s'il y en a ;
   - poignée d'angle de la vue : retour à la taille d'origine. La taille réglée à la poignée est mémorisée.
+- **Taille du cadre du montage** (`installerTailleColonne`, `montage.js`) : barre sous le cadre pour la hauteur, poignée
+  d'angle pour la largeur et la hauteur, comme la vue 3D Kitronik ; flèches du clavier (Maj : pas de 80 px), double-clic :
+  taille d'origine ; taille mémorisée. **PIÈGE nº 82 — largeur mémorisée ramenée à 240 px** : au chargement, la colonne
+  du simulateur est encore masquée et `clientWidth` vaut 0 ; borner la largeur à celle de la colonne la ramenait au minimum.
+  `largeurMax()` renvoie donc `Infinity` tant que la colonne n'a pas de largeur ; `max-width: 100%` (cadre et barre) et un
+  `ResizeObserver` sur la colonne recalent ensuite. Infobulles des poignées traduites (« Wiring view height / size »).
 - **Seuls les réglages défilent** : `#simulateur-panneaux` (réglages des capteurs et périphériques) a son propre ascenseur ;
   la barre, le montage et « Secouer la carte » restent fixes. Sans aucun réglage visible, la zone n'a plus de hauteur
   minimale (`#simulateur-panneaux:not(:has(> :not(.replie):not([hidden])))` : `min-height: 0`, `padding-bottom: 0`).
@@ -2590,6 +2607,10 @@ Après génération : recopier les pages dans `site_web/aide/` (et dans les autr
   de ses boutons a le focus.
 - **Écran OLED** dessiné retourné de 180° (prise à droite, fils GND VCC SDA SCL de haut en bas), car le vrai module n'écrit
   à l'endroit que dans ce sens ; l'image de l'écran reste à l'endroit (`modules-dessins.js`, `connecteur.sens: 'droite'`).
+- **Modules dessinés sans leur bloc « définir »** : l'afficheur 4 chiffres, le ruban RGB et les capteurs DHT11 / DHT22
+  fonctionnent sans leur bloc « définir », avec les broches par défaut du pilote (`_Afficheur4(pin0, pin1)`,
+  `NeoPixel(pin1, 16)`, DHT sur `pin1`). Le montage les dessine alors sur ces broches (entrées `defaut` et `definir` de
+  `MODULES` dans `montage.js`) ; si le programme contient le bloc « définir », ce sont ses broches qui comptent.
 - **Bras du servomoteur** : 360° par seconde. À 90° par seconde, un programme qui alterne 0° et 180° chaque seconde
   laissait le bras à mi-course.
 - **Réouverture d'un `.hex` ou d'un `.py`** : les écrans LCD 1602 et LCD RGB et l'afficheur 4 chiffres redeviennent des
@@ -2603,8 +2624,29 @@ qui dépend de la carte (`menuMoteursMcc` : M1 à M4 sur la DFR0548, M1 et M2 ai
 l'arrêt). `verifierCarteMcc` ramène M3 ou M4 à M1 si la carte change. La vitesse est en % et convertie à l'échelle de la
 carte (`vitesseMcc` : 255 ou 63). Les anciens blocs par carte (`dfr_moteur`, `motorbit_moteur`, `grove_moteur_vitesse`…)
 restent définis pour relire les anciens programmes. `typeEquivalentMcc` fait voir un bloc commun comme le bloc de sa carte
-au montage et au panneau. Les exercices 7.1, 7.3 et 7.4 sont écrits avec les blocs communs. Le menu Aide propose aussi la
-mission guidée « Mon premier programme ».
+au montage et au panneau, et dans `correspond()` des exercices : le bloc commun réglé sur la bonne carte vaut le bloc de
+cette carte. Les exercices 7.1, 7.3 et 7.4 sont écrits avec les blocs communs (indices en %, 60 % pour l'ancien 150 sur 255 ;
+arrêt réglé sur « les deux » moteurs).
+
+### Mission guidée « Mon premier programme » (menu Aide, `tuto.js`, déc. 2026)
+
+Une **mission**, pas une visite : l'élève construit lui-même un programme qui fait défiler son prénom puis fait clignoter un
+cœur, en 10 étapes (`ETAPES_MISSION`, marquée `mission = true` et `titreVisite`). Chaque étape a `verifier(ctx)` (vrai quand
+l'action est faite : la bulle affiche « ✓ Bravo… » et met en avant « Suivant »), `montrer()` (bouton « Montre-moi » : la
+visite pose le bloc ou ouvre la saisie du prénom) et `bravo`. « Suivant » reste toujours possible, pour ne jamais bloquer
+un élève. Pendant une mission la page reste utilisable : pas de voile, cadre éclairé à peine assombri, bulle de 460 px
+(quatre boutons sur une ligne), flèches et Échap laissés à la saisie. Si des blocs sont présents, une confirmation propose
+de repartir d'une zone vide (Ctrl+Z les rend). Avant de lancer la simulation, `montrerCarte()` repasse l'affichage
+« Scène » ou « Périphériques seuls » à « Simulation et périphériques » (la carte y est masquée). La dernière étape renvoie
+à « Fichier > Télécharger .hex » (il n'y a pas d'« Enregistrer »).
+
+**PIÈGE nº 83 — un programme court finit avant d'être vu** : le prénom qui défile seul s'arrête avant le prochain coup d'œil
+(400 ms) sur `window.simuEnCours`. Retenir aussi le **clic** qui lance la simulation (écouteur en phase de capture sur
+`#tb-lancer` et `#run-sim`, lu avant que `bandeau.js` ne la démarre).
+
+**PIÈGE nº 84 — resélectionner une catégorie la referme** : `toolbox.setSelectedItem(item)` sur la catégorie déjà ouverte
+(Boucles s'ouvre seule sur une zone vide) la referme. `ouvrirCategorie` ne sélectionne donc que si ce n'est pas déjà fait ;
+la correction profite à toutes les visites.
 
 ## 33. Extensions réservées, Réseau, Scène
 
@@ -2618,3 +2660,27 @@ mission guidée « Mon premier programme ».
 - **Scène à lutins** (readme §78) : sa taille se règle comme le cadre du montage (barre, poignée, Maj = pas de 80 px,
   double-clic = taille d'origine ; 4:3, de 240 px à la largeur de la colonne ; taille mémorisée). TS-Bot a 22 costumes
   (11 états, en thème clair puis sombre). « basculer sur » propose les costumes du lutin choisi.
+
+## 34. Socle commun des éditeurs EasyBloc (déc. 2026)
+
+Plusieurs éditeurs (micro:bit, Maqueen, Mode classe…) partagent des fichiers identiques, tenus dans le dossier
+`EasyBloc_socle` : `app.py`, `bandeau.js`, `tuto.js`, `langue-en.js`, `ia.js`, `ia-immediat.js` et `un.js`. **Une correction
+de ces fichiers se fait dans le socle**, puis elle est recopiée dans chaque éditeur ; une correction faite seulement dans un
+éditeur serait écrasée à la prochaine harmonisation. Ce qui distingue un éditeur reste hors du socle :
+
+- **`profil_app.py`** (lu par `app.py`, importé donc embarqué par PyInstaller) : `PORT` (8000 ici ; les programmes gardés
+  par le navigateur y sont liés, ne pas le changer), `VERSION` (`V1.0E`), `NOM_APPLICATION` (reconnaît une copie déjà
+  lancée), `TITRE_BOITE`, `FENETRE_APPLICATION` (vrai : fenêtre Edge en mode application ; faux : onglet du navigateur).
+  `classe.py` est importé seulement s'il existe (absent ici : pas de mode classe). Variables d'environnement :
+  `EASYBLOC_PORT`, `EASYBLOC_SANS_FENETRE=1` ou `--sans-navigateur` (serveur seul, pour un aperçu ou l'essai d'un exe),
+  `EASYBLOC_DELAI_*` (les anciens noms `MICROBIT_DELAI_*` restent lus). `app.py` fixe aussi les types de `.js`, `.json`,
+  `.mjs`, `.wasm` et `.woff2`.
+- **`window.PROFIL_EASYBLOC`** (fichier `profil.js` facultatif, absent ici) : `produit`, `extensionProgramme` (`.py` par
+  défaut), `ia` (textes `connecte`, `deconnecte`, `envoyer`, `envoiEnCours`, par exemple « au robot »). Sans profil,
+  les textes de la micro:bit s'appliquent.
+- **Robots** : `un.js` du socle les contient, mais ne les propose que si `index.html` charge `piste-echelle.js`
+  (`ROBOTS_DISPONIBLES`). Ici, ce fichier est absent : les robots ne sont ni proposés, ni débloqués par code, ni remis par
+  un programme (§15 à 19), mais leur réglage enregistré est gardé, car les éditeurs servis à la même adresse
+  (`localhost:8000`) partagent le même stockage.
+- **Vue du simulateur mémorisée** : acceptée seulement si l'éditeur propose son bouton (un éditeur sans Scène, comme le
+  Mode classe, peut lire « scene » mémorisé par celui-ci).
