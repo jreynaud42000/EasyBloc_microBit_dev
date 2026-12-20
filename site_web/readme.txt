@@ -2415,3 +2415,15 @@ portail en simulation, montage, scenes Table et Jardin.
     Brightness, Eyedropper) traduits dans langue.js (MSG_FR_BLOCKLY13).
     Verifie : code MicroPython genere IDENTIQUE pour les 305 exemples des fiches et de l'aide des blocs ;
     18 categories ouvertes, aucune vide ; recherche de blocs (focus garde) ; aucune erreur dans la console.
+
+81. VERSION DE BLOCKLY DANS LE MENU AIDE (20/12/2026, demande de l'utilisateur : « à la suite de la version
+    indiquée, je veux que le numéro de version de Blockly s'affiche », même solution que l'éditeur Maqueen)
+    Pied du menu Aide : « Version V1.0E · Blockly 13.5.1 » (span #version-blockly, index.html). La derniere
+    version publiee est lue sur le registre npm (registry.npmjs.org/blockly/latest), au plus une fois par jour,
+    a l'ouverture du menu Aide ; resultat garde dans localStorage « easybloc.blocklyDerniere ». Aucune donnee
+    de l'eleve n'est envoyee. A jour : meme gris que la version. Plus recente publiee : rouge, gras et
+    « (x.y.z disponible) », en mode administrateur seulement (un eleve ne peut pas mettre a jour). Infobulle :
+    a jour, version plus recente, ou non verifiee (hors ligne). Francais et anglais ; themes clair, sombre et
+    contraste eleve.
+    Verifie : lecture du registre npm, texte et infobulle a jour, cas « plus recente » en mode eleve (gris) et
+    administrateur (rouge, « (13.6.0 disponible) »), menu assez large (pas de debordement).

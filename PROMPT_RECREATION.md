@@ -84,7 +84,7 @@ rapide échoue sur « Address already in use »), l'ouverture du navigateur
 
 **PIÈGE — épingler la version de Blockly.** Sans numéro, unpkg sert la dernière
 parue ; une montée de version majeure casse la page du jour au lendemain sans
-qu'on ait rien changé. L'éditeur utilise Blockly 13.5.1 (depuis le 20/12/2026 ; 13.2.1 puis 10.4.3 auparavant).
+qu'on ait rien changé. L'éditeur utilise Blockly 13.5.1 (depuis le 20/12/2026 ; 13.2.1 puis 10.4.3 auparavant). Le pied du menu Aide affiche la version embarquée, en rouge en mode administrateur quand une plus récente est publiée sur npm.
 
 Dans les modules :
 
