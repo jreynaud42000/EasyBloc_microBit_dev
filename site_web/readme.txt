@@ -804,7 +804,7 @@ terminal ou lancer_projet.bat. HORS LIGNE (depuis
 V1.2) : plus aucune ressource n'est chargee depuis Internet, l'application et
 l'exe fonctionnent sans connexion. Toutes les bibliotheques sont dans lib/ (a
 embarquer dans app.spec : ('lib', 'lib')) :
-  lib/blockly/        Blockly 13.2.1 (blockly_compressed, blocks_compressed,
+  lib/blockly/        Blockly 13.5.1 (blockly_compressed, blocks_compressed,
                       python_compressed, msg/fr.js, msg/en.js) + media/ (images et sons,
                       option media: 'lib/blockly/media/' dans les deux inject)
   lib/brython/        Brython 3.11.2 (brython.min.js, brython_stdlib.min.js)
@@ -2406,3 +2406,12 @@ portail en simulation, montage, scenes Table et Jardin.
     contraste eleve identiques ; hachures des blocs detaches, menu clic droit, annuler / refaire, capture PNG,
     recherche, mutateurs, creation de variable et de fonction, 42 categories et sous-categories, 76 etapes des
     visites guidees, anglais, generateur de fiches (dessin identique : les fiches n'ont pas a etre regenerees).
+
+80. PASSAGE A BLOCKLY 13.5.1 (20/12/2026, demande de l'utilisateur : « passer le micro:bit à Blockly 13.5.1 »)
+    Blockly 13.2.1 remplace par 13.5.1 dans lib/blockly/ : memes fichiers que l'editeur Maqueen (paquet officiel
+    du registre npm, empreinte sha512 verifiee lors de son passage). Fichiers changes : blockly_compressed,
+    blocks_compressed, python_compressed, msg/fr.js, msg/en.js ; media/ identique. Aucune rupture : aucun code
+    a adapter. 4 nouveaux messages laisses en anglais par msg/fr.js (selecteur de couleur : Hue, Saturation,
+    Brightness, Eyedropper) traduits dans langue.js (MSG_FR_BLOCKLY13).
+    Verifie : code MicroPython genere IDENTIQUE pour les 305 exemples des fiches et de l'aide des blocs ;
+    18 categories ouvertes, aucune vide ; recherche de blocs (focus garde) ; aucune erreur dans la console.
