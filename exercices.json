@@ -1,6 +1,6 @@
 {
   "titre": "Exercices pas à pas",
-  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf. Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Niveau lié à des extensions (nov. 2026) : « extensions » [noms des extensions, ex. \"STOP:bit\"] le propose seulement quand elles sont toutes ajoutées (Fichier > Extensions) ; « independant »: true ouvre son premier exercice sans avoir fini les niveaux précédents. Kit pergola (déc. 2026) : niveau « ts1 », extension « Pergola ». Kit portail à bras articulé (déc. 2026) : niveau « ts2 », extension « Portail » ; « G5 » part d'un programme en panne à réparer. Vue Réseau (nov. 2026) : « regle » {\"reseau\": …} vérifie le plan (appareils_min {type: n}, ping {de, vers}, web {de, vers}, sans_conflit, carte_associee, page_sauf) et ce qui s'y est vraiment passé (ping_envoye / web_envoye {de, vers}, ts_recu, mqtt_publie {sujet}, mqtt_remis {sujet, carte}) ; un appareil se désigne par son nom ou par « type:microbit » ; « depart_reseau » et « solution_reseau » posent un plan, « ouvrir_reseau »: true ouvre la vue.",
+  "aide_enseignant": "Ce fichier se modifie avec un éditeur de texte. Chaque exercice a : id (unique, ne plus le changer une fois utilisé : la progression des élèves s'y rattache), titre, consigne, indices (3, du plus vague au plus précis), regle (voir ci-dessous), solution (blocs au format Blockly, facultatif) et points (facultatif, 1 par défaut). Règle = un bloc à trouver : bloc (type ou liste de types), champ {NOM: valeur}, dans [types du bloc racine], ancetre (type d'un bloc parent), contient (bloc ou liste de blocs à trouver à l'intérieur), min (nombre minimal, 1 par défaut), entrees {ENTREE: nombre}, leds_min, texte_sauf, commentaire (true : le bloc doit porter un commentaire écrit par l'élève ; « Décrivez cette fonction... » ne compte pas). Plusieurs règles se combinent avec tous: [...] ou ou: [...]. Niveau lié à des extensions (nov. 2026) : « extensions » [noms des extensions, ex. \"STOP:bit\"] le propose seulement quand elles sont toutes ajoutées (Fichier > Extensions) ; « independant »: true ouvre son premier exercice sans avoir fini les niveaux précédents. Kit pergola (déc. 2026) : niveau « ts1 », extension « Pergola ». Kit portail à bras articulé (déc. 2026) : niveau « ts2 », extension « Portail » ; « G5 » part d'un programme en panne à réparer. Vue Réseau (nov. 2026) : « regle » {\"reseau\": …} vérifie le plan (appareils_min {type: n}, ping {de, vers}, web {de, vers}, sans_conflit, carte_associee, page_sauf) et ce qui s'y est vraiment passé (ping_envoye / web_envoye {de, vers}, ts_recu, mqtt_publie {sujet}, mqtt_remis {sujet, carte}) ; un appareil se désigne par son nom ou par « type:microbit » ; « depart_reseau » et « solution_reseau » posent un plan, « ouvrir_reseau »: true ouvre la vue.",
   "niveaux": [
     {
       "id": "n1",
@@ -637,6 +637,198 @@
           "points": 2,
           "regle": {"tous": [{"bloc": "graph_tracer", "ancetre": "boucle_infinie", "contient": "capteur_temperature"}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_temperature", "logic_compare", {"bloc": ["afficher_icone", "afficher_valeur", "faire_defiler", "afficher_image_matrice"]}]}, {"bloc": "attendre_temps", "ancetre": "boucle_infinie"}]},
           "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "graph_axes", "fields": {"NOM_X": "Temps (s)", "NOM_Y": "Température (°C)"}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "graph_tracer", "fields": {"COURBE": "Courbe 1"}, "inputs": {"VAL": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "capteur_temperature"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}}}}}}}}}}, "x": 40, "y": 40}]}
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "titre": "Cycle 4 — 5e : lire et modifier un programme",
+      "notion": "Analyser un programme fourni, le décrire en langage naturel, modifier ses paramètres ; le booléen",
+      "classe": "5e",
+      "independant": true,
+      "exercices": [
+        {
+          "id": "C5.1",
+          "titre": "La veilleuse à régler",
+          "consigne": "Ce programme est fourni. Lance la simulation, fais varier la lumière et décris en une phrase ce qu'il fait. Ensuite, change le seuil : la veilleuse doit s'allumer dès que la lumière est inférieure à 100.",
+          "indices": [
+            "Le programme compare une mesure de la carte à une valeur : c'est le seuil de détection.",
+            "Le seuil est le nombre écrit dans le bloc de comparaison « < ».",
+            "Dans « niveau d'intensité lumineuse < 50 », remplace 50 par 100."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_luminosite"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 50}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}]},
+          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_luminosite", {"bloc": "logic_compare", "contient": {"bloc": "math_number", "champ": {"NUM": 100}}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_luminosite"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 100}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}]}
+        },
+        {
+          "id": "C5.2",
+          "titre": "Le clignotant à régler",
+          "consigne": "Ce programme fait clignoter un cœur. Lis-le et dis combien de fois il clignote, puis vérifie en simulation. Modifie-le : il doit clignoter 10 fois, deux fois plus vite.",
+          "indices": [
+            "Deux paramètres règlent ce clignotement : le nombre de répétitions et la durée des attentes.",
+            "« répéter 3 fois » fixe le nombre de clignotements ; chaque « attendre » dure 1 seconde.",
+            "Remplace 3 par 10, et 1 seconde par 0,5 seconde dans les deux blocs « attendre »."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 3}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]},
+          "regle": {"ou": [{"bloc": "controls_repeat_ext", "entrees": {"TIMES": 10}, "contient": {"bloc": "attendre_temps", "entrees": {"TEMPS": 0.5}, "champ": {"UNITE": "s"}}}, {"bloc": "controls_repeat_ext", "entrees": {"TIMES": 10}, "contient": {"bloc": "attendre_temps", "entrees": {"TEMPS": 500}, "champ": {"UNITE": "ms"}}}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 10}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
+        },
+        {
+          "id": "C5.3",
+          "titre": "Vrai ou faux ?",
+          "consigne": "Crée une variable « allume » qui ne peut valoir que vrai ou faux (un booléen). Le bouton A la met à vrai, le bouton B à faux. Sans fin : si « allume » est vrai, affiche un cœur ; sinon, efface l'écran.",
+          "indices": [
+            "Un booléen n'a que deux valeurs : vrai ou faux. Le bloc « vrai » se trouve dans « Logique ».",
+            "« définir allume à vrai » dans « lorsque le bouton A est pressé », « définir allume à faux » pour le bouton B.",
+            "Dans « répéter indéfiniment » : si « allume » alors « afficher le motif » Cœur, sinon « effacer la matrice »."
+          ],
+          "regle": {"tous": [{"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "variables_set", "contient": {"bloc": "logic_boolean", "champ": {"BOOL": "TRUE"}}}}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": {"bloc": "variables_set", "contient": {"bloc": "logic_boolean", "champ": {"BOOL": "FALSE"}}}}, {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": "variables_get"}]},
+          "solution": {"variables": [{"name": "allume", "id": "va"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "va"}}, "inputs": {"VALUE": {"block": {"type": "logic_boolean", "fields": {"BOOL": "FALSE"}}}}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "va"}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "va"}}, "inputs": {"VALUE": {"block": {"type": "logic_boolean", "fields": {"BOOL": "TRUE"}}}}}}}, "x": 40, "y": 260}, {"type": "lorsque_bouton", "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "va"}}, "inputs": {"VALUE": {"block": {"type": "logic_boolean", "fields": {"BOOL": "FALSE"}}}}}}}, "x": 300, "y": 260}]}
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "titre": "Cycle 4 — 4e : logique, listes, nouveau besoin",
+      "notion": "Opérateurs logiques ET, OU, NON ; listes de mesures ; modifier un programme pour un nouveau besoin",
+      "classe": "4e",
+      "independant": true,
+      "exercices": [
+        {
+          "id": "C4.1",
+          "titre": "La lumière de nuit seulement",
+          "consigne": "Sans fin : si le bouton A est appuyé ET qu'il fait sombre (lumière inférieure à 50), affiche un cœur ; sinon, efface l'écran. De jour, le bouton A ne doit rien allumer.",
+          "indices": [
+            "Deux conditions doivent être vraies en même temps : c'est l'opérateur logique ET.",
+            "Le bloc « et » se trouve dans « Logique » ; il reçoit « bouton A est appuyé » et « niveau d'intensité lumineuse < 50 ».",
+            "Dans « répéter indéfiniment » : si « bouton A est appuyé » et « niveau d'intensité lumineuse < 50 » alors Cœur, sinon « effacer la matrice »."
+          ],
+          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_operation", "champ": {"OP": "AND"}}, "bouton_est_appuye", "capteur_luminosite"]},
+          "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_operation", "fields": {"OP": "AND"}, "inputs": {"A": {"block": {"type": "bouton_est_appuye", "fields": {"BOUTON": "a"}}}, "B": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_luminosite"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 50}}}}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}]}
+        },
+        {
+          "id": "C4.2",
+          "titre": "L'interrupteur à bascule",
+          "consigne": "Un seul bouton pour allumer et éteindre : chaque appui sur A inverse la variable « allume » (vrai devient faux, faux devient vrai). Sans fin : si « allume » est vrai, affiche un cœur ; sinon, efface l'écran.",
+          "indices": [
+            "Inverser un booléen, c'est prendre son contraire : l'opérateur logique NON.",
+            "Le bloc « non » se trouve dans « Logique » : « définir allume à non allume ».",
+            "Au démarrage « définir allume à faux » ; bouton A « définir allume à non allume » ; dans la boucle, si « allume » alors Cœur sinon effacer."
+          ],
+          "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "variables_set", "contient": {"bloc": "logic_negate", "contient": "variables_get"}}},
+          "solution": {"variables": [{"name": "allume", "id": "va"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "va"}}, "inputs": {"VALUE": {"block": {"type": "logic_boolean", "fields": {"BOOL": "FALSE"}}}}}}}, "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "va"}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "va"}}, "inputs": {"VALUE": {"block": {"type": "logic_negate", "inputs": {"BOOL": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "va"}}}}}}}}}}}, "x": 40, "y": 260}]}
+        },
+        {
+          "id": "C4.3",
+          "titre": "Hors de la zone de confort",
+          "consigne": "Sans fin, toutes les secondes : si la température est inférieure à 18 °C OU supérieure à 26 °C, affiche un visage triste ; sinon, un visage heureux.",
+          "indices": [
+            "Il suffit qu'une des deux conditions soit vraie : c'est l'opérateur logique OU.",
+            "Le bloc « ou » de « Logique » reçoit deux comparaisons de la température.",
+            "Si « température < 18 » ou « température > 26 » alors Triste, sinon Heureux, puis « attendre 1 seconde »."
+          ],
+          "regle": {"tous": [{"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": [{"bloc": "logic_operation", "champ": {"OP": "OR"}}, "capteur_temperature"]}, {"bloc": "logic_compare", "contient": "capteur_temperature", "min": 2}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_operation", "fields": {"OP": "OR"}, "inputs": {"A": {"block": {"type": "logic_compare", "fields": {"OP": "LT"}, "inputs": {"A": {"block": {"type": "capteur_temperature"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 18}}}}}}, "B": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "capteur_temperature"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 26}}}}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]}
+        },
+        {
+          "id": "C4.4",
+          "titre": "Le relevé de températures",
+          "consigne": "Au démarrage, mesure la température 5 fois, une fois par seconde, et range chaque mesure à la fin d'une liste « mesures » ; affiche ensuite un visage heureux. Quand on appuie sur A, parcours la liste et affiche chaque mesure, une par seconde.",
+          "indices": [
+            "Une liste garde toutes les mesures dans une seule variable : on peut ensuite la parcourir élément par élément.",
+            "« créer une liste vide », puis « dans la liste mesures insérer en dernier » la température ; « pour chaque élément t dans la liste » (Boucles) la parcourt.",
+            "Au démarrage : « définir mesures à créer une liste vide », « répéter 5 fois » (insérer la température en dernier, attendre 1 s). Bouton A : « pour chaque élément t dans mesures » afficher t, attendre 1 s."
+          ],
+          "points": 2,
+          "regle": {"tous": [{"bloc": "lists_setIndex", "champ": {"MODE": "INSERT"}, "contient": "capteur_temperature", "ancetre": ["controls_repeat_ext", "controls_whileUntil", "controls_for", "boucle_infinie"]}, {"bloc": "controls_forEach", "contient": "afficher_valeur"}]},
+          "solution": {"variables": [{"name": "mesures", "id": "vm"}, {"name": "t", "id": "vt"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vm"}}, "inputs": {"VALUE": {"block": {"type": "lists_create_with", "extraState": {"itemCount": 0}}}}, "next": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "lists_setIndex", "fields": {"MODE": "INSERT", "WHERE": "LAST"}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "TO": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}, "next": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "controls_forEach", "fields": {"VAR": {"id": "vt"}}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vt"}}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}, "x": 40, "y": 330}]}
+        },
+        {
+          "id": "C4.5",
+          "titre": "La plus forte température",
+          "consigne": "Le relevé est déjà programmé. Ajoute : quand on appuie sur B, le programme parcourt la liste des mesures, trouve la plus forte température et l'affiche.",
+          "indices": [
+            "Pour trouver le maximum, on garde la plus grande valeur vue jusque-là et on la compare à chaque élément.",
+            "Une variable « maximum » part d'une valeur très basse (-100) ; dans « pour chaque élément t », si t > maximum alors maximum prend la valeur t.",
+            "Bouton B : « définir maximum à -100 », « pour chaque élément t dans mesures » (si t > maximum alors définir maximum à t), puis afficher maximum."
+          ],
+          "points": 2,
+          "depart": {"variables": [{"name": "mesures", "id": "vm"}, {"name": "t", "id": "vt"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vm"}}, "inputs": {"VALUE": {"block": {"type": "lists_create_with", "extraState": {"itemCount": 0}}}}, "next": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "lists_setIndex", "fields": {"MODE": "INSERT", "WHERE": "LAST"}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "TO": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}, "next": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "controls_forEach", "fields": {"VAR": {"id": "vt"}}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vt"}}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}, "x": 40, "y": 330}]},
+          "regle": {"bloc": "lorsque_bouton", "champ": {"BOUTON": "b"}, "contient": [{"bloc": "controls_forEach", "contient": {"bloc": "controls_if", "contient": ["logic_compare", "variables_set"]}}, "afficher_valeur"]},
+          "solution": {"variables": [{"name": "mesures", "id": "vm"}, {"name": "t", "id": "vt"}, {"name": "maximum", "id": "vx"}], "blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vm"}}, "inputs": {"VALUE": {"block": {"type": "lists_create_with", "extraState": {"itemCount": 0}}}}, "next": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "lists_setIndex", "fields": {"MODE": "INSERT", "WHERE": "LAST"}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "TO": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}, "next": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HAPPY"}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "controls_forEach", "fields": {"VAR": {"id": "vt"}}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vt"}}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}, "x": 40, "y": 330}, {"type": "lorsque_bouton", "fields": {"BOUTON": "b"}, "inputs": {"DO": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vx"}}, "inputs": {"VALUE": {"block": {"type": "math_number", "fields": {"NUM": -100}}}}, "next": {"block": {"type": "controls_forEach", "fields": {"VAR": {"id": "vt"}}, "inputs": {"LIST": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vm"}}}}, "DO": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vt"}}}}, "B": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vx"}}}}}}}, "DO0": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vx"}}, "inputs": {"VALUE": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vt"}}}}}}}}}}}, "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vx"}}}}}}}}}}}}, "x": 40, "y": 480}]}
+        },
+        {
+          "id": "C4.6",
+          "titre": "Un nouveau besoin : l'alerte chaleur",
+          "consigne": "Ce thermomètre affiche la température toutes les secondes. Nouveau besoin : au-dessus de 25 °C, la carte doit aussi jouer une alerte sonore. Écris d'abord le nouvel algorithme en langage naturel, puis modifie le programme.",
+          "indices": [
+            "Un algorithme en langage naturel : « Répéter sans fin : afficher la température ; si elle dépasse 25 °C, jouer une mélodie ; attendre 1 s. »",
+            "Il faut ajouter un « si » qui compare la température à 25, et un bloc de son dans ce « si ».",
+            "Entre « afficher » et « attendre » : si « température > 25 » alors « jouer la mélodie »."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}, "x": 40, "y": 40}]},
+          "regle": {"bloc": "controls_if", "ancetre": "boucle_infinie", "contient": ["capteur_temperature", "logic_compare", {"bloc": ["music_jouer_melodie", "audio_jouer"]}]},
+          "solution": {"blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "controls_if", "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "capteur_temperature"}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}, "DO0": {"block": {"type": "music_jouer_melodie", "fields": {"MELODY": "DADADADUM"}}}}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 1}}}}}}}}}}}}}, "x": 40, "y": 40}]}
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "titre": "Cycle 4 — 3e : programme structuré",
+      "notion": "Découper en sous-programmes, fonction qui calcule, commentaires, lien entre blocs et Python",
+      "classe": "3e",
+      "independant": true,
+      "exercices": [
+        {
+          "id": "C3.1",
+          "titre": "La station météo découpée",
+          "consigne": "Découpe le problème en deux sous-objectifs : une fonction « mesurer » range la température dans la variable « temp » et l'affiche ; une fonction « alerter » affiche un visage triste si « temp » dépasse 25 °C, sinon efface l'écran. Le programme principal appelle les deux fonctions toutes les 2 secondes.",
+          "indices": [
+            "Chaque fonction règle un sous-objectif ; le programme principal ne fait que les appeler, dans l'ordre.",
+            "Catégorie « Fonctions » : deux blocs « pour faire quelque chose », renommés « mesurer » et « alerter » ; leurs blocs d'appel apparaissent ensuite.",
+            "« mesurer » : définir temp à température, afficher temp. « alerter » : si temp > 25 alors Triste sinon effacer. Boucle : mesurer, alerter, attendre 2 s."
+          ],
+          "points": 2,
+          "regle": {"tous": [{"bloc": "procedures_defnoreturn", "min": 2}, {"bloc": "procedures_defnoreturn", "contient": "capteur_temperature"}, {"bloc": "procedures_defnoreturn", "contient": "controls_if"}, {"bloc": "procedures_callnoreturn", "ancetre": "boucle_infinie", "min": 2}]},
+          "solution": {"variables": [{"name": "temp", "id": "vtp"}], "blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "mesurer"}, "next": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "alerter"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}}}}}}}}}}, "x": 40, "y": 40}, {"type": "procedures_defnoreturn", "fields": {"NAME": "mesurer"}, "inputs": {"STACK": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vtp"}}, "inputs": {"VALUE": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}}}}}}}, "x": 40, "y": 260}, {"type": "procedures_defnoreturn", "fields": {"NAME": "alerter"}, "inputs": {"STACK": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}, "x": 40, "y": 420}]}
+        },
+        {
+          "id": "C3.2",
+          "titre": "Une fonction qui calcule",
+          "consigne": "Crée une fonction « en_fahrenheit » qui reçoit une température « celsius » et renvoie sa valeur en degrés Fahrenheit (celsius × 1,8 + 32). Quand on appuie sur A, affiche la température de la carte convertie avec cette fonction.",
+          "indices": [
+            "Une fonction peut renvoyer un résultat : bloc « pour faire quelque chose … retourner » de « Fonctions ».",
+            "La roue dentée du bloc de fonction ajoute une entrée « celsius » ; le calcul utilise deux blocs d'opération de « Maths ».",
+            "Fonction « en_fahrenheit (celsius) » : retourner celsius × 1,8 + 32. Bouton A : afficher « en_fahrenheit (température) »."
+          ],
+          "regle": {"tous": [{"bloc": "procedures_defreturn", "contient": "math_arithmetic"}, {"bloc": "lorsque_bouton", "champ": {"BOUTON": "a"}, "contient": {"bloc": "procedures_callreturn", "contient": "capteur_temperature"}}]},
+          "solution": {"variables": [{"name": "celsius", "id": "vc"}], "blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}, {"type": "procedures_defreturn", "extraState": {"params": [{"name": "celsius", "id": "vc"}]}, "fields": {"NAME": "en_fahrenheit"}, "inputs": {"RETURN": {"block": {"type": "math_arithmetic", "fields": {"OP": "ADD"}, "inputs": {"A": {"block": {"type": "math_arithmetic", "fields": {"OP": "MULTIPLY"}, "inputs": {"A": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vc"}}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 1.8}}}}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 32}}}}}}}, "x": 40, "y": 200}, {"type": "lorsque_bouton", "fields": {"BOUTON": "a"}, "inputs": {"DO": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "procedures_callreturn", "extraState": {"name": "en_fahrenheit", "params": ["celsius"]}, "inputs": {"ARG0": {"block": {"type": "capteur_temperature"}}}}}}}}}, "x": 40, "y": 340}]}
+        },
+        {
+          "id": "C3.3",
+          "titre": "Un programme commenté",
+          "consigne": "Cette station météo est déjà découpée en fonctions. Rends-la lisible pour un camarade : remplace le commentaire de chaque fonction (« Décrivez cette fonction... ») par une phrase qui explique son rôle.",
+          "indices": [
+            "Un commentaire explique le rôle d'une partie du programme ; la carte l'ignore.",
+            "Clic droit sur un bloc de fonction, puis « Modifier le commentaire ».",
+            "Commente « mesurer » (par exemple « Mesure la température et l'affiche ») et « alerter » (« Affiche une alerte au-dessus de 25 °C »)."
+          ],
+          "depart": {"variables": [{"name": "temp", "id": "vtp"}], "blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "mesurer"}, "next": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "alerter"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}}}}}}}}}}, "x": 40, "y": 40}, {"type": "procedures_defnoreturn", "fields": {"NAME": "mesurer"}, "inputs": {"STACK": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vtp"}}, "inputs": {"VALUE": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}}}}}}}, "x": 40, "y": 260}, {"type": "procedures_defnoreturn", "fields": {"NAME": "alerter"}, "inputs": {"STACK": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}, "x": 40, "y": 420}]},
+          "regle": {"bloc": "procedures_defnoreturn", "commentaire": true, "min": 2},
+          "solution": {"variables": [{"name": "temp", "id": "vtp"}], "blocks": [{"type": "au_demarrage", "next": {"block": {"type": "boucle_infinie", "inputs": {"DO": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "mesurer"}, "next": {"block": {"type": "procedures_callnoreturn", "extraState": {"name": "alerter"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 2}}}}}}}}}}}}}, "x": 40, "y": 40}, {"type": "procedures_defnoreturn", "fields": {"NAME": "mesurer"}, "inputs": {"STACK": {"block": {"type": "variables_set", "fields": {"VAR": {"id": "vtp"}}, "inputs": {"VALUE": {"block": {"type": "capteur_temperature"}}}, "next": {"block": {"type": "afficher_valeur", "inputs": {"VALEUR": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}}}}}}}, "icons": {"comment": {"text": "Mesure la température et l'affiche.", "pinned": false, "height": 80, "width": 200}}, "x": 40, "y": 260}, {"type": "procedures_defnoreturn", "fields": {"NAME": "alerter"}, "inputs": {"STACK": {"block": {"type": "controls_if", "extraState": {"hasElse": true}, "inputs": {"IF0": {"block": {"type": "logic_compare", "fields": {"OP": "GT"}, "inputs": {"A": {"block": {"type": "variables_get", "fields": {"VAR": {"id": "vtp"}}}}, "B": {"block": {"type": "math_number", "fields": {"NUM": 25}}}}}}, "DO0": {"block": {"type": "afficher_icone", "fields": {"ICONE": "SAD"}}}, "ELSE": {"block": {"type": "effacer_ecran"}}}}}}, "icons": {"comment": {"text": "Affiche une alerte si la température dépasse 25 °C.", "pinned": false, "height": 80, "width": 200}}, "x": 40, "y": 420}]}
+        },
+        {
+          "id": "C3.4",
+          "titre": "Des blocs au Python",
+          "consigne": "Ouvre la transcription MicroPython (bouton </> du bandeau). Retrouve la ligne qui répète 3 fois et celle qui attend. Dans les blocs, fais clignoter le cœur 5 fois avec des attentes de 200 millisecondes, puis vérifie que le texte Python a changé lui aussi.",
+          "indices": [
+            "Chaque bloc a son équivalent en Python : « répéter 3 fois » devient « for … in range(3): », « attendre » devient « sleep(…) ».",
+            "Change les nombres dans les blocs, pas dans le texte : la transcription se met à jour toute seule.",
+            "« répéter 5 fois » ; dans les deux blocs « attendre », 200 et l'unité « milliseconde.s »."
+          ],
+          "depart": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 3}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "s"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 0.5}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]},
+          "regle": {"bloc": "controls_repeat_ext", "entrees": {"TIMES": 5}, "contient": {"bloc": "attendre_temps", "entrees": {"TEMPS": 200}, "champ": {"UNITE": "ms"}}},
+          "solution": {"blocks": [{"type": "au_demarrage", "inputs": {"DO": {"block": {"type": "controls_repeat_ext", "inputs": {"TIMES": {"block": {"type": "math_number", "fields": {"NUM": 5}}}, "DO": {"block": {"type": "afficher_icone", "fields": {"ICONE": "HEART"}, "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}, "next": {"block": {"type": "effacer_ecran", "next": {"block": {"type": "attendre_temps", "fields": {"UNITE": "ms"}, "inputs": {"TEMPS": {"block": {"type": "math_number", "fields": {"NUM": 200}}}}}}}}}}}}}}}}, "next": {"block": {"type": "boucle_infinie"}}, "x": 40, "y": 40}]}
         }
       ]
     },

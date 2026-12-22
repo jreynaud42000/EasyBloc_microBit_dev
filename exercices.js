@@ -122,6 +122,14 @@ function correspond(b, s) {
         }
     }
     if (s.texte_sauf != null && !textesDe(b).some(t => t.trim() && t.trim() !== s.texte_sauf)) return false;
+    // « commentaire »: true (niveau Cycle 4 — 3e, dec. 2026) : le bloc doit porter un commentaire ecrit par l'eleve (clic
+    // droit). Le texte que Blockly met d'office sur un bloc de fonction (« Décrivez cette fonction... ») ne compte pas.
+    if (s.commentaire) {
+        const c = String((b.getCommentText && b.getCommentText()) || '').trim();
+        const parDefaut = [Blockly.Msg.PROCEDURES_DEFNORETURN_COMMENT, Blockly.Msg.PROCEDURES_DEFRETURN_COMMENT,
+                           window.MSG_EN && window.MSG_EN.PROCEDURES_DEFNORETURN_COMMENT].filter(Boolean).map(t => String(t).trim());
+        if (!c || parDefaut.includes(c)) return false;
+    }
     if (s.contient) {
         const fils = descendants(b);
         for (const sous of [].concat(s.contient)) if (!fils.some(d => correspond(d, sous))) return false;

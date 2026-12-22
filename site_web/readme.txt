@@ -2427,3 +2427,21 @@ portail en simulation, montage, scenes Table et Jardin.
     contraste eleve.
     Verifie : lecture du registre npm, texte et infobulle a jour, cas « plus recente » en mode eleve (gris) et
     administrateur (rouge, « (13.6.0 disponible) »), menu assez large (pas de debordement).
+
+82. EXERCICES « CYCLE 4 » 5e / 4e / 3e (22/12/2026, demande de l'utilisateur : verifier la coherence des exercices avec
+    le projet d'amenagement des programmes de technologie du cycle 4 (juin 2025), puis « Niveaux 5e/4e/3e »)
+    Trois niveaux independants dans exercices.json, apres le niveau 8, avec la pastille de classe (« classe ») :
+      c5 « Cycle 4 — 5e : lire et modifier un programme » : C5.1 veilleuse a regler (seuil), C5.2 clignotant a regler
+         (iterations, duree), C5.3 vrai ou faux (variable booleenne). C5.1 et C5.2 partent d'un programme fourni.
+      c4 « Cycle 4 — 4e : logique, listes, nouveau besoin » : C4.1 ET, C4.2 NON (interrupteur a bascule), C4.3 OU,
+         C4.4 releve de temperatures (liste remplie puis parcourue), C4.5 maximum de la liste, C4.6 nouveau besoin
+         (alerte sonore ajoutee a un thermometre fourni).
+      c3 « Cycle 4 — 3e : programme structure » : C3.1 station meteo decoupee en fonctions, C3.2 fonction qui calcule
+         (Celsius -> Fahrenheit, avec parametre et retour), C3.3 commenter les fonctions, C3.4 lien blocs / Python.
+    exercices.js : nouvelle cle de regle « commentaire » (true) ; le commentaire mis d'office par Blockly sur un bloc
+    de fonction (« Décrivez cette fonction... ») ne compte pas. langue-en.js : 74 traductions.
+    Non fait (a decider) : exercice d'IA de classification (il faut un modele Teachable Machine) ; deplacement de
+    R5.2 et R5.5 en 4e ; exercice sur le chiffrement ; mode d'execution pas a pas du simulateur.
+    Verifie : pour les 13 exercices, programme de depart refuse et solution acceptee par la regle, code MicroPython
+    genere sans bloc detache ; C3.3 refuse un seul commentaire ; liste des exercices (pastilles 5e / 4e / 3e, premier
+    exercice de chaque niveau ouvert) et mission C5.1 (programme fourni charge) ; affichage en anglais.
