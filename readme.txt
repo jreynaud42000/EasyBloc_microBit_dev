@@ -2442,3 +2442,13 @@ portail en simulation, montage, scenes Table et Jardin.
     etait deja reporte le 21/12. Les niveaux « Cycle 4 » ajoutes le matin meme (commit 8819bd2) sont retires.
     Verifie : pour les 19 exercices, programme de depart refuse et solution acceptee, aucun bloc inconnu ; pastilles
     de classe dans la liste ; consigne de C.3 avec le code Python a part ; toutes les traductions presentes.
+
+83. COULEUR DES SERVOS, BLOCS SANS BRUIT DE CLIC, BLOC OLED (22/12/2026, report de Maqueen a la demande de
+    l'utilisateur ; commits Maqueen 536f2e7, 260b0d3 et e6b66ce)
+    - Categorie « Servos / Moteurs C.C. » : #99636E (vieux rose) dans PALETTE_CATEGORIES (un.js). Elle avait la meme
+      couleur que Grove, qui garde #356D48. Fiches d'aide servo_* et mcc_* (fr et en) mises a la meme couleur.
+    - Option sounds: false du Blockly.inject principal : plus de bruit quand un bloc est deplace, connecte, detache ou
+      supprime. Sans effet sur les sons du simulateur.
+    - Bloc grove_oled_init : « OLED : Initialiser l'écran » (en anglais « OLED: Set up the screen ») au lieu de
+      « initialiser l'écran OLED 0,96" ». langue-en.js, outils/fiches et les fiches grove_oled_* concernees suivent.
+    Les 26 fiches viennent de Maqueen : elles etaient identiques dans les deux projets avant ces changements.
